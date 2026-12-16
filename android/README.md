@@ -14,8 +14,12 @@ Native Android app (Kotlin + Jetpack Compose). The budget maths comes from the s
 - **Insights**: where the money went, for any month, today, yesterday, this week or your own dates: a headline,
   the payday forecast, the spending trend (running total or daily, with a table), categories, unplanned spending
   and payment methods; tap through to the month summary, a category, a day or the method details.
-- **Budget**: income, bills, savings, spending limits; copy last month's plan. Tick a bill when paid, or open it to
-  record a part payment, paying more than planned, or a bill that settled for less.
+- **Budget**: a new month starts with setup (income, then copy the last plan, the starter template, or blank).
+  Income plus extra income during the month; bills, savings and spending limits. Tick a bill when paid, or open it
+  to record a part payment, paying more than planned, or a bill that settled for less. Carry over what a category
+  doesn't use into next month's limit. Add your own categories, rename or hide them.
+- **Savings goals** (Budget › Savings goals): a target, an optional date and a starting amount; a monthly savings
+  line linked to it, money added or taken out, progress, whether it's on track, and its history.
 - **Kiswahili**: every screen in English or Kiswahili (Account › Settings › Language). The choice syncs with the
   budget; dates, month names and the built-in category names follow it, while names the person typed stay as typed.
 - **Account**: sign in with a phone number and SMS code to back up and sync; sign out; delete the account;
@@ -25,8 +29,7 @@ Native Android app (Kotlin + Jetpack Compose). The budget maths comes from the s
   so test data is never synced to an account.
 - Works offline. Everything is saved on the phone first and synced when there is a connection.
 
-Not yet (compared with the one-file app in `../index.html`): carry over, extra income, your own categories, savings
-goals, the month setup walkthrough, the Home detail views, the one-file app's look (cards, type, keypad,
+Not yet (compared with the one-file app in `../index.html`): savings goals on Home, category colours, the Home detail views, the one-file app's look (cards, type, keypad,
 illustrations, dark mode), backup / export / import, week and year summaries, Premium, notifications.
 
 ## Build

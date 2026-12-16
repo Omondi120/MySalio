@@ -14,6 +14,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -47,13 +49,26 @@ private sealed interface Editing {
     data class Limit(val rec: Rec?) : Editing
 }
 
+private sealed interface PlanSheet {
+    data object Extra : PlanSheet
+    data object Carry : PlanSheet
+    data object Categories : PlanSheet
+    data class Category(val rec: Rec?) : PlanSheet
+    data object Goals : PlanSheet
+    data class Goal(val id: String) : PlanSheet
+    data class GoalEdit(val id: String?) : PlanSheet
+    data class GoalMove(val id: String, val sign: Int) : PlanSheet
+    data class GoalFund(val id: String) : PlanSheet
+}
+
 /** This month's plan: income, then bills, savings and spending limits. What's left is spent day by day. */
 @Composable
-fun BudgetScreen(snap: Snapshot, store: Store, core: MySalioCore, notify: Notify, modifier: Modifier = Modifier) {
+fun BudgetScreen(snap: Snapshot, store: Store, core: MySalioCore, today: String, notify: Notify, modifier: Modifier = Modifier) {
     val ym = core.currentMonth
     val c = core.month(ym)
     val lines = BudgetMapper.linesOf(snap, ym)
     var editing by remember { mutableStateOf<Editing?>(null) }
+    var sheet by remember { mutableStateOf<PlanSheet?>(null) }
     var paying by remember { mutableStateOf<String?>(null) }
     val cal = core.calendar
 
@@ -65,22 +80,9 @@ fun BudgetScreen(snap: Snapshot, store: Store, core: MySalioCore, notify: Notify
         Text(L("Budget", "Bajeti") + " · ${monthLabel(ym)}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         Muted("${shortDate(cal.ymStart(ym))} – ${shortDate(cal.ymEnd(ym))} · ${monthStarts(cal.startDay)}")
 
-        val prev = Dates.ymAdd(ym, -1)
-        val prevLines = BudgetMapper.linesOf(snap, prev)
-        if (!c.hasPlan && (prevLines.isNotEmpty() || snap.get(Col.MONTHS, prev) != null)) {
-            SectionCard {
-                Text(L("Start from ${monthLabel(prev)}'s plan?", "Anza na mpango wa ${monthLabel(prev)}?"), fontWeight = FontWeight.SemiBold)
-                Muted(L("Copies its income, bills, savings and limits. Bills start unpaid.", "Inanakili mapato, bili, akiba na vikomo vyake. Bili zinaanza kama hazijalipwa."))
-                Button(onClick = {
-                    store.put(Col.MONTHS, ym, mapOf("ym" to ym, "income" to (snap.get(Col.MONTHS, prev)?.long("income") ?: 0L)))
-                    prevLines.forEachIndexed { i, l ->
-                        store.put(Col.LINES, UUID.randomUUID().toString(), l.fields + mapOf(
-                            "ym" to ym, "paid" to false, "paid_amt" to null, "position" to i.toLong(),
-                        ))
-                    }
-                }) { Text(L("Copy the plan", "Nakili mpango")) }
-            }
-        }
+        // A month with no plan yet: set it up first (copy the last plan, the starter template, or blank)
+        val planned = snap.get(Col.MONTHS, ym) != null || lines.isNotEmpty()
+        if (!planned) SetupCard(snap, store, core, ym, notify) else {
 
         SectionCard {
             Row(Modifier.fillMaxWidth().clickable { editing = Editing.Income }, verticalAlignment = Alignment.CenterVertically) {
@@ -99,6 +101,8 @@ fun BudgetScreen(snap: Snapshot, store: Store, core: MySalioCore, notify: Notify
                     },
                 )
             }
+            ExtraRows(snap, store, ym, notify)
+            TextButton(onClick = { sheet = PlanSheet.Extra }) { Text(L("+ Extra income", "+ Mapato ya ziada")) }
         }
 
         // Bills and loans
@@ -133,9 +137,16 @@ fun BudgetScreen(snap: Snapshot, store: Store, core: MySalioCore, notify: Notify
             if (saves.isEmpty()) Muted(L("Money you set aside first, before spending.", "Pesa unayotenga kwanza, kabla ya matumizi."))
             for (s in saves) {
                 Row(Modifier.fillMaxWidth().clickable { editing = Editing.Save(s) }.padding(vertical = 6.dp)) {
-                    Text(s.str("name") ?: L("Savings", "Akiba"), Modifier.weight(1f))
+                    Column(Modifier.weight(1f)) {
+                        Text(s.str("name") ?: L("Savings", "Akiba"))
+                        s.str("goal_id")?.let { snap.get(Col.GOALS, it) }?.let { Muted(L("Goes to ${it.str("name")}", "Inaenda kwa ${it.str("name")}")) }
+                    }
                     Text(kes(s.long("amount") ?: 0))
                 }
+            }
+            val goals = snap.live(Col.GOALS).size
+            OutlinedButton(onClick = { sheet = PlanSheet.Goals }, Modifier.fillMaxWidth()) {
+                Text(L("Savings goals", "Malengo ya akiba") + if (goals > 0) " ($goals)" else "")
             }
         }
 
@@ -148,10 +159,40 @@ fun BudgetScreen(snap: Snapshot, store: Store, core: MySalioCore, notify: Notify
                 val cat = snap.get(Col.CATEGORIES, x.catId)
                 Row(Modifier.fillMaxWidth().clickable { editing = Editing.Limit(snap.get(Col.LINES, x.lineId)) }.padding(vertical = 6.dp)) {
                     Text(listOfNotNull(cat?.str("icon"), catLabel(x.catId, cat?.str("name"))).joinToString(" "), Modifier.weight(1f))
-                    Text(kes(x.planned))
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(kes(x.planned))
+                        if (x.carried > 0) Muted(L("+${kes(x.carried)} carried", "+${kes(x.carried)} imehamishwa"))
+                    }
                 }
             }
+            if (limits.isNotEmpty()) { HorizontalDivider(); CarryRow(snap, core, ym) { sheet = PlanSheet.Carry } }
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth().clickable { sheet = PlanSheet.Categories }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(L("Categories", "Kategoria"), fontWeight = FontWeight.Medium)
+                    Muted(L("Add your own, rename or hide them", "Ongeza zako, badilisha jina au ficha"))
+                }
+                Text(L("Manage", "Simamia"), color = PaidGreen, fontWeight = FontWeight.Medium)
+            }
         }
+        }
+    }
+
+    when (val s = sheet) {
+        null -> {}
+        PlanSheet.Extra -> ExtraIncomeDialog(store, ym, dateInView(core, ym, today), notify) { sheet = null }
+        PlanSheet.Carry -> CarrySheet(snap, store, core, ym) { sheet = null }
+        PlanSheet.Categories -> CategoriesSheet(snap, core, ym, onEdit = { sheet = PlanSheet.Category(it) }) { sheet = null }
+        is PlanSheet.Category -> CategoryDialog(snap, store, s.rec) { sheet = PlanSheet.Categories }
+        PlanSheet.Goals -> GoalsSheet(snap, core, onOpen = { sheet = PlanSheet.Goal(it) }, onNew = { sheet = PlanSheet.GoalEdit(null) }) { sheet = null }
+        is PlanSheet.Goal -> GoalSheet(snap, store, core, s.id, notify,
+            onEdit = { sheet = PlanSheet.GoalEdit(s.id) }, onMove = { sheet = PlanSheet.GoalMove(s.id, it) },
+            onFund = { sheet = PlanSheet.GoalFund(s.id) }) { sheet = PlanSheet.Goals }
+        is PlanSheet.GoalEdit -> GoalEditDialog(snap, store, core, s.id, onSaved = { sheet = PlanSheet.Goal(it) }) {
+            sheet = if (s.id != null) PlanSheet.Goal(s.id) else PlanSheet.Goals
+        }
+        is PlanSheet.GoalMove -> GoalMoveDialog(snap, store, core, s.id, s.sign, today, notify) { sheet = PlanSheet.Goal(s.id) }
+        is PlanSheet.GoalFund -> GoalFundDialog(snap, store, core, s.id, notify) { sheet = PlanSheet.Goal(s.id) }
     }
 
     paying?.let { id ->

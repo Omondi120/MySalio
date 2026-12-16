@@ -100,7 +100,7 @@ fun MySalioApp(app: MySalioApplication) {
             }, modifier = m)
             Tab.Records -> RecordsScreen(snap, core, today, onEdit = { editingTx = it }, modifier = m)
             Tab.Insights -> InsightsScreen(snap, core, today, onBudget = { tab = Tab.Budget }, modifier = m)
-            Tab.Budget -> BudgetScreen(snap, app.store, core, notify, modifier = m)
+            Tab.Budget -> BudgetScreen(snap, app.store, core, today, notify, modifier = m)
             Tab.Account -> AccountScreen(snap, app, message, modifier = m)
         }
     }
