@@ -1,0 +1,103 @@
+import { useEffect, useRef, useState } from 'react'
+import { AddSpending } from '../screens/AddSpending'
+import { Account } from '../screens/Account'
+import { Budget } from '../screens/Budget'
+import { Home } from '../screens/Home'
+import { Records } from '../screens/Records'
+import { engine, useSnapshot, useToday } from './services'
+
+type Tab = 'home' | 'records' | 'budget' | 'account'
+
+const TABS: { id: Tab; label: string; icon: string }[] = [
+  { id: 'home', label: 'Home', icon: 'M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
+  { id: 'records', label: 'Records', icon: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5' },
+  { id: 'budget', label: 'Budget', icon: 'M4 20V10M10 20V4M16 20v-7M21 20H3' },
+  { id: 'account', label: 'Account', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
+]
+
+export function App() {
+  const snap = useSnapshot()
+  const { today, yesterday } = useToday()
+  const [tab, setTab] = useState<Tab>('home')
+  const [adding, setAdding] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const signedIn = snap.meta.token != null
+
+  useEffect(() => {
+    if (!toast) return
+    const id = setTimeout(() => setToast(null), 3500)
+    return () => clearTimeout(id)
+  }, [toast])
+
+  // Signed in: sync a couple of seconds after each change, when the app comes back into view, and when back online
+  const first = useRef(true)
+  useEffect(() => {
+    if (!signedIn) return
+    const delay = first.current ? 0 : 2000
+    first.current = false
+    const id = setTimeout(() => void engine.sync(), delay)
+    return () => clearTimeout(id)
+  }, [snap.data, signedIn])
+  useEffect(() => {
+    if (!signedIn) return
+    const go = () => {
+      if (document.visibilityState === 'visible') void engine.sync()
+    }
+    document.addEventListener('visibilitychange', go)
+    window.addEventListener('online', go)
+    return () => {
+      document.removeEventListener('visibilitychange', go)
+      window.removeEventListener('online', go)
+    }
+  }, [signedIn])
+
+  return (
+    <div className="app">
+      <main>
+        {tab === 'home' && <Home snap={snap} today={today} onPlan={() => setTab('budget')} />}
+        {tab === 'records' && <Records snap={snap} today={today} yesterday={yesterday} />}
+        {tab === 'budget' && <Budget snap={snap} today={today} />}
+        {tab === 'account' && <Account snap={snap} onMessage={setToast} />}
+      </main>
+
+      {tab !== 'account' && (
+        <button type="button" className="fab" aria-label="Add spending" onClick={() => setAdding(true)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>Add</span>
+        </button>
+      )}
+
+      <nav className="tabs" aria-label="Main">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" className={tab === t.id ? 'on' : ''} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+            <span className="pill">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={t.icon} />
+              </svg>
+            </span>
+            {t.label}
+          </button>
+        ))}
+      </nav>
+
+      {adding && (
+        <AddSpending
+          snap={snap}
+          today={today}
+          yesterday={yesterday}
+          onDone={(m) => {
+            setAdding(false)
+            setToast(m)
+          }}
+          onClose={() => setAdding(false)}
+        />
+      )}
+
+      <div className="toast" role="status" aria-live="polite">
+        {toast && <span>{toast}</span>}
+      </div>
+    </div>
+  )
+}

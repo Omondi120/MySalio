@@ -1,0 +1,94 @@
+import { useState } from 'react'
+import { budgetMonthOf, ymAdd } from '../data/budget'
+import { get, live, num, setting, str, type Rec, type Snapshot } from '../data/store'
+import { dayLabel, kes, monthLabel, plural } from '../app/format'
+import { store } from '../app/services'
+import { Card, Confirm, Muted } from '../app/ui'
+
+/** A budget month's spending, newest day first, with a total for each day. */
+export function Records({ snap, today, yesterday }: { snap: Snapshot; today: string; yesterday: string }) {
+  const sd = setting(snap, 'start_day')
+  const startDay = typeof sd === 'number' ? sd : 1
+  const current = budgetMonthOf(today, startDay)
+  const [ym, setYm] = useState(current)
+  const [confirm, setConfirm] = useState<Rec | null>(null)
+
+  const tx = live(snap, 'transactions').filter((r) => {
+    const d = str(r, 'date')
+    return d != null && budgetMonthOf(d, startDay) === ym
+  })
+  const total = tx.reduce((s, r) => s + (num(r, 'amount') ?? 0), 0)
+  const days = new Map<string, Rec[]>()
+  for (const r of tx) {
+    const d = str(r, 'date')!
+    days.set(d, [...(days.get(d) ?? []), r])
+  }
+  const byDay = [...days.entries()].sort(([a], [b]) => (a < b ? 1 : -1))
+
+  return (
+    <div className="screen">
+      <header className="month-nav">
+        <button type="button" className="icon" aria-label="Previous month" onClick={() => setYm(ymAdd(ym, -1))}>
+          ‹
+        </button>
+        <div>
+          <h1>{monthLabel(ym)}</h1>
+          <Muted>
+            {plural(tx.length, 'purchase')} · {kes(total)}
+          </Muted>
+        </div>
+        <button type="button" className="icon" aria-label="Next month" disabled={ym >= current} onClick={() => setYm(ymAdd(ym, 1))}>
+          ›
+        </button>
+      </header>
+
+      {tx.length === 0 && (
+        <Card>
+          <Muted>Nothing recorded in {monthLabel(ym)}.</Muted>
+        </Card>
+      )}
+
+      {byDay.map(([day, list]) => (
+        <Card key={day} className="day">
+          <div className="day-head">
+            <h2>{dayLabel(day, today, yesterday)}</h2>
+            <span className="muted">{kes(list.reduce((s, r) => s + (num(r, 'amount') ?? 0), 0))}</span>
+          </div>
+          <ul className="tx-list">
+            {list
+              .sort((a, b) => b.updatedAt - a.updatedAt)
+              .map((r) => {
+                const cat = get(snap, 'categories', str(r, 'cat_id') ?? '')
+                const note = str(r, 'note')
+                return (
+                  <li key={r.id}>
+                    <button type="button" className="tx" onClick={() => setConfirm(r)} aria-label={`${kes(num(r, 'amount') ?? 0)}, ${note ?? str(cat, 'name') ?? 'Spending'}. Tap to delete.`}>
+                      <span className="tx-icon" style={{ background: `${str(cat, 'color') ?? '#56655d'}1f` }}>
+                        {str(cat, 'icon') ?? '•'}
+                      </span>
+                      <span className="tx-main">
+                        <span>{note ?? str(cat, 'name') ?? 'Spending'}</span>
+                        <small>{[note ? str(cat, 'name') : null, str(r, 'method')].filter(Boolean).join(' · ')}</small>
+                      </span>
+                      <span className="tx-amount">{kes(num(r, 'amount') ?? 0)}</span>
+                    </button>
+                  </li>
+                )
+              })}
+          </ul>
+        </Card>
+      ))}
+
+      {confirm && (
+        <Confirm
+          title="Delete this purchase?"
+          text={`${kes(num(confirm, 'amount') ?? 0)} on ${dayLabel(str(confirm, 'date')!, today, yesterday)}. Your other devices will remove it too.`}
+          confirm="Delete"
+          danger
+          onConfirm={() => store.delete('transactions', confirm.id)}
+          onClose={() => setConfirm(null)}
+        />
+      )}
+    </div>
+  )
+}
