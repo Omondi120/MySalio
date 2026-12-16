@@ -37,6 +37,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    // SyncE2ETest talks to a real backend; it only runs with -Pe2e=<backend address> (see tools/sync-e2e.ps1)
+    testOptions.unitTests.all { test ->
+        test.systemProperty("mysalio.e2e", providers.gradleProperty("e2e").getOrElse(""))
+    }
 }
 
 dependencies {

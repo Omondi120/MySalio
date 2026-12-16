@@ -89,7 +89,7 @@ private fun SignInCard(app: MySalioApplication, busy: Boolean, call: (suspend ()
                     val res = withContext(Dispatchers.IO) { app.api.requestCode(phone) }
                     sentTo = res.optString("phone", phone)
                 }
-            }) { Text(if (busy) "Sendingâ€¦" else "Send code") }
+            }) { Text(if (busy) "Sending…" else "Send code") }
         } else {
             Muted("We sent a 6-digit code to $sentTo.")
             OutlinedTextField(code, { code = it.filter(Char::isDigit).take(6) }, label = { Text("Code") }, singleLine = true,
@@ -102,7 +102,7 @@ private fun SignInCard(app: MySalioApplication, busy: Boolean, call: (suspend ()
                         val r = app.sync.sync()
                         onMessage(r.problem ?: if (res.optBoolean("new_account")) "Account created. Your budget is backed up." else "Signed in. Your budget is synced.")
                     }
-                }) { Text(if (busy) "Checkingâ€¦" else "Sign in") }
+                }) { Text(if (busy) "Checking…" else "Sign in") }
                 TextButton(onClick = { sentTo = null; code = "" }) { Text("Change number") }
             }
         }
@@ -120,9 +120,9 @@ private fun SignedInCard(snap: Snapshot, app: MySalioApplication, busy: Boolean,
         Muted(listOfNotNull(
             last?.let { "Last synced $it" } ?: "Not synced yet",
             snap.unsynced.takeIf { it > 0 }?.let { "$it change${if (it == 1) "" else "s"} waiting" },
-        ).joinToString(" Â· "))
+        ).joinToString(" · "))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(enabled = !busy, onClick = { call { onMessage(app.sync.sync().problem ?: "Up to date") } }) { Text(if (busy) "Syncingâ€¦" else "Sync now") }
+            Button(enabled = !busy, onClick = { call { onMessage(app.sync.sync().problem ?: "Up to date") } }) { Text(if (busy) "Syncing…" else "Sync now") }
             OutlinedButton(enabled = !busy, onClick = { confirmSignOut = true }) { Text("Sign out") }
         }
         TextButton(onClick = { deleting = true }) { Text("Delete my account", color = MaterialTheme.colorScheme.error) }

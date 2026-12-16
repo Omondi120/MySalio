@@ -43,5 +43,9 @@ Release builds have no server address yet; set `API_BASE` in `app/build.gradle.k
 ## Tests
 
 - `StoreTest`: saving, sync bookkeeping and conflict rules on the phone.
+- `SyncE2ETest`: two simulated phones on one account, using the app's own sync code against the backend on
+  this PC: upload, a new phone getting the whole budget, edits and deletes travelling both ways, the later of
+  two edits winning, signing out, deleting the account. Skipped in normal builds; to run it, start
+  `tools\backend.ps1` and then run `tools\sync-e2e.ps1` (about 90 seconds, made-up test numbers only).
 - `BudgetMapperTest`: runs every web-app scenario in `../core/testdata/golden.json` through the app's own
   data format and checks the numbers match the web app.
