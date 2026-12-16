@@ -92,12 +92,12 @@ fun HomeScreen(
     ) {
         Text(
             if (name != null) L("Hi $name", "Habari $name") else "MySalio",
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineSmall, modifier = Modifier.rise(0),
         )
         // The month's dates open the calendar, as the one-file app's header does
         val dates = "${shortDate(cal.ymStart(ym))} – ${shortDate(cal.ymEnd(ym))} · " + L("${days(c.daysLeft)} left", "${days(c.daysLeft)} zimebaki")
         Row(
-            Modifier.clip(MaterialTheme.shapes.small).heightIn(min = 48.dp)
+            Modifier.rise(50).clip(MaterialTheme.shapes.small).heightIn(min = 48.dp)
                 .clickable(onClickLabel = L("Open the calendar", "Fungua kalenda")) { sheet = HomeSheet.Month }
                 .clearAndSetSemantics { contentDescription = dates; role = Role.Button }.padding(end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -130,7 +130,7 @@ fun HomeScreen(
             return@Column
         }
 
-        Hero(c.spendable, c.safeToday, c.spentToday, c.dailyGuide) { sheet = HomeSheet.Safe }
+        Box(Modifier.rise(100)) { Hero(c.spendable, c.safeToday, c.spentToday, c.dailyGuide) { sheet = HomeSheet.Safe } }
 
         // Two tiles under the hero, each opening how it's made up; stacked when the phone's text is large
         val tiles: @Composable (Modifier) -> Unit = { m ->
@@ -140,11 +140,11 @@ fun HomeScreen(
                 if (c.unpaidLoans > 0) L("Unpaid bills, loans + savings", "Bili, mikopo + akiba") else L("Unpaid bills + savings", "Bili zisizolipwa + akiba"),
                 modifier = m) { sheet = HomeSheet.Reserved }
         }
-        if (LocalDensity.current.fontScale >= 1.3f) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { tiles(Modifier.fillMaxWidth()) }
-        else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { tiles(Modifier.weight(1f)) }
+        if (LocalDensity.current.fontScale >= 1.3f) Column(Modifier.rise(150), verticalArrangement = Arrangement.spacedBy(10.dp)) { tiles(Modifier.fillMaxWidth()) }
+        else Row(Modifier.rise(150), horizontalArrangement = Arrangement.spacedBy(10.dp)) { tiles(Modifier.weight(1f)) }
 
         // Last week's and last year's reviews, and the trial: under the main number, never above it
-        HomeCards(core, today, notify, onYear = onYear, onWeek = onWeek, onPremium = { onPremium(Perk.PLAN) })
+        Column(Modifier.rise(200)) { HomeCards(core, today, notify, onYear = onYear, onWeek = onWeek, onPremium = { onPremium(Perk.PLAN) }) }
 
         // Needs attention: bills not paid yet, soonest due first, each one tap from paid
         val unpaid = byDue(BudgetMapper.linesOf(snap, ym).filter { it.str("type") == "fixed" && !it.bool("paid") })
@@ -242,7 +242,7 @@ private fun Hero(spendable: Long, safeToday: Double, spentToday: Long, guide: Do
     val over = monthOver || safe < 0
     val big = if (monthOver) -spendable else if (safe < 0) -safe else safe
     Column(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(if (over) P.heroNeg else P.hero)
+        Modifier.fillMaxWidth().pressScale().clip(MaterialTheme.shapes.extraLarge).background(if (over) P.heroNeg else P.hero)
             .clickable(onClickLabel = L("How safe to spend is worked out", "Jinsi salama kutumia inavyohesabiwa"), onClick = onClick)
             .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -288,7 +288,7 @@ fun Bar(frac: Float, fill: Color, track: Color, height: Int = 6) {
 @Composable
 private fun StatTile(label: String, v: Long, sub: String, neg: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier.pressScale().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(label, color = P.muted, style = MaterialTheme.typography.bodySmall)

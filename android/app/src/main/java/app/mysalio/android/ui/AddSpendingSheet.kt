@@ -165,6 +165,7 @@ fun AddSpendingSheet(snap: Snapshot, store: Store, core: MySalioCore, today: Str
                     FilterChip(
                         selected = catId == cat.id,
                         onClick = { catId = cat.id },
+                        modifier = Modifier.swellWhen(catId == cat.id),
                         label = { Text(listOfNotNull(cat.str("icon"), catLabel(cat.id, cat.str("name"))).joinToString(" ")) },
                     )
                 }
@@ -256,7 +257,7 @@ private fun Keypad(amount: String, onChange: (String) -> Unit) {
         for (r in rows) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (k in r) {
                 Box(
-                    Modifier.weight(1f).height(52.dp).clip(MaterialTheme.shapes.small)
+                    Modifier.weight(1f).height(52.dp).pressScale(0.95f).clip(MaterialTheme.shapes.small)
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                         .combinedClickable(
                             onClick = { press(k) },

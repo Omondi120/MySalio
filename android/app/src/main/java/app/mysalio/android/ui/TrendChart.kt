@@ -100,6 +100,7 @@ fun TrendChart(t: Trend, mode: TrendMode, today: String, onDay: (String) -> Unit
     val okCol = P.ok
     // The line draws itself left to right when the chart first shows ("draw")
     val reveal = growTo(1f, delayMs = 100, durationMs = 900)
+    val dotPop = growTo(1f, delayMs = 850, durationMs = 400, easing = EaseSpring)
     val small = TextStyle(fontSize = 10.sp, color = muted)
     val label = TextStyle(fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
 
@@ -160,8 +161,8 @@ fun TrendChart(t: Trend, mode: TrendMode, today: String, onDay: (String) -> Unit
                     val area = Path().apply { addPath(line); lineTo(X(dayN.toDouble()), base); lineTo(X(0.0), base); close() }
                     drawPath(area, lineCol.copy(alpha = 0.12f))
                     drawPath(line, lineCol, style = Stroke(2.5f * k, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                    drawCircle(card, 6.5f * k, Offset(X(dayN.toDouble()), Y(t.cum[dayN].toDouble())))
-                    drawCircle(lineCol, 4.5f * k, Offset(X(dayN.toDouble()), Y(t.cum[dayN].toDouble())))
+                    drawCircle(card, 6.5f * k * dotPop, Offset(X(dayN.toDouble()), Y(t.cum[dayN].toDouble())))
+                    drawCircle(lineCol, 4.5f * k * dotPop, Offset(X(dayN.toDouble()), Y(t.cum[dayN].toDouble())))
                 }
                 if (t.hasPlan) {
                     text(L("Plan", "Mpango"), X(t.days.toDouble()) + 5 * k, Y(t.pot.toDouble()), label)

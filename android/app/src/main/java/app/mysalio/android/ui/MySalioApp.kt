@@ -105,10 +105,10 @@ fun MySalioApp(app: MySalioApplication) {
     )
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { SnackbarHost(snackbar) { androidx.compose.material3.Snackbar(it, Modifier.toastIn()) } },
         floatingActionButton = {
             if (tab == Tab.Home || tab == Tab.Records) {
-                FloatingActionButton(onClick = { addCat = null; adding = true }, containerColor = P.hero, contentColor = Color.White) {
+                FloatingActionButton(onClick = { addCat = null; adding = true }, Modifier.pressScale(0.92f), containerColor = P.hero, contentColor = Color.White) {
                     Icon(LineIcons.Plus, L("Add spending", "Ongeza matumizi"))
                 }
             }
@@ -148,6 +148,10 @@ fun MySalioApp(app: MySalioApplication) {
         }
         }
     }
+
+    // The opening screen, once per launch (not again when the phone turns)
+    var splashed by rememberSaveable { mutableStateOf(false) }
+    if (!splashed) Splash { splashed = true }
 
     premium?.let { PremiumSheet(it, notify) { premium = null } }
     review?.let { r ->
