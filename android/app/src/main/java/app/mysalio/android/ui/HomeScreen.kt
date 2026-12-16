@@ -14,6 +14,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.mysalio.android.data.Col
 import app.mysalio.android.data.L
+import app.mysalio.android.data.Sample
 import app.mysalio.android.data.Snapshot
 import app.mysalio.android.data.catLabel
 import app.mysalio.android.data.days
@@ -32,7 +34,7 @@ import app.mysalio.core.Forecast
 import app.mysalio.core.MySalioCore
 
 @Composable
-fun HomeScreen(snap: Snapshot, core: MySalioCore, onPlan: () -> Unit, modifier: Modifier = Modifier) {
+fun HomeScreen(snap: Snapshot, core: MySalioCore, onPlan: () -> Unit, onSample: () -> Unit, modifier: Modifier = Modifier) {
     val ym = core.currentMonth
     val c = core.month(ym)
     val cal = core.calendar
@@ -54,6 +56,17 @@ fun HomeScreen(snap: Snapshot, core: MySalioCore, onPlan: () -> Unit, modifier: 
                 Text(L("Plan ${monthLabel(ym)}", "Panga ${monthLabel(ym)}"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Muted(L("Add your income, bills and spending limits, and MySalio turns them into one number: what's safe to spend today.", "Weka mapato, bili na vikomo vya matumizi, na MySalio itavigeuza kuwa namba moja: unachoweza kutumia leo kwa usalama."))
                 Button(onClick = onPlan) { Text(L("Set up this month", "Panga mwezi huu")) }
+            }
+            // A new, empty phone can look around with the sample month first (the one-file app's "Try it with test data")
+            if (!snap.signedIn && Sample.isEmpty(snap)) {
+                SectionCard {
+                    Text(L("Just looking?", "Unaangalia tu?"), fontWeight = FontWeight.SemiBold)
+                    Muted(L(
+                        "See MySalio with a sample month before you set up your own. Loads a sample December: KES 30,000 budget and spending. Erase it any time from Account.",
+                        "Ona MySalio na mwezi wa mfano kabla ya kupanga wako. Inaweka Desemba ya mfano: bajeti ya KES 30,000 na matumizi. Ifute wakati wowote kutoka Akaunti.",
+                    ))
+                    OutlinedButton(onClick = onSample) { Text(L("Try it with test data", "Jaribu na data ya mfano")) }
+                }
             }
             if (c.spent > 0) SectionCard { AmountRow(L("Spent this month", "Umetumia mwezi huu"), kes(c.spent), strong = true) }
             return@Column

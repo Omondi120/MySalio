@@ -8,6 +8,8 @@ export default defineConfig({
   server: {
     port: 5180,
     strictPort: true,
+    // Also listen on the local network, so a phone on the same Wi-Fi can open http://<this PC's address>:5180
+    host: true,
     // The Laravel backend (android/tools/backend.ps1 runs it on 127.0.0.1:8000)
     proxy: { '/api': 'http://127.0.0.1:8000' },
   },

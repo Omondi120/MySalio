@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -64,10 +65,53 @@ fun AccountScreen(snap: Snapshot, app: MySalioApplication, onMessage: (String) -
     Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(L("Account", "Akaunti"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
 
-        if (!snap.signedIn) SignInCard(app, busy, ::call, onMessage)
-        else SignedInCard(snap, app, busy, ::call, onMessage)
+        when {
+            snap.meta.sample -> TestDataCard(app, onMessage)
+            !snap.signedIn -> SignInCard(app, busy, ::call, onMessage)
+            else -> SignedInCard(snap, app, busy, ::call, onMessage)
+        }
 
-        SettingsCard(snap, app)
+        // Start the fields afresh when the whole budget is swapped (test data loaded or erased, signed out)
+        key(snap.meta.sample, snap.signedIn) { SettingsCard(snap, app) }
+    }
+}
+
+/**
+ * While the phone holds the sample month: reload it, or erase it to start a real budget. Sign-in only comes back once
+ * it's erased, so test data never goes into anyone's account.
+ */
+@Composable
+private fun TestDataCard(app: MySalioApplication, onMessage: (String) -> Unit) {
+    var confirm by remember { mutableStateOf<String?>(null) }
+    SectionCard {
+        Text(L("You're trying MySalio with test data", "Unajaribu MySalio na data ya mfano"), fontWeight = FontWeight.SemiBold)
+        Muted(L(
+            "The sample December isn't backed up or synced. Erase it to start your own budget and sign in.",
+            "Desemba ya mfano haihifadhiwi wala kusawazishwa. Ifute uanze bajeti yako na uingie.",
+        ))
+        Button(onClick = { confirm = "erase" }) { Text(L("Erase test data", "Futa data ya mfano")) }
+        OutlinedButton(onClick = { confirm = "reload" }) { Text(L("Reload December test data", "Pakia upya data ya majaribio ya Desemba")) }
+    }
+    when (confirm) {
+        "erase" -> ConfirmDialog(
+            title = L("Erase test data?", "Futa data ya mfano?"),
+            text = L("The sample budget and purchases, and anything you added while trying it, are removed from this phone.",
+                "Bajeti ya mfano na manunuzi yake, na chochote ulichoongeza ukijaribu, vitaondolewa kwenye simu hii."),
+            confirm = L("Erase", "Futa"),
+            onConfirm = { app.store.eraseSample(); onMessage(L("Test data erased", "Data ya mfano imefutwa")) },
+            onDismiss = { confirm = null },
+        )
+        "reload" -> ConfirmDialog(
+            title = L("Reload test data?", "Pakia upya data ya mfano?"),
+            text = L("Starts the sample December over, with spending up to today. Anything you changed in it is lost.",
+                "Inaanza Desemba ya mfano upya, na matumizi hadi leo. Ulichobadilisha ndani yake kitapotea."),
+            confirm = L("Reload", "Pakia upya"),
+            onConfirm = {
+                app.store.loadSample(java.time.LocalDate.now().toString())
+                onMessage(L("December test data loaded", "Data ya majaribio ya Desemba imepakiwa"))
+            },
+            onDismiss = { confirm = null },
+        )
     }
 }
 

@@ -16,9 +16,12 @@ Native Android app (Kotlin + Jetpack Compose). The budget maths comes from the s
   budget; dates, month names and the built-in category names follow it, while names the person typed stay as typed.
 - **Account**: sign in with a phone number and SMS code to back up and sync; sign out; delete the account;
   your name and the day your month starts.
+- **Try it with test data**: on an empty, signed-out phone, Home offers the one-file app's sample December
+  (KES 30,000 budget, spending up to today). While it's loaded, Account offers Reload and Erase instead of sign-in,
+  so test data is never synced to an account.
 - Works offline. Everything is saved on the phone first and synced when there is a connection.
 
-Not yet: Kiswahili, savings goals screen, extra income, custom categories, notifications.
+Not yet: savings goals screen, extra income, custom categories, notifications.
 
 ## Build
 
@@ -44,6 +47,17 @@ This starts the emulator, installs the app and loads the web app's December samp
 The debug app talks to a backend on your PC at `http://10.0.2.2:8000/api/` (the emulator's name for your PC).
 Start it with `php artisan serve` in `../backend`. Codes are written to the backend's log while `SMS_DRIVER=log`.
 Release builds have no server address yet; set `API_BASE` in `app/build.gradle.kts` once the backend is hosted.
+
+## Try it on a real phone, with sync
+
+Until the backend is hosted, a phone on the same Wi-Fi can sync with the backend on this PC:
+
+1. `tools\backend.ps1 -Lan` runs the backend for the whole network, not just this PC.
+2. Once, in an administrator PowerShell, allow it through Windows Firewall:
+   `New-NetFirewallRule -DisplayName "MySalio backend (dev)" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow -Profile Public,Private -RemoteAddress LocalSubnet`
+3. `tools\build-phone.ps1` builds the app with this PC's Wi-Fi address and copies it to `Downloads\MySalio-phone.apk`.
+   Install that on the phone. Build again if the PC's address changes.
+4. Sign in on the phone. No SMS is sent while `SMS_DRIVER=log`: `tools\last-code.ps1` shows the code.
 
 ## Tests
 

@@ -38,6 +38,8 @@ data class Meta(
     val phone: String? = null,
     val cursor: Long = 0,
     val lastSyncAt: Long? = null,
+    /** The phone holds "Try it with test data" (Sample), not a real budget. Never synced; sign-in waits until it's erased. */
+    val sample: Boolean = false,
 )
 
 data class Snapshot(
@@ -131,4 +133,14 @@ class Store(
 
     /** Signs out and removes this person's budget from the phone (it stays in their account). */
     fun wipe(seed: Snapshot) = update { seed }
+
+    /** Replaces what's on the phone with the sample month (Sample). Only offered while signed out. */
+    fun loadSample(today: String) = update { s -> if (s.signedIn) s else Sample.snapshot(today, s, clock()) }
+
+    /** Erases the test data for a fresh, empty budget, keeping the language choice. */
+    fun eraseSample() = update { s ->
+        val fresh = Defaults.seed()
+        val lang = s.get(Col.SETTINGS, "lang")
+        if (lang == null) fresh else fresh.copy(data = fresh.data + (Col.SETTINGS to mapOf("lang" to lang.copy(dirty = true))))
+    }
 }

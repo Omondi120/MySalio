@@ -81,7 +81,10 @@ fun MySalioApp(app: MySalioApplication) {
     ) { padding ->
         val m = Modifier.padding(padding)
         when (tab) {
-            Tab.Home -> HomeScreen(snap, core, onPlan = { tab = Tab.Budget }, modifier = m)
+            Tab.Home -> HomeScreen(snap, core, onPlan = { tab = Tab.Budget }, onSample = {
+                app.store.loadSample(today)
+                message(L("December test data loaded", "Data ya majaribio ya Desemba imepakiwa"))
+            }, modifier = m)
             Tab.Records -> RecordsScreen(snap, app.store, today, modifier = m)
             Tab.Insights -> InsightsScreen(snap, core, today, onBudget = { tab = Tab.Budget }, modifier = m)
             Tab.Budget -> BudgetScreen(snap, app.store, core, modifier = m)

@@ -39,6 +39,7 @@ object Json {
             put("phone", s.meta.phone ?: JSONObject.NULL)
             put("cursor", s.meta.cursor)
             put("last_sync_at", s.meta.lastSyncAt ?: JSONObject.NULL)
+            if (s.meta.sample) put("sample", true)
         })
         put("data", JSONObject().apply {
             for ((col, m) in s.data) put(col, JSONArray().apply {
@@ -67,6 +68,7 @@ object Json {
             phone = m.optString("phone").takeIf { !m.isNull("phone") && it.isNotEmpty() },
             cursor = m.optLong("cursor", 0),
             lastSyncAt = if (m.isNull("last_sync_at") || !m.has("last_sync_at")) null else m.getLong("last_sync_at"),
+            sample = m.optBoolean("sample", false),
         ))
     }
 }

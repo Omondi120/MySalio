@@ -18,8 +18,11 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            // The Laravel backend on this PC ("php artisan serve"), as the Android emulator sees it
-            buildConfigField("String", "API_BASE", "\"http://10.0.2.2:8000/api/\"")
+            // The Laravel backend on this PC ("php artisan serve"), as the Android emulator sees it.
+            // A build for a real phone passes this PC's Wi-Fi address instead: -Papi=http://<address>:8000/api/
+            // (tools/build-phone.ps1 does that).
+            val api = providers.gradleProperty("api").getOrElse("http://10.0.2.2:8000/api/")
+            buildConfigField("String", "API_BASE", "\"$api\"")
         }
         release {
             isMinifyEnabled = false
