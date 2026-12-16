@@ -29,4 +29,7 @@ object LineIcons {
     val Close = icon("close", "M6 6l12 12M18 6L6 18")
     val Left = icon("left", "M15 6l-6 6 6 6")
     val Right = icon("right", "M9 6l6 6-6 6")
+    val Trash = icon("trash", "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3")
+    val Search = icon("search", "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5")
+    val Calendar = icon("calendar", "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4")
 }

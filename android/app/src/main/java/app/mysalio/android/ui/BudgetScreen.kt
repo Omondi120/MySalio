@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.mysalio.android.data.BillPay
 import app.mysalio.android.data.BudgetMapper
 import app.mysalio.android.data.Col
 import app.mysalio.android.data.L
@@ -48,11 +49,12 @@ private sealed interface Editing {
 
 /** This month's plan: income, then bills, savings and spending limits. What's left is spent day by day. */
 @Composable
-fun BudgetScreen(snap: Snapshot, store: Store, core: MySalioCore, modifier: Modifier = Modifier) {
+fun BudgetScreen(snap: Snapshot, store: Store, core: MySalioCore, notify: Notify, modifier: Modifier = Modifier) {
     val ym = core.currentMonth
     val c = core.month(ym)
     val lines = BudgetMapper.linesOf(snap, ym)
     var editing by remember { mutableStateOf<Editing?>(null) }
+    var paying by remember { mutableStateOf<String?>(null) }
     val cal = core.calendar
 
     fun ensureMonth() {
@@ -105,15 +107,16 @@ fun BudgetScreen(snap: Snapshot, store: Store, core: MySalioCore, modifier: Modi
             val bills = lines.filter { it.str("type") == "fixed" }
             if (bills.isEmpty()) Muted(L("Rent, electricity, Fuliza, SACCO, chama…", "Kodi, stima, Fuliza, SACCO, chama…"))
             for (b in bills) {
-                Row(Modifier.fillMaxWidth().clickable { editing = Editing.Bill(b) }, verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = b.bool("paid"), onCheckedChange = { store.patch(Col.LINES, b.id, mapOf("paid" to it)) })
+                Row(Modifier.fillMaxWidth().clickable { paying = b.id }, verticalAlignment = Alignment.CenterVertically) {
+                    // One tap: paid in full at the planned amount (a part-paid bill becomes fully paid), or back to not paid
+                    Checkbox(checked = b.bool("paid"), onCheckedChange = { togglePaid(store, b, notify) })
                     Column(Modifier.weight(1f)) {
                         Text(b.str("name") ?: L("Bill", "Bili"))
                         val due = b.long("due")?.toInt()
                         val parts = listOfNotNull(
                             if (b.str("kind") == "loan") L("Loan/contribution", "Mkopo/mchango") else null,
                             due?.let { L("Due the ${ordinal(it)}", "Tarehe $it") },
-                            if (b.bool("paid")) L("Paid", "Imelipwa") else null,
+                            if (b.bool("paid") || BillPay.isPart(b)) billStatus(b) else null,
                         )
                         if (parts.isNotEmpty()) Muted(parts.joinToString(" · "))
                     }
@@ -149,6 +152,13 @@ fun BudgetScreen(snap: Snapshot, store: Store, core: MySalioCore, modifier: Modi
                 }
             }
         }
+    }
+
+    paying?.let { id ->
+        val b = snap.get(Col.LINES, id)
+        if (b == null) paying = null
+        else BillSheet(store, b, ym, bills = lines.filter { it.str("type") == "fixed" }, notify,
+            onOpen = { paying = it }, onEdit = { paying = null; editing = Editing.Bill(b) }, onDismiss = { paying = null })
     }
 
     when (val e = editing) {

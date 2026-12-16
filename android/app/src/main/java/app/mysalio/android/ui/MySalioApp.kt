@@ -6,8 +6,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import app.mysalio.android.data.Rec
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,9 +49,19 @@ fun MySalioApp(app: MySalioApplication) {
     Lang.set(snap.setting("lang") == "sw")
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     var adding by remember { mutableStateOf(false) }
+    var editingTx by remember { mutableStateOf<Rec?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val message: (String) -> Unit = { scope.launch { snackbar.showSnackbar(it) } }
+    // A short message; with an undo action it offers Undo for a few seconds longer
+    val notify: Notify = { text, undo ->
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val r = snackbar.showSnackbar(text, actionLabel = undo?.let { L("Undo", "Tendua") },
+                duration = if (undo != null) SnackbarDuration.Long else SnackbarDuration.Short)
+            if (r == SnackbarResult.ActionPerformed) undo?.invoke()
+        }
+    }
+    val message: (String) -> Unit = { notify(it, null) }
 
     // Re-read "today" whenever the data changes, so the app is right after midnight too
     val today = remember(snap) { LocalDate.now().toString() }
@@ -85,14 +98,17 @@ fun MySalioApp(app: MySalioApplication) {
                 app.store.loadSample(today)
                 message(L("December test data loaded", "Data ya majaribio ya Desemba imepakiwa"))
             }, modifier = m)
-            Tab.Records -> RecordsScreen(snap, app.store, today, modifier = m)
+            Tab.Records -> RecordsScreen(snap, core, today, onEdit = { editingTx = it }, modifier = m)
             Tab.Insights -> InsightsScreen(snap, core, today, onBudget = { tab = Tab.Budget }, modifier = m)
-            Tab.Budget -> BudgetScreen(snap, app.store, core, modifier = m)
+            Tab.Budget -> BudgetScreen(snap, app.store, core, notify, modifier = m)
             Tab.Account -> AccountScreen(snap, app, message, modifier = m)
         }
     }
 
-    if (adding) {
-        AddSpendingSheet(snap, app.store, today, onDone = { adding = false; message(it) }, onDismiss = { adding = false })
+    if (adding || editingTx != null) {
+        // A new key per purchase, so the sheet starts from that purchase's values
+        androidx.compose.runtime.key(editingTx?.id) {
+            AddSpendingSheet(snap, app.store, core, today, editing = editingTx, notify = notify, onClose = { adding = false; editingTx = null })
+        }
     }
 }

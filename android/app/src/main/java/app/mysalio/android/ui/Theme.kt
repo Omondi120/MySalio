@@ -13,6 +13,8 @@ val Cream = Color(0xFFF5F3EE)
 val Amber = Color(0xFFB45309)
 val AmberSoft = Color(0xFFFBBF24)
 val Danger = Color(0xFFB42318)
+/** Mint is too light for text on white; this green reads at small sizes. */
+val PaidGreen = Color(0xFF1F7A4D)
 
 private val Light = lightColorScheme(
     primary = DeepGreen, onPrimary = Color.White,

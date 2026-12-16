@@ -6,12 +6,16 @@ Native Android app (Kotlin + Jetpack Compose). The budget maths comes from the s
 ## What works
 
 - **Home**: Safe to spend today, month summary, "Will I make it to payday?" forecast, spending limits.
-- **Add spending** (the + button): amount, category, M-Pesa / Cash / Bank, today or yesterday, note.
-- **Records**: purchases by day for any month; tap one to delete it.
+- **Add spending** (the + button): amount, category (most used first), M-Pesa / Cash / Bank, today, yesterday or
+  any earlier day, a name; one tap repeats a recent purchase. Before saving, it says what the purchase does to its
+  spending limit and to today's Safe to spend. Every change offers Undo.
+- **Records**: Today, Yesterday, this week, any month or your own dates; filter by Unplanned, payment method or
+  category; search every purchase by name, category, method, date or amount. Tap a purchase to change or delete it.
 - **Insights**: where the money went, for any month, today, yesterday, this week or your own dates: a headline,
   the payday forecast, the spending trend (running total or daily, with a table), categories, unplanned spending
   and payment methods; tap through to the month summary, a category, a day or the method details.
-- **Budget**: income, bills (tick when paid), savings, spending limits; copy last month's plan.
+- **Budget**: income, bills, savings, spending limits; copy last month's plan. Tick a bill when paid, or open it to
+  record a part payment, paying more than planned, or a bill that settled for less.
 - **Kiswahili**: every screen in English or Kiswahili (Account › Settings › Language). The choice syncs with the
   budget; dates, month names and the built-in category names follow it, while names the person typed stay as typed.
 - **Account**: sign in with a phone number and SMS code to back up and sync; sign out; delete the account;
@@ -21,7 +25,9 @@ Native Android app (Kotlin + Jetpack Compose). The budget maths comes from the s
   so test data is never synced to an account.
 - Works offline. Everything is saved on the phone first and synced when there is a connection.
 
-Not yet: savings goals screen, extra income, custom categories, notifications.
+Not yet (compared with the one-file app in `../index.html`): carry over, extra income, your own categories, savings
+goals, the month setup walkthrough, the Home detail views, the one-file app's look (cards, type, keypad,
+illustrations, dark mode), backup / export / import, week and year summaries, Premium, notifications.
 
 ## Build
 
