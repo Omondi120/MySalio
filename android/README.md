@@ -8,6 +8,9 @@ Native Android app (Kotlin + Jetpack Compose). The budget maths comes from the s
 - **Home**: Safe to spend today, month summary, "Will I make it to payday?" forecast, spending limits.
 - **Add spending** (the + button): amount, category, M-Pesa / Cash / Bank, today or yesterday, note.
 - **Records**: purchases by day for any month; tap one to delete it.
+- **Insights**: where the money went, for any month, today, yesterday, this week or your own dates: a headline,
+  the payday forecast, the spending trend (running total or daily, with a table), categories, unplanned spending
+  and payment methods; tap through to the month summary, a category, a day or the method details.
 - **Budget**: income, bills (tick when paid), savings, spending limits; copy last month's plan.
 - **Account**: sign in with a phone number and SMS code to back up and sync; sign out; delete the account;
   your name and the day your month starts.
@@ -49,3 +52,5 @@ Release builds have no server address yet; set `API_BASE` in `app/build.gradle.k
   `tools\backend.ps1` and then run `tools\sync-e2e.ps1` (about 90 seconds, made-up test numbers only).
 - `BudgetMapperTest`: runs every web-app scenario in `../core/testdata/golden.json` through the app's own
   data format and checks the numbers match the web app.
+- `InsightsTest`: the same cases as the web app's `insights.test.ts` (periods, trend, unplanned across months,
+  month summary), so both apps show the same Insights.

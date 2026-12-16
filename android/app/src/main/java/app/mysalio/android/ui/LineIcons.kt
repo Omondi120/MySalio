@@ -22,6 +22,7 @@ object LineIcons {
 
     val Home = icon("home", "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10")
     val Records = icon("records", "M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01")
+    val Insights = icon("insights", "M4 20V10M10 20V4M16 20v-7M22 20H2")
     val Budget = icon("budget", "M3 7h18v13H3zM3 7l2-4h14l2 4M16 13.5h2")
     val Account = icon("account", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0")
     val Plus = icon("plus", "M12 5v14M5 12h14")

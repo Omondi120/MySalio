@@ -141,7 +141,7 @@ private fun toneColor(t: CategoryTone): Color = when (t) {
 }
 
 @Composable
-private fun ForecastCard(f: Forecast?) {
+fun ForecastCard(f: Forecast?) {
     if (f == null) return
     SectionCard {
         SectionTitle("Will I make it to payday?")

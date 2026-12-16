@@ -30,6 +30,7 @@ import java.time.LocalDate
 private enum class Tab(val label: String, val icon: ImageVector) {
     Home("Home", LineIcons.Home),
     Records("Records", LineIcons.Records),
+    Insights("Insights", LineIcons.Insights),
     Budget("Budget", LineIcons.Budget),
     Account("Account", LineIcons.Account),
 }
@@ -76,6 +77,7 @@ fun MySalioApp(app: MySalioApplication) {
         when (tab) {
             Tab.Home -> HomeScreen(snap, core, onPlan = { tab = Tab.Budget }, modifier = m)
             Tab.Records -> RecordsScreen(snap, app.store, today, modifier = m)
+            Tab.Insights -> InsightsScreen(snap, core, today, onBudget = { tab = Tab.Budget }, modifier = m)
             Tab.Budget -> BudgetScreen(snap, app.store, core, modifier = m)
             Tab.Account -> AccountScreen(snap, app, message, modifier = m)
         }
