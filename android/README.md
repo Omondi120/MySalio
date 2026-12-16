@@ -5,8 +5,13 @@ Native Android app (Kotlin + Jetpack Compose). The budget maths comes from the s
 
 ## What works
 
-- **Home**: Safe to spend today, month summary, "Will I make it to payday?" forecast, spending limits.
-- **Add spending** (the + button): amount, category (most used first), M-Pesa / Cash / Bank, today, yesterday or
+- **Home**: Safe to spend today, Spendable left and Reserved, bills that need attention (soonest due first),
+  the 3 limits most used up, unplanned spending, the payday forecast and savings goals. Each opens its detail:
+  how Safe to spend is worked out (with today's purchases), how Spendable left is made up, what's reserved,
+  every limit, unplanned spending, one category (left per day, purchases, add spending for it) and a bill.
+- **Look**: the one-file app's colours, rounder cards, big money with a small raised KES, and dark mode
+  (Account › Settings › Appearance: follow the phone, Light or Dark, kept on this phone).
+- **Add spending** (the + button): amount on MySalio's own keypad, category (most used first), M-Pesa / Cash / Bank, today, yesterday or
   any earlier day, a name; one tap repeats a recent purchase. Before saving, it says what the purchase does to its
   spending limit and to today's Safe to spend. Every change offers Undo.
 - **Records**: Today, Yesterday, this week, any month or your own dates; filter by Unplanned, payment method or
@@ -29,8 +34,9 @@ Native Android app (Kotlin + Jetpack Compose). The budget maths comes from the s
   so test data is never synced to an account.
 - Works offline. Everything is saved on the phone first and synced when there is a connection.
 
-Not yet (compared with the one-file app in `../index.html`): savings goals on Home, category colours, the Home detail views, the one-file app's look (cards, type, keypad,
-illustrations, dark mode), backup / export / import, week and year summaries, Premium, notifications.
+Not yet (compared with the one-file app in `../index.html`): its two typefaces (Inter and Space Grotesk; the phone's
+own font is used), category colours, the month calendar and this-week chart, backup / export / import, week and year
+summaries, Premium, notifications.
 
 ## Build
 

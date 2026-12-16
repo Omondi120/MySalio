@@ -274,5 +274,13 @@ private fun SettingsCard(snap: Snapshot, app: MySalioApplication) {
             selected = if (Lang.sw) 1 else 0,
             onSelect = { store.setSetting("lang", if (it == 1) "sw" else "en") },
         )
+        // Appearance: on this phone only (the one-file app keeps it per device too)
+        Text(L("Appearance", "Mwonekano"))
+        val looks = listOf("system", "light", "dark")
+        Segmented(
+            listOf(L("Phone", "Simu"), L("Light", "Mwanga"), L("Dark", "Giza")),
+            selected = looks.indexOf(Appearance.choice).coerceAtLeast(0),
+            onSelect = { Appearance.set(looks[it]) },
+        )
     }
 }

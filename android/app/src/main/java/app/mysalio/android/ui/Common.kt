@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -27,13 +28,38 @@ import androidx.compose.ui.unit.dp
 import app.mysalio.android.data.L
 
 @Composable
-fun SectionCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun SectionCard(modifier: Modifier = Modifier, pad: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         shape = MaterialTheme.shapes.large,
+        // A soft lift, as in the one-file app; flat in dark mode
+        elevation = CardDefaults.cardElevation(defaultElevation = if (P.dark) 0.dp else 1.dp),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+        if (pad) Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+        else Column(content = content)
+    }
+}
+
+/** The one-file app's empty-state sprout: a small drawn plant on a soft circle. */
+@Composable
+fun Sprout(modifier: Modifier = Modifier) {
+    val leaf = P.ok
+    val soil = P.okSoft
+    val stem = P.okInk
+    androidx.compose.foundation.Canvas(modifier.size(72.dp)) {
+        val w = size.width
+        drawCircle(soil, radius = w * 0.46f)
+        val base = androidx.compose.ui.geometry.Offset(w * 0.5f, w * 0.74f)
+        drawLine(stem, base, androidx.compose.ui.geometry.Offset(w * 0.5f, w * 0.40f), strokeWidth = w * 0.045f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        val l = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.5f, w * 0.50f); quadraticTo(w * 0.22f, w * 0.48f, w * 0.24f, w * 0.30f); quadraticTo(w * 0.44f, w * 0.30f, w * 0.5f, w * 0.50f); close()
+        }
+        val r = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.5f, w * 0.42f); quadraticTo(w * 0.80f, w * 0.40f, w * 0.78f, w * 0.20f); quadraticTo(w * 0.56f, w * 0.20f, w * 0.5f, w * 0.42f); close()
+        }
+        drawPath(l, leaf); drawPath(r, leaf)
+        drawLine(stem.copy(alpha = 0.5f), androidx.compose.ui.geometry.Offset(w * 0.3f, w * 0.75f), androidx.compose.ui.geometry.Offset(w * 0.7f, w * 0.75f), strokeWidth = w * 0.04f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }
 

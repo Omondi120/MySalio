@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.mysalio.android.MySalioApplication
 import app.mysalio.android.data.BudgetMapper
@@ -50,6 +51,8 @@ fun MySalioApp(app: MySalioApplication) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     var adding by remember { mutableStateOf(false) }
     var editingTx by remember { mutableStateOf<Rec?>(null) }
+    var addCat by remember { mutableStateOf<String?>(null) }      // Add spending opened from a category: that category picked
+    var showGoals by remember { mutableStateOf(false) }           // Home's goals card opens Budget's goals
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     // A short message; with an undo action it offers Undo for a few seconds longer
@@ -79,7 +82,7 @@ fun MySalioApp(app: MySalioApplication) {
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             if (tab == Tab.Home || tab == Tab.Records) {
-                FloatingActionButton(onClick = { adding = true }, containerColor = Mint, contentColor = DeepGreen) {
+                FloatingActionButton(onClick = { addCat = null; adding = true }, containerColor = P.hero, contentColor = Color.White) {
                     Icon(LineIcons.Plus, L("Add spending", "Ongeza matumizi"))
                 }
             }
@@ -94,13 +97,14 @@ fun MySalioApp(app: MySalioApplication) {
     ) { padding ->
         val m = Modifier.padding(padding)
         when (tab) {
-            Tab.Home -> HomeScreen(snap, core, onPlan = { tab = Tab.Budget }, onSample = {
+            Tab.Home -> HomeScreen(snap, app.store, core, today, notify, onPlan = { tab = Tab.Budget }, onSample = {
                 app.store.loadSample(today)
                 message(L("December test data loaded", "Data ya majaribio ya Desemba imepakiwa"))
-            }, modifier = m)
+            }, onAdd = { addCat = it; adding = true }, onEditTx = { editingTx = it },
+                onGoals = { showGoals = true; tab = Tab.Budget }, modifier = m)
             Tab.Records -> RecordsScreen(snap, core, today, onEdit = { editingTx = it }, modifier = m)
             Tab.Insights -> InsightsScreen(snap, core, today, onBudget = { tab = Tab.Budget }, modifier = m)
-            Tab.Budget -> BudgetScreen(snap, app.store, core, today, notify, modifier = m)
+            Tab.Budget -> BudgetScreen(snap, app.store, core, today, notify, showGoals = showGoals, onGoalsShown = { showGoals = false }, modifier = m)
             Tab.Account -> AccountScreen(snap, app, message, modifier = m)
         }
     }
@@ -108,7 +112,8 @@ fun MySalioApp(app: MySalioApplication) {
     if (adding || editingTx != null) {
         // A new key per purchase, so the sheet starts from that purchase's values
         androidx.compose.runtime.key(editingTx?.id) {
-            AddSpendingSheet(snap, app.store, core, today, editing = editingTx, notify = notify, onClose = { adding = false; editingTx = null })
+            AddSpendingSheet(snap, app.store, core, today, editing = editingTx, notify = notify, startCat = addCat,
+                onClose = { adding = false; editingTx = null; addCat = null })
         }
     }
 }

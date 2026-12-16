@@ -1,44 +1,74 @@
 package app.mysalio.android.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.mysalio.android.data.BudgetMapper
 import app.mysalio.android.data.Col
 import app.mysalio.android.data.L
+import app.mysalio.android.data.Rec
 import app.mysalio.android.data.Sample
 import app.mysalio.android.data.Snapshot
+import app.mysalio.android.data.Store
 import app.mysalio.android.data.catLabel
 import app.mysalio.android.data.days
+import app.mysalio.core.CategoryLimit
 import app.mysalio.core.CategoryTone
 import app.mysalio.core.Forecast
 import app.mysalio.core.MySalioCore
 
+/** What's open on top of Home. */
+sealed interface HomeSheet {
+    data object Safe : HomeSheet
+    data object Spendable : HomeSheet
+    data object Reserved : HomeSheet
+    data object Limits : HomeSheet
+    data object Unplanned : HomeSheet
+    data class Cat(val id: String) : HomeSheet
+    data class Bill(val id: String) : HomeSheet
+}
+
 @Composable
-fun HomeScreen(snap: Snapshot, core: MySalioCore, onPlan: () -> Unit, onSample: () -> Unit, modifier: Modifier = Modifier) {
+fun HomeScreen(
+    snap: Snapshot, store: Store, core: MySalioCore, today: String, notify: Notify,
+    onPlan: () -> Unit, onSample: () -> Unit, onAdd: (catId: String?) -> Unit, onEditTx: (Rec) -> Unit, onGoals: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val ym = core.currentMonth
     val c = core.month(ym)
     val cal = core.calendar
     val name = (snap.setting("name") as? String)?.takeIf { it.isNotBlank() }
+    var sheet by remember { mutableStateOf<HomeSheet?>(null) }
 
     Column(
         // Extra bottom space so the + button never covers the last row
@@ -47,15 +77,16 @@ fun HomeScreen(snap: Snapshot, core: MySalioCore, onPlan: () -> Unit, onSample: 
     ) {
         Text(
             if (name != null) L("Hi $name", "Habari $name") else "MySalio",
-            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.headlineSmall,
         )
         Muted("${shortDate(cal.ymStart(ym))} – ${shortDate(cal.ymEnd(ym))} · " + L("${days(c.daysLeft)} left", "${days(c.daysLeft)} zimebaki"))
 
         if (!c.hasPlan) {
             SectionCard {
-                Text(L("Plan ${monthLabel(ym)}", "Panga ${monthLabel(ym)}"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Sprout(Modifier.align(Alignment.CenterHorizontally))
+                Text(L("Plan ${monthLabel(ym)}", "Panga ${monthLabel(ym)}"), style = MaterialTheme.typography.titleMedium)
                 Muted(L("Add your income, bills and spending limits, and MySalio turns them into one number: what's safe to spend today.", "Weka mapato, bili na vikomo vya matumizi, na MySalio itavigeuza kuwa namba moja: unachoweza kutumia leo kwa usalama."))
-                Button(onClick = onPlan) { Text(L("Set up this month", "Panga mwezi huu")) }
+                Button(onClick = onPlan, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text(L("Set up this month", "Panga mwezi huu")) }
             }
             // A new, empty phone can look around with the sample month first (the one-file app's "Try it with test data")
             if (!snap.signedIn && Sample.isEmpty(snap)) {
@@ -72,88 +103,236 @@ fun HomeScreen(snap: Snapshot, core: MySalioCore, onPlan: () -> Unit, onSample: 
             return@Column
         }
 
-        // The one number
-        // Same wording as the web app: once over, say "over by" with a positive amount, never a minus sign
-        val monthOver = c.spendable < 0          // the whole month is overspent: a daily guide no longer means anything
-        val safe = roundKes(c.safeToday)
-        val over = monthOver || safe < 0
-        val big = if (monthOver) -c.spendable else if (safe < 0) -safe else safe
-        Card(
-            colors = CardDefaults.cardColors(containerColor = DeepGreen, contentColor = Color.White),
-            shape = MaterialTheme.shapes.extraLarge,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(Modifier.padding(20.dp)) {
-                Text(
-                    when { monthOver -> L("Over this month's budget by", "Umezidi bajeti ya mwezi kwa"); safe < 0 -> L("Over today's guide by", "Umezidi mwongozo wa leo kwa"); else -> L("Safe to spend today", "Salama kutumia leo") },
-                    color = if (over) AmberSoft else Color.White.copy(alpha = 0.8f),
-                )
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text("KES ", color = Mint, fontSize = 20.sp, modifier = Modifier.padding(bottom = 8.dp))
-                    Text(num(big), fontSize = 48.sp, fontWeight = FontWeight.Bold, color = if (over) AmberSoft else Color.White)
-                }
-                Text(
-                    L("Spent ${kes(c.spentToday)} of ${kes(c.dailyGuide)} for today", "Umetumia ${kes(c.spentToday)} kati ya ${kes(c.dailyGuide)} ya leo"),
-                    color = Color.White.copy(alpha = 0.8f),
-                )
-                Spacer(Modifier.height(10.dp))
-                val used = if (c.dailyGuide > 0) (c.spentToday / c.dailyGuide).toFloat().coerceIn(0f, 1f) else 1f
-                LinearProgressIndicator(
-                    progress = { used },
-                    modifier = Modifier.fillMaxWidth().height(6.dp),
-                    color = if (over) AmberSoft else Mint,
-                    trackColor = Color.White.copy(alpha = 0.15f),
-                    gapSize = 0.dp,
-                    drawStopIndicator = {},
-                )
-            }
+        Hero(c.spendable, c.safeToday, c.spentToday, c.dailyGuide) { sheet = HomeSheet.Safe }
+
+        // Two tiles under the hero, each opening how it's made up
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatTile(L("Spendable left", "Kilichobaki kutumia"), c.spendable, L("of ${kes(c.income)} income", "kati ya mapato ya ${kes(c.income)}"),
+                neg = c.spendable < 0, modifier = Modifier.weight(1f)) { sheet = HomeSheet.Spendable }
+            StatTile(L("Reserved", "Kilichotengwa"), c.unpaidFixed + c.saveTotal,
+                if (c.unpaidLoans > 0) L("Unpaid bills, loans + savings", "Bili, mikopo + akiba") else L("Unpaid bills + savings", "Bili zisizolipwa + akiba"),
+                modifier = Modifier.weight(1f)) { sheet = HomeSheet.Reserved }
         }
 
-        SectionCard {
-            AmountRow(L("Left to spend this month", "Kilichobaki kutumia mwezi huu"), kes(c.spendable), strong = true)
-            AmountRow(L("Spent so far", "Umetumia hadi sasa"), kes(c.spent))
-            if (c.unpaidFixed > 0) AmountRow(L("Bills still to pay", "Bili ambazo hazijalipwa") + " (${c.unpaidCount})", kes(c.unpaidFixed))
-            if (c.unplanned > 0) AmountRow(L("Spent outside your limits", "Matumizi nje ya vikomo"), kes(c.unplanned))
+        // Needs attention: bills not paid yet, soonest due first, each one tap from paid
+        val unpaid = byDue(BudgetMapper.linesOf(snap, ym).filter { it.str("type") == "fixed" && !it.bool("paid") })
+        if (unpaid.isNotEmpty()) {
+            SecHead(L("Needs attention", "Inahitaji umakini"), "${unpaid.size}")
+            for (b in unpaid) BillAlert(b, today) { sheet = HomeSheet.Bill(b.id) }
+        }
+
+        // The 3 limits most used up; the rest one tap away
+        if (c.cats.isNotEmpty()) {
+            SecHead(L("Spending limits ›", "Vikomo vya matumizi ›"), L("${kes(c.spent - c.unplanned)} of ${kes(c.limitTotal)}", "${kes(c.spent - c.unplanned)} kati ya ${kes(c.limitTotal)}")) { sheet = HomeSheet.Limits }
+            SectionCard(pad = false) {
+                val shown = c.cats.sortedByDescending { it.pct }.take(3)
+                shown.forEachIndexed { i, x ->
+                    if (i > 0) HorizontalDivider(color = P.line)
+                    LimitRow(snap, x, prevYm = app.mysalio.core.Dates.ymAdd(ym, -1)) { sheet = HomeSheet.Cat(x.catId) }
+                }
+                if (c.cats.size > shown.size) {
+                    HorizontalDivider(color = P.line)
+                    Text(L("See all ${c.cats.size} limits", "Ona vikomo vyote ${c.cats.size}"), color = P.accent, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.fillMaxWidth().clickable { sheet = HomeSheet.Limits }.padding(16.dp))
+                }
+            }
+        } else {
+            Muted(L("No spending limits yet. Add them in Budget.", "Bado hakuna vikomo vya matumizi. Viweke kwenye Bajeti."), Modifier.clickable(onClick = onPlan))
+        }
+
+        // Unplanned spending: one amber row
+        if (c.unplanned > 0) {
+            val names = c.byCat.keys.filter { id -> c.cats.none { it.catId == id } }.map { catLabel(it, snap.get(Col.CATEGORIES, it)?.str("name")) }
+            Row(
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(P.unpl).clickable { sheet = HomeSheet.Unplanned }.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Badge("!", P.unplInk, P.amberSoft)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(L("${kes(c.unplanned)} unplanned", "${kes(c.unplanned)} bila mpango"), fontWeight = FontWeight.SemiBold, color = P.unplInk)
+                    Text(names.joinToString(", "), color = P.unplInk, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Text("›", color = P.unplInk, fontSize = 20.sp)
+            }
         }
 
         ForecastCard(core.forecast())
 
-        if (c.cats.isNotEmpty()) {
+        // Savings goals, compact; a quiet pointer while there are none
+        val goals = snap.live(Col.GOALS).sortedBy { it.updatedAt }
+        if (goals.isNotEmpty()) {
+            SecHead(L("Savings goals ›", "Malengo ya akiba ›"), "${goals.size}", onGoals)
             SectionCard {
-                SectionTitle(L("Spending limits", "Vikomo vya matumizi"))
-                for (x in c.cats) {
-                    val cat = snap.get(Col.CATEGORIES, x.catId)
-                    val label = listOfNotNull(cat?.str("icon"), catLabel(x.catId, cat?.str("name"))).joinToString(" ")
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(Modifier.fillMaxWidth()) {
-                            Text(label, Modifier.weight(1f))
-                            Text(
-                                if (x.left >= 0) L("${kes(x.left)} left", "${kes(x.left)} imebaki") else L("${kes(-x.left)} over", "${kes(-x.left)} zaidi"),
-                                color = toneColor(x.tone),
-                                fontWeight = FontWeight.Medium,
-                            )
-                        }
-                        LinearProgressIndicator(
-                            progress = { (x.pct / 100).toFloat().coerceIn(0f, 1f) },
-                            color = toneColor(x.tone),
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier.fillMaxWidth(),
-                            gapSize = 0.dp,
-                            drawStopIndicator = {},
-                        )
-                        Muted(L("${kes(x.spent)} of ${kes(x.limit)}", "${kes(x.spent)} kati ya ${kes(x.limit)}") + if (x.carried > 0) L(" (incl. ${kes(x.carried)} carried over)", " (pamoja na ${kes(x.carried)} iliyohamishwa)") else "")
-                    }
+                goals.take(3).forEachIndexed { i, g ->
+                    if (i > 0) HorizontalDivider(color = P.line)
+                    progressOf(core, g.id)?.let { GoalRow(g, it, onGoals) }
                 }
             }
+        } else {
+            Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onGoals).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Badge("◎", P.accent, P.okSoft)
+                Column(Modifier.padding(start = 12.dp)) {
+                    Text(L("Saving for something?", "Unaweka akiba kwa kitu?"), fontWeight = FontWeight.SemiBold)
+                    Muted(L("Set a goal and see how close you are", "Weka lengo uone umekaribia kiasi gani"))
+                }
+            }
+        }
+
+        if (c.tx.isEmpty()) {
+            Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Sprout()
+                Muted(L("Nothing logged in ${monthLabel(ym)} yet. Tap + to add spending.", "Bado hakuna kilichorekodiwa ${monthLabel(ym)}. Gusa + kuongeza matumizi."))
+            }
+        }
+    }
+
+    HomeDetail(sheet, snap, store, core, today, notify,
+        open = { sheet = it }, onAdd = { sheet = null; onAdd(it) }, onEditTx = { sheet = null; onEditTx(it) }, onBudget = { sheet = null; onPlan() })
+}
+
+/** Bills soonest due first; ones with no due day last. */
+fun byDue(bills: List<Rec>): List<Rec> = bills.sortedWith(compareBy({ it.long("due") ?: 99 }, { it.long("position") ?: 0 }))
+
+@Composable
+private fun Hero(spendable: Long, safeToday: Double, spentToday: Long, guide: Double, onClick: () -> Unit) {
+    // Same wording as the web app: once over, say "over by" with a positive amount, never a minus sign
+    val monthOver = spendable < 0          // the whole month is overspent: a daily guide no longer means anything
+    val safe = roundKes(safeToday)
+    val over = monthOver || safe < 0
+    val big = if (monthOver) -spendable else if (safe < 0) -safe else safe
+    Column(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(if (over) P.heroNeg else P.hero)
+            .clickable(onClickLabel = L("How safe to spend is worked out", "Jinsi salama kutumia inavyohesabiwa"), onClick = onClick)
+            .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(
+            when { monthOver -> L("Over this month's budget by", "Umezidi bajeti ya mwezi kwa"); safe < 0 -> L("Over today's guide by", "Umezidi mwongozo wa leo kwa"); else -> L("Safe to spend today", "Salama kutumia leo") },
+            color = if (over) Color(0xFFFFD0D0) else P.heroSub, fontWeight = FontWeight.SemiBold,
+        )
+        Money(big, 52, P.heroInk)
+        Row {
+            Text(L("Spent ${kes(spentToday)}", "Umetumia ${kes(spentToday)}"), color = P.heroInk, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+            Text(L(" of ${kes(guide)} for today", " kati ya ${kes(guide)} ya leo"), color = P.heroInk.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium)
+        }
+        val used = if (guide > 0) (spentToday / guide).toFloat().coerceIn(0f, 1f) else 1f
+        Bar(used, if (over) Color(0xFFFFB4B4) else P.heroFill, if (over) Color.White.copy(alpha = 0.2f) else P.heroTrack, 8)
+    }
+}
+
+/** Money with the currency as a small raised label before the number, as in the one-file app. */
+@Composable
+fun Money(v: Long, size: Int, color: Color, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.Top) {
+        Text("KES", color = color.copy(alpha = 0.62f), fontWeight = FontWeight.SemiBold, fontSize = (size * 0.38f).coerceAtLeast(11f).sp,
+            modifier = Modifier.padding(top = (size * 0.12f).dp, end = (size * 0.12f).dp))
+        Text(num(v), style = BigMoney.copy(fontSize = size.sp, lineHeight = size.sp), color = color)
+    }
+}
+
+/** A rounded progress bar; [frac] 0–1. */
+@Composable
+fun Bar(frac: Float, fill: Color, track: Color, height: Int = 6) {
+    Box(Modifier.fillMaxWidth().height(height.dp).clip(RoundedCornerShape(50)).background(track)) {
+        if (frac > 0f) Box(Modifier.fillMaxWidth(frac).height(height.dp).clip(RoundedCornerShape(50)).background(fill))
+    }
+}
+
+@Composable
+private fun StatTile(label: String, v: Long, sub: String, neg: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(label, color = P.muted, style = MaterialTheme.typography.bodySmall)
+        Money(if (neg) -v else v, 21, if (neg) P.redInk else MaterialTheme.colorScheme.onSurface)
+        Text(sub, color = P.muted, style = MaterialTheme.typography.labelSmall, maxLines = 2)
+    }
+}
+
+/** A small grey section heading above a card, with a figure on the right; tappable when [onClick] is given. */
+@Composable
+fun SecHead(text: String, right: String? = null, onClick: (() -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp).let { if (onClick != null) it.clip(MaterialTheme.shapes.extraSmall).clickable(onClick = onClick) else it }.padding(horizontal = 4.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Text(text, Modifier.weight(1f), color = P.muted, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+        if (right != null) Text(right, color = P.muted, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+fun Badge(text: String, ink: Color, bg: Color) {
+    Box(Modifier.size(36.dp).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
+        Text(text, color = ink, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** A bill not paid yet: name, what's owed and when it's due, and Mark paid. */
+@Composable
+private fun BillAlert(b: Rec, today: String, onOpen: () -> Unit) {
+    val owed = (b.long("amount") ?: 0) - (b.long("paid_amt") ?: 0)
+    val due = dueText(b, today)
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainer).clickable(onClick = onOpen).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Badge(if (b.str("kind") == "loan") "▦" else "ϟ", if (due?.second == true) P.redInk else P.amberInk, if (due?.second == true) P.redSoft else P.amberSoft)
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(b.str("name") ?: L("Bill", "Bili"), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                kes(owed) + " · " + (due?.first ?: if ((b.long("paid_amt") ?: 0) > 0) L("left to pay", "bado kulipa") else L("not paid yet", "bado haijalipwa")),
+                color = if (due?.second == true) P.redInk else P.muted, style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Text(L("Pay ›", "Lipa ›"), color = P.accent, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** "Due 15 Dec · in 2 days" / "3 days late", and whether it's late. */
+fun dueText(b: Rec, today: String): Pair<String, Boolean>? {
+    val d = b.long("due")?.toInt() ?: return null
+    val t = java.time.LocalDate.parse(today)
+    val day = d.coerceAtMost(t.lengthOfMonth())
+    val due = t.withDayOfMonth(day)
+    val n = java.time.temporal.ChronoUnit.DAYS.between(t, due).toInt()
+    return when {
+        n < 0 -> L("${days(-n)} late", "imechelewa ${days(-n)}") to true
+        n == 0 -> L("Due today", "Inalipwa leo") to false
+        n == 1 -> L("Due tomorrow", "Inalipwa kesho") to false
+        else -> L("Due ${shortDate(due.toString())} · in ${days(n)}", "Tarehe ${shortDate(due.toString())} · baada ya ${days(n)}") to false
+    }
+}
+
+@Composable
+fun LimitRow(snap: Snapshot, x: CategoryLimit, prevYm: String, onClick: () -> Unit) {
+    val cat = snap.get(Col.CATEGORIES, x.catId)
+    val over = x.pct > 100
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Badge(cat?.str("icon") ?: "•", MaterialTheme.colorScheme.onSurface, P.chip)
+        Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row {
+                Text(catLabel(x.catId, cat?.str("name")), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                Text(if (over) L("${kes(-x.left)} over", "${kes(-x.left)} zaidi") else L("${kes(x.left)} left", "${kes(x.left)} imebaki"),
+                    color = if (over) P.redInk else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+            }
+            Bar((x.pct / 100).toFloat().coerceIn(0f, 1f), toneColor(x.tone), P.track)
+            Text(
+                L("${kes(x.spent)} of ${kes(x.limit)}", "${kes(x.spent)} kati ya ${kes(x.limit)}") +
+                    (if (x.carried > 0) L(" · +${kes(x.carried)} from ${monthName(prevYm)}", " · +${kes(x.carried)} ya ${monthName(prevYm)}") else "") +
+                    " · ${x.pct.toInt()}%",
+                color = P.muted, style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }
 
 @Composable
-private fun toneColor(t: CategoryTone): Color = when (t) {
-    CategoryTone.OK -> Mint
-    CategoryTone.AMBER -> Amber
-    CategoryTone.LIMIT_REACHED, CategoryTone.OVER -> MaterialTheme.colorScheme.error
+fun toneColor(t: CategoryTone): Color = when (t) {
+    CategoryTone.OK -> P.ok
+    CategoryTone.AMBER -> Color(0xFFD08A1E)
+    CategoryTone.LIMIT_REACHED, CategoryTone.OVER -> P.red
 }
 
 @Composable
@@ -168,8 +347,8 @@ fun ForecastCard(f: Forecast?) {
             is Forecast.Ready -> {
                 Text(
                     if (f.ok) L("On track", "Uko sawa") else L("Tight", "Inabana"),
-                    color = if (f.ok) Mint else Amber,
-                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    color = if (f.ok) P.ok else P.amberInk,
+                    style = MaterialTheme.typography.titleLarge,
                 )
                 AmountRow(L("Your pace", "Kasi yako"), L("${kes(f.pace)} a day", "${kes(f.pace)} kwa siku"))
                 if (f.ok) {

@@ -1,8 +1,14 @@
 package app.mysalio.android.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -14,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,17 +33,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.mysalio.android.data.Col
@@ -64,11 +65,11 @@ typealias Notify = (text: String, undo: (() -> Unit)?) -> Unit
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun AddSpendingSheet(snap: Snapshot, store: Store, core: MySalioCore, today: String, editing: Rec?, notify: Notify, onClose: () -> Unit) {
+fun AddSpendingSheet(snap: Snapshot, store: Store, core: MySalioCore, today: String, editing: Rec?, notify: Notify, startCat: String? = null, onClose: () -> Unit) {
     val all = snap.live(Col.CATEGORIES).sortedBy { it.long("position") ?: Long.MAX_VALUE }
     val cats = Purchases.byUse(all.filter { !it.bool("hidden") || it.id == editing?.str("cat_id") }, snap, today)
     var amount by remember { mutableStateOf(editing?.long("amount")?.toString() ?: "") }
-    var catId by remember { mutableStateOf(editing?.str("cat_id")) }
+    var catId by remember { mutableStateOf(editing?.str("cat_id") ?: startCat) }
     var method by remember {
         mutableStateOf(editing?.str("method") ?: (snap.setting("last_method") as? String)?.takeIf { it in Defaults.METHODS } ?: "M-Pesa")
     }
@@ -76,7 +77,6 @@ fun AddSpendingSheet(snap: Snapshot, store: Store, core: MySalioCore, today: Str
     var date by remember { mutableStateOf(editing?.str("date") ?: today) }
     var pickingDate by remember { mutableStateOf(false) }
     val yesterday = LocalDate.parse(today).minusDays(1).toString()
-    val focus = remember { FocusRequester() }
     val value = parseKes(amount) ?: 0
     val recents = if (editing == null) Purchases.recents(snap) else emptyList()
 
@@ -145,17 +145,9 @@ fun AddSpendingSheet(snap: Snapshot, store: Store, core: MySalioCore, today: Str
                 }
             }
 
-            OutlinedTextField(
-                value = amount,
-                onValueChange = { amount = it.filter(Char::isDigit).take(9) },
-                label = { Text(L("Amount", "Kiasi")) },
-                prefix = { Text("KES ") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                textStyle = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            )
-            if (editing == null) LaunchedEffect(Unit) { focus.requestFocus() }
+            // The amount, big, typed on MySalio's own keypad (as in the one-file app): no phone keyboard covering the sheet
+            AmountDisplay(value)
+            Keypad(amount) { amount = it }
 
             Impact(core, today, catId, catName(catId), value, date, editing, safeAfter(date, value))
 
@@ -224,6 +216,51 @@ fun AddSpendingSheet(snap: Snapshot, store: Store, core: MySalioCore, today: Str
     }
 
     if (pickingDate) DayPickerDialog(date, today, onPick = { date = it }, onDismiss = { pickingDate = false })
+}
+
+@Composable
+private fun AmountDisplay(value: Long) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Top) {
+        Text("KES", color = P.muted, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp, end = 6.dp))
+        Text(
+            if (value > 0) num(value) else "0",
+            style = BigMoney.copy(fontSize = 44.sp),
+            color = if (value > 0) MaterialTheme.colorScheme.onSurface else P.muted.copy(alpha = 0.5f),
+        )
+    }
+}
+
+/** 1–9, 00, 0 and delete; up to 9 digits. Long-press delete clears. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun Keypad(amount: String, onChange: (String) -> Unit) {
+    fun press(k: String) {
+        val next = when (k) {
+            "⌫" -> amount.dropLast(1)
+            else -> (amount + k).trimStart('0').take(9)
+        }
+        onChange(next)
+    }
+    val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("00", "0", "⌫"))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (r in rows) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (k in r) {
+                Box(
+                    Modifier.weight(1f).height(52.dp).clip(MaterialTheme.shapes.small)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .combinedClickable(
+                            onClick = { press(k) },
+                            onLongClick = if (k == "⌫") ({ onChange("") }) else null,
+                            onClickLabel = if (k == "⌫") L("Delete a digit", "Futa tarakimu") else null,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (k == "⌫") Icon(LineIcons.Left, L("Delete a digit", "Futa tarakimu"))
+                    else Text(k, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
 }
 
 /** What adding this does: its spending limit first (going over shows under Needs attention), then today's Safe to spend. */

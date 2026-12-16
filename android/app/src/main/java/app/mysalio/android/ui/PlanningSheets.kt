@@ -261,8 +261,8 @@ fun CategoryDialog(snap: Snapshot, store: Store, rec: Rec?, onDismiss: () -> Uni
 
 fun goalStatus(p: GoalProgress, by: String?): String = when (p.state) {
     GoalState.REACHED -> L("Reached", "Limefikiwa")
-    GoalState.SHORT -> L("${kes(p.left)} short at ${monthLabel(by!!)}", "Pungufu ${kes(p.left)} ${monthLabel(by!!)}")
-    GoalState.ON_TRACK -> L("On track for ${monthLabel(by!!)}", "Uko kwenye mstari kwa ${monthLabel(by!!)}")
+    GoalState.SHORT -> L("${kes(p.left)} short at ${monthLabel(by!!)}", "Pungufu ${kes(p.left)} ${monthLabel(by)}")
+    GoalState.ON_TRACK -> L("On track for ${monthLabel(by!!)}", "Uko kwenye mstari kwa ${monthLabel(by)}")
     GoalState.BEHIND -> if (p.monthly > 0) L("Behind: needs ${kes(p.need)} a month", "Nyuma: inahitaji ${kes(p.need)} kwa mwezi") else L("Needs ${kes(p.need)} a month", "Inahitaji ${kes(p.need)} kwa mwezi")
     GoalState.ETA -> L("Reached around ${monthLabel(p.eta!!)} at this rate", "Litafikiwa karibu ${monthLabel(p.eta!!)} kwa kasi hii")
     GoalState.NOTHING -> L("Nothing going in each month yet", "Hakuna kinachowekwa kila mwezi bado")
@@ -274,10 +274,10 @@ private fun tone(p: GoalProgress): Color = when (p.state) {
     else -> PaidGreen
 }
 
-private fun progressOf(core: MySalioCore, id: String): GoalProgress? = core.budget.goals.firstOrNull { it.id == id }?.let(core::goalProgress)
+fun progressOf(core: MySalioCore, id: String): GoalProgress? = core.budget.goals.firstOrNull { it.id == id }?.let(core::goalProgress)
 
 @Composable
-private fun GoalRow(g: Rec, p: GoalProgress, onClick: () -> Unit) {
+fun GoalRow(g: Rec, p: GoalProgress, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row {
             Text(g.str("name") ?: "", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)

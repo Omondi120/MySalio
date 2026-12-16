@@ -63,12 +63,17 @@ private sealed interface PlanSheet {
 
 /** This month's plan: income, then bills, savings and spending limits. What's left is spent day by day. */
 @Composable
-fun BudgetScreen(snap: Snapshot, store: Store, core: MySalioCore, today: String, notify: Notify, modifier: Modifier = Modifier) {
+fun BudgetScreen(
+    snap: Snapshot, store: Store, core: MySalioCore, today: String, notify: Notify,
+    showGoals: Boolean = false, onGoalsShown: () -> Unit = {}, modifier: Modifier = Modifier,
+) {
     val ym = core.currentMonth
     val c = core.month(ym)
     val lines = BudgetMapper.linesOf(snap, ym)
     var editing by remember { mutableStateOf<Editing?>(null) }
     var sheet by remember { mutableStateOf<PlanSheet?>(null) }
+    // Opened from Home's savings goals: straight to the goals
+    androidx.compose.runtime.LaunchedEffect(showGoals) { if (showGoals) { sheet = PlanSheet.Goals; onGoalsShown() } }
     var paying by remember { mutableStateOf<String?>(null) }
     val cal = core.calendar
 
