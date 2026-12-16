@@ -82,6 +82,7 @@ export function TrendChart({ t, mode, today, yesterday, onDay }: {
   return (
     <div className="trend-box">
       <svg
+        key={mode}
         viewBox={`0 0 ${W} ${H}`}
         role="img"
         aria-label={`${trendSummary(t, mode)} ${say('Use the arrow keys to read each day.', 'Tumia vitufe vya mishale kusoma kila siku.')}`}
@@ -109,9 +110,9 @@ export function TrendChart({ t, mode, today, yesterday, onDay }: {
             {t.hasPlan && <line x1={X(0)} y1={Y(0)} x2={X(D)} y2={Y(t.pot)} className="tref" />}
             {dayN > 0 && (
               <>
-                <path d={`M${pts.join('L')}L${X(dayN).toFixed(1)},${base}L${X(0)},${base}Z`} fill={lineCol} opacity={0.12} />
-                <path d={`M${pts.join('L')}`} className="tline" stroke={lineCol} />
-                <circle cx={X(dayN)} cy={Y(t.cum[dayN])} r={4.5} fill={lineCol} stroke="var(--card)" strokeWidth={2} />
+                <path className="tarea" d={`M${pts.join('L')}L${X(dayN).toFixed(1)},${base}L${X(0)},${base}Z`} fill={lineCol} opacity={0.12} />
+                <path d={`M${pts.join('L')}`} className="tline" stroke={lineCol} pathLength={1} />
+                <circle className="tdot" cx={X(dayN)} cy={Y(t.cum[dayN])} r={4.5} fill={lineCol} stroke="var(--card)" strokeWidth={2} />
               </>
             )}
             {t.hasPlan && (
@@ -128,7 +129,7 @@ export function TrendChart({ t, mode, today, yesterday, onDay }: {
               if (!v) return null
               const bw = Math.min(24, slot - 2), x = L + (d - 1) * slot + (slot - bw) / 2, y = Y(v), r = Math.min(4, bw / 2, base - y)
               const col = t.hasPlan && v > t.guide[d] ? 'var(--danger)' : 'var(--mint)'
-              return <path key={d} d={`M${x},${base}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${base}Z`} fill={col} />
+              return <path key={d} className="tbar" style={{ animationDelay: `${Math.min(d * 12, 300)}ms` }} d={`M${x},${base}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${base}Z`} fill={col} />
             })}
             {t.hasPlan && gN > 0 && (
               <>

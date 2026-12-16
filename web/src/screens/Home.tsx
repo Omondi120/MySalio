@@ -3,7 +3,7 @@ import { get, str, type Snapshot } from '../data/store'
 import { kes, monthLabel, shortDate } from '../app/format'
 import { L, catLabel, days } from '../app/lang'
 import { useBudget } from '../app/services'
-import { Bar, Card, Muted, Row, SectionTitle } from '../app/ui'
+import { Bar, Card, Muted, Row, SectionTitle, useBump } from '../app/ui'
 
 /** Today at a glance: what's safe to spend today, the month so far, payday, and each spending limit. */
 export function Home({ snap, today, onPlan }: { snap: Snapshot; today: string; onPlan: () => void }) {
@@ -20,6 +20,7 @@ export function Home({ snap, today, onPlan }: { snap: Snapshot; today: string; o
       ? L('Over today’s guide by', 'Umezidi mwongozo wa leo kwa')
       : L('Safe to spend today', 'Salama kutumia leo')
   const big = monthOver ? -c.spendable : safe < 0 ? -safe : safe
+  const bump = useBump(big)
   const usedToday = c.dailyGuide > 0 ? (c.spentToday / c.dailyGuide) * 100 : c.spentToday > 0 ? 100 : 0
 
   return (
@@ -48,7 +49,7 @@ export function Home({ snap, today, onPlan }: { snap: Snapshot; today: string; o
         <Card className={`hero ${over ? 'over' : ''}`}>
           <p className="hero-label">{label}</p>
           <p className="hero-number" aria-live="polite">
-            {kes(big)}
+            <span className={bump}>{kes(big)}</span>
           </p>
           <Bar pct={usedToday} tone="light" />
           <p className="hero-foot">

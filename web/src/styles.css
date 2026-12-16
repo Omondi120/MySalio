@@ -75,7 +75,7 @@ small { display: block; }
 
 /* Bars */
 .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
-.bar > div { height: 100%; border-radius: 4px; background: var(--mint); transition: width 0.3s; }
+.bar > div { height: 100%; border-radius: 4px; background: var(--mint); transition: width 0.45s var(--ease-out); }
 .bar.amber > div { background: var(--amber); }
 .bar.over > div { background: var(--danger); }
 .bar.light { background: rgb(255 255 255 / 0.2); }
@@ -265,4 +265,69 @@ legend, .field label { font-size: 0.875rem; font-weight: 600; padding: 0; margin
 .range-in span { font-size: 0.875rem; font-weight: 600; margin-bottom: 6px; }
 .error-text { color: var(--danger); font-size: 0.875rem; }
 
-@media (prefers-reduced-motion: reduce) { .bar > div { transition: none; } }
+
+/* ---- Motion: the one-file app's animations (same keyframes, easing and timings) ---- */
+:root { --ease-out: cubic-bezier(.22, 1, .36, 1); --ease-spring: cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes barUp { from { transform: scaleY(0); } }
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes bumpA { 40% { transform: scale(1.07); } }
+@keyframes bumpB { 40% { transform: scale(1.07); } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes sheetUp { from { transform: translateY(100%); } }
+@keyframes sheetDown { to { transform: translateY(100%); } }
+@keyframes fadeOut { to { opacity: 0; } }
+@keyframes toastIn { from { opacity: 0; transform: translateY(16px) scale(.96); } }
+@keyframes tabPop { 40% { transform: translateY(-3px) scale(1.12); } }
+
+/* Each screen's blocks rise in one after another */
+.screen > * { animation: rise .32s var(--ease-out) both; }
+.screen > :nth-child(2) { animation-delay: .04s; }
+.screen > :nth-child(3) { animation-delay: .08s; }
+.screen > :nth-child(4) { animation-delay: .12s; }
+.screen > :nth-child(5) { animation-delay: .16s; }
+.screen > :nth-child(n+6) { animation-delay: .2s; }
+
+/* Bars grow from the left when shown, then glide when the amount changes */
+.bar > div, .pv .bar > span, .urow .b > span, .stack > span { transform-origin: left; animation: grow .6s var(--ease-out) both; }
+.screen > :nth-child(n+3) .bar > div { animation-delay: .12s; }
+
+/* Sheets slide up, their contents rise in; they slide down when closed */
+.sheet[open] { animation: sheetUp .34s var(--ease-out); }
+.sheet[open]::backdrop { animation: fadeIn .25s ease; }
+.sheet-body > * { animation: rise .3s var(--ease-out) both; }
+.sheet-body > :nth-child(n+2) { animation-delay: .06s; }
+.sheet.closing { animation: sheetDown .24s cubic-bezier(.4, 0, 1, 1) forwards; }
+.sheet.closing::backdrop { animation: fadeOut .24s ease forwards; }
+@media (min-width: 640px) { .sheet[open] { animation: rise .3s var(--ease-out); } .sheet.closing { animation: fadeOut .2s ease forwards; } }
+
+/* The chosen tab's icon pops; a chosen chip swells */
+.tabs button.on svg { animation: tabPop .35s var(--ease-out); }
+.chip.on { animation: bumpA .18s var(--ease-out); }
+
+/* Numbers swell briefly when they change */
+.bump0 { display: inline-block; animation: bumpA .28s var(--ease-out); }
+.bump1 { display: inline-block; animation: bumpB .28s var(--ease-out); }
+
+/* Messages spring up */
+.toast span { animation: toastIn .3s var(--ease-spring); }
+
+/* Trend chart: the line draws itself, the area fades in, today's dot pops, daily bars rise */
+.trend-box .tline { stroke-dasharray: 1; animation: draw .9s var(--ease-out) .1s both; }
+.trend-box .tarea { animation: fadeIn .6s ease .5s both; }
+.trend-box .tdot { transform-box: fill-box; transform-origin: center; animation: pop .4s var(--ease-spring) .85s both; }
+.trend-box .tbar { transform-box: fill-box; transform-origin: bottom; animation: barUp .55s var(--ease-out) both; }
+.trend-box .tref, .trend-box .tl { animation: fadeIn .3s ease .95s both; }
+
+/* Pressed: things give a little under the finger */
+.btn, .chip, .icon, .fab, .hero, .ihero, .find, .stat, .seg button, .tabs button { transition: transform .14s var(--ease-out), background-color .15s; }
+.btn:active:not(:disabled), .chip:active, .icon:active, .seg button:active { transform: scale(.95); }
+.fab:active { transform: scale(.92); }
+.ihero:active, .find:active, .stat:active, .hero.tap:active { transform: scale(.985); }
+
+/* Turned off when the phone or computer asks for less motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; }
+}

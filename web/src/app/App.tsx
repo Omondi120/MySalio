@@ -103,7 +103,7 @@ export function App() {
       )}
 
       <div className="toast" role="status" aria-live="polite">
-        {toast && <span>{toast}</span>}
+        {toast && <span key={toast}>{toast}</span>}
       </div>
     </div>
   )

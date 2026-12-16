@@ -8,3 +8,12 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+
+// The splash fades once the first screen is drawn (after its mark has grown in), then leaves the page
+const splash = document.getElementById('splash')
+if (splash) {
+  setTimeout(() => {
+    splash.classList.add('out')
+    setTimeout(() => splash.remove(), 400)
+  }, 650)
+}

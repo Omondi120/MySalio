@@ -1,5 +1,5 @@
 /* Small building blocks every screen uses. */
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { L } from './lang'
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -35,7 +35,19 @@ export function Row({ label, value, strong, onClick }: { label: ReactNode; value
   )
 }
 
-export const Muted = ({ children }: { children: ReactNode }) => <p className="muted">{children}</p>
+/** A class that makes a number swell once each time [value] changes (not when first shown). */
+export function useBump(value: unknown): string {
+  const prev = useRef(value)
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    if (prev.current === value) return
+    prev.current = value
+    setN((x) => x + 1)
+  }, [value])
+  return n ? `bump${n % 2}` : ''
+}
+
+export const Muted =({ children }: { children: ReactNode }) => <p className="muted">{children}</p>
 
 export function Bar({ pct, tone }: { pct: number; tone: 'ok' | 'amber' | 'over' | 'light' }) {
   const p = Math.max(0, Math.min(100, pct))
@@ -104,8 +116,15 @@ export function TextField({ label, value, onChange, hint, error, inputMode, maxL
 }
 
 /** A bottom sheet on phones, a centred dialog on wide screens. Escape or a tap outside closes it. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, onClose: close, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
+  // Slides down before it goes (✕, Escape or a tap outside); at once when less motion is asked for
+  const onClose = () => {
+    const d = ref.current
+    if (!d || d.classList.contains('closing') || matchMedia('(prefers-reduced-motion: reduce)').matches) return close()
+    d.classList.add('closing')
+    setTimeout(close, 230)
+  }
   useEffect(() => {
     const d = ref.current
     if (!d || d.open) return
