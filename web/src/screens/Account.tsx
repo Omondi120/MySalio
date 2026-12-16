@@ -1,28 +1,82 @@
 import { useState } from 'react'
 import { seed } from '../data/defaults'
-import { setting, unsynced, type Snapshot } from '../data/store'
-import { ApiError } from '../sync/api'
+import { ownerName, setting, unsynced, type Snapshot } from '../data/store'
+import { ApiError, type SignedIn as Session } from '../sync/api'
+import {
+  formErrors, formatRecoveryCode, isRecoveryCode, normaliseUsername, passwordProblems, resetCode, usernameProblem,
+} from '../sync/auth'
 import { ago, monthStarts } from '../app/format'
 import { L, count, isSw } from '../app/lang'
 import { api, engine, store } from '../app/services'
 import { Card, Confirm, Muted, SectionTitle, Sheet, TextField } from '../app/ui'
 
 type Call = (work: () => Promise<void>) => void
+type Errors = Record<string, string>
 
 /** "1 change" / "mabadiliko 1". */
 const changes = (n: number) => count(n, 'change', 'changes', 'mabadiliko')
 
-/** Sign in with a phone number to back up and sync; plus this person's settings. */
+const somethingWrong = () => L('Something went wrong. Try again.', 'Kuna hitilafu. Jaribu tena.')
+
+/**
+ * One form's server call: busy while it runs; a failure shows under the field it is about (422), or as one line in
+ * the form (429 with how long to wait, no connection, anything else). [shown] = the server field names the form has.
+ */
+function useForm(shown: readonly string[]) {
+  const [busy, setBusy] = useState(false)
+  const [errors, setErrors] = useState<Errors>({})
+  const [problem, setProblem] = useState<string | null>(null)
+  const run = (work: () => Promise<void>) => {
+    if (busy) return
+    setBusy(true)
+    setErrors({})
+    setProblem(null)
+    work()
+      .catch((e: unknown) => {
+        if (!(e instanceof ApiError)) return setProblem(somethingWrong())
+        if (e.status === 401 && store.snap.meta.token) store.tokenRevoked()
+        const f = formErrors(e, shown)
+        setErrors(f.fields)
+        setProblem(f.problem)
+      })
+      .finally(() => setBusy(false))
+  }
+  /** Checks done here before sending: shows them like the server's. */
+  const invalid = (found: Errors): boolean => {
+    setErrors(found)
+    setProblem(null)
+    return Object.keys(found).length > 0
+  }
+  return { busy, errors, problem, run, invalid }
+}
+
+const Problem = ({ text }: { text: string | null }) =>
+  text ? (
+    <p className="form-error" role="alert">
+      {text}
+    </p>
+  ) : null
+
+/** Sign in with a username and password to back up and sync; plus this person's settings. */
 export function Account({ snap, onMessage }: { snap: Snapshot; onMessage: (m: string) => void }) {
   const [busy, setBusy] = useState(false)
+  const [recovery, setRecovery] = useState<string | null>(null)
 
   /** Runs a server call; shows its error, if any. */
   const call: Call = (work) => {
     if (busy) return
     setBusy(true)
     work()
-      .catch((e: unknown) => onMessage(e instanceof ApiError ? e.message : L('Something went wrong. Try again.', 'Kuna hitilafu. Jaribu tena.')))
+      .catch((e: unknown) => onMessage(e instanceof ApiError ? e.message : somethingWrong()))
       .finally(() => setBusy(false))
+  }
+
+  /** Signed in (register, login or reset): keep the token, show a new recovery code if there is one, then sync. */
+  const signedIn = async (s: Session, ok: string) => {
+    store.signedIn(s.token, s.user, seed)
+    if (s.recoveryCode) setRecovery(s.recoveryCode)
+    const r = await engine.sync()
+    onMessage(r.problem ?? ok)
   }
 
   return (
@@ -31,100 +85,315 @@ export function Account({ snap, onMessage }: { snap: Snapshot; onMessage: (m: st
         <h1>{L('Account', 'Akaunti')}</h1>
       </header>
       {snap.meta.token == null ? (
-        <SignIn busy={busy} call={call} onMessage={onMessage} />
+        <SignIn onSignedIn={signedIn} />
       ) : (
-        <SignedIn snap={snap} busy={busy} call={call} onMessage={onMessage} />
+        <SignedIn snap={snap} busy={busy} call={call} onMessage={onMessage} onRecovery={setRecovery} />
       )}
       <Settings snap={snap} />
+      {recovery != null && <RecoverySheet code={recovery} onDone={() => setRecovery(null)} />}
     </div>
   )
 }
 
-function SignIn({ busy, call, onMessage }: { busy: boolean; call: Call; onMessage: (m: string) => void }) {
-  const [phone, setPhone] = useState('')
-  const [code, setCode] = useState('')
-  const [sentTo, setSentTo] = useState<string | null>(null)
-  const digits = phone.replace(/\D/g, '').length
+type OnSignedIn = (s: Session, ok: string) => Promise<void>
+
+function SignIn({ onSignedIn }: { onSignedIn: OnSignedIn }) {
+  const [mode, setMode] = useState<'signin' | 'register' | 'forgot'>('signin')
+  const [username, setUsername] = useState('')
 
   return (
     <Card>
       <SectionTitle>{L('Back up and sync', 'Hifadhi nakala na usawazishe')}</SectionTitle>
       <Muted>
         {L(
-          'Sign in with your phone number to keep your budget safe and use it on your phone and computer. No password: we send you a code by SMS.',
-          'Ingia kwa namba yako ya simu ili bajeti yako iwe salama na uitumie kwenye simu na kompyuta. Hakuna nenosiri: tunakutumia msimbo kwa SMS.',
+          'Sign in to keep your budget safe and use it on your phone and computer.',
+          'Ingia ili bajeti yako iwe salama na uitumie kwenye simu na kompyuta.',
         )}
       </Muted>
       {!api.configured ? (
         <Muted>{L('Cloud sync isn’t set up in this version of the app.', 'Usawazishaji haujawekwa kwenye toleo hili la programu.')}</Muted>
-      ) : sentTo == null ? (
-        <form
-          className="form"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (digits < 9) return
-            call(async () => {
-              const res = await api.requestCode(phone)
-              setSentTo(typeof res.phone === 'string' ? res.phone : phone)
-            })
-          }}
-        >
-          <TextField label={L('Phone number', 'Namba ya simu')} value={phone} onChange={(t) => setPhone(t.slice(0, 20))} inputMode="tel" autoComplete="tel"
-            hint={L('e.g. 0712 345 678', 'mf. 0712 345 678')} />
-          <button type="submit" className="btn" disabled={busy || digits < 9}>
-            {busy ? L('Sending…', 'Inatuma…') : L('Send code', 'Tuma msimbo')}
-          </button>
-        </form>
+      ) : mode === 'forgot' ? (
+        <Forgot username={username} onUsername={setUsername} onBack={() => setMode('signin')} onSignedIn={onSignedIn} />
       ) : (
-        <form
-          className="form"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (code.length !== 6) return
-            call(async () => {
-              const res = await api.verify(sentTo, code, 'MySalio web')
-              const user = res.user as { phone?: string } | undefined
-              store.signedIn(String(res.token), user?.phone ?? sentTo)
-              const r = await engine.sync()
-              onMessage(r.problem ?? (res.new_account
-                ? L('Account created. Your budget is backed up.', 'Akaunti imefunguliwa. Bajeti yako imehifadhiwa.')
-                : L('Signed in. Your budget is synced.', 'Umeingia. Bajeti yako imesawazishwa.')))
-            })
-          }}
-        >
-          <Muted>{L(`We sent a 6-digit code to ${sentTo}.`, `Tumetuma msimbo wa tarakimu 6 kwa ${sentTo}.`)}</Muted>
-          <TextField label={L('Code', 'Msimbo')} value={code} onChange={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" autoFocus />
-          <div className="actions start">
-            <button type="submit" className="btn" disabled={busy || code.length !== 6}>
-              {busy ? L('Checking…', 'Inakagua…') : L('Sign in', 'Ingia')}
+        <>
+          <div className="seg" role="group" aria-label={L('Sign in or create an account', 'Ingia au fungua akaunti')}>
+            <button type="button" className={mode === 'signin' ? 'on' : ''} aria-pressed={mode === 'signin'} onClick={() => setMode('signin')}>
+              {L('Sign in', 'Ingia')}
             </button>
-            <button
-              type="button"
-              className="btn ghost"
-              onClick={() => {
-                setSentTo(null)
-                setCode('')
-              }}
-            >
-              {L('Change number', 'Badilisha namba')}
+            <button type="button" className={mode === 'register' ? 'on' : ''} aria-pressed={mode === 'register'} onClick={() => setMode('register')}>
+              {L('Create account', 'Fungua akaunti')}
             </button>
           </div>
-        </form>
+          {mode === 'signin' ? (
+            <Login key="signin" username={username} onUsername={setUsername} onForgot={() => setMode('forgot')} onSignedIn={onSignedIn} />
+          ) : (
+            <Register key="register" username={username} onUsername={setUsername} onSignedIn={onSignedIn} />
+          )}
+        </>
       )}
     </Card>
   )
 }
 
-function SignedIn({ snap, busy, call, onMessage }: { snap: Snapshot; busy: boolean; call: Call; onMessage: (m: string) => void }) {
+type NameProps = { username: string; onUsername: (u: string) => void; onSignedIn: OnSignedIn }
+
+const UsernameField = ({ value, onChange, error, hint }: { value: string; onChange: (u: string) => void; error?: string; hint?: string }) => (
+  <TextField label={L('Username', 'Jina la mtumiaji')} value={value} onChange={onChange} maxLength={30} autoComplete="username" error={error} hint={hint} />
+)
+
+function Login({ username, onUsername, onForgot, onSignedIn }: NameProps & { onForgot: () => void }) {
+  const [password, setPassword] = useState('')
+  const f = useForm(['username', 'password'])
+
+  return (
+    <form
+      className="form"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!username.trim() || !password) return
+        f.run(async () => onSignedIn(await api.login(normaliseUsername(username), password), L('Signed in. Your budget is synced.', 'Umeingia. Bajeti yako imesawazishwa.')))
+      }}
+    >
+      <UsernameField value={username} onChange={onUsername} error={f.errors.username} />
+      <TextField label={L('Password', 'Nenosiri')} type="password" value={password} onChange={setPassword} maxLength={128} autoComplete="current-password" error={f.errors.password} />
+      <Problem text={f.problem} />
+      <div className="actions start">
+        <button type="submit" className="btn" disabled={f.busy || !username.trim() || !password}>
+          {f.busy ? L('Signing in…', 'Inaingia…') : L('Sign in', 'Ingia')}
+        </button>
+        <button type="button" className="link" onClick={onForgot}>
+          {L('Forgot password?', 'Umesahau nenosiri?')}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+function Register({ username, onUsername, onSignedIn }: NameProps) {
+  const [password, setPassword] = useState('')
+  const [again, setAgain] = useState('')
+  const f = useForm(['username', 'password'])
+
+  return (
+    <form
+      className="form"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const u = usernameProblem(username)
+        const p = passwordProblems(password, again)
+        const found: Errors = {}
+        if (u) found.username = u
+        if (p.password) found.password = p.password
+        if (p.again) found.again = p.again
+        if (f.invalid(found)) return
+        f.run(async () => onSignedIn(await api.register(normaliseUsername(username), password), L('Account created. Your budget is backed up.', 'Akaunti imefunguliwa. Bajeti yako imehifadhiwa.')))
+      }}
+    >
+      <UsernameField value={username} onChange={onUsername} error={f.errors.username}
+        hint={L('3 to 30 letters or numbers; . and _ are fine too', 'Herufi au namba 3 hadi 30; . na _ zinaruhusiwa')} />
+      <TextField label={L('Password', 'Nenosiri')} type="password" value={password} onChange={setPassword} maxLength={128} autoComplete="new-password"
+        error={f.errors.password} hint={L('At least 8 characters', 'Angalau herufi 8')} />
+      <TextField label={L('Password again', 'Nenosiri tena')} type="password" value={again} onChange={setAgain} maxLength={128} autoComplete="new-password" error={f.errors.again} />
+      <Problem text={f.problem} />
+      <div className="actions start">
+        <button type="submit" className="btn" disabled={f.busy || !username.trim() || !password || !again}>
+          {f.busy ? L('Creating…', 'Inafungua…') : L('Create account', 'Fungua akaunti')}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+/** Step 1: the username, and a code goes to the account's phones. Step 2: that code (or the recovery code) and a new password. */
+function Forgot({ username, onUsername, onBack, onSignedIn }: NameProps & { onBack: () => void }) {
+  const [step, setStep] = useState<'ask' | 'reset'>('ask')
+  const [sent, setSent] = useState<string | null>(null)
+  const [useRecovery, setUseRecovery] = useState(false)
+  const [code, setCode] = useState('')
+  const [recovery, setRecovery] = useState('')
+  const [password, setPassword] = useState('')
+  const [again, setAgain] = useState('')
+  const f = useForm(['username', 'code', 'recovery_code', 'new_password'])
+  const name = normaliseUsername(username)
+
+  const send = () =>
+    f.run(async () => {
+      const message = await api.forgot(name)
+      setSent(
+        message ??
+          L(
+            'If this account has a phone signed in, a 6-digit code is on its way as a notification. No phone? Use your recovery code.',
+            'Ikiwa akaunti hii ina simu iliyoingia, msimbo wa tarakimu 6 unakuja kama arifa. Huna simu? Tumia msimbo wako wa kurejesha.',
+          ),
+      )
+      setStep('reset')
+    })
+
+  if (step === 'ask') {
+    return (
+      <form
+        className="form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (name) send()
+        }}
+      >
+        <SectionTitle>{L('Forgot your password?', 'Umesahau nenosiri lako?')}</SectionTitle>
+        <Muted>
+          {L(
+            'We’ll send a code to your phone where you’re signed in to MySalio. Or use the recovery code you saved.',
+            'Tutatuma msimbo kwa simu yako uliyoingia kwenye MySalio. Au tumia msimbo wa kurejesha uliouhifadhi.',
+          )}
+        </Muted>
+        <UsernameField value={username} onChange={onUsername} error={f.errors.username} />
+        <Problem text={f.problem} />
+        <div className="actions start">
+          <button type="submit" className="btn" disabled={f.busy || !name}>
+            {f.busy ? L('Sending…', 'Inatuma…') : L('Send code to my phone', 'Tuma msimbo kwa simu yangu')}
+          </button>
+          <button
+            type="button"
+            className="btn ghost"
+            disabled={!name}
+            onClick={() => {
+              setUseRecovery(true)
+              setSent(null)
+              setStep('reset')
+            }}
+          >
+            {L('I have my recovery code', 'Nina msimbo wa kurejesha')}
+          </button>
+        </div>
+        <button type="button" className="link" onClick={onBack}>
+          {L('Back to sign in', 'Rudi kuingia')}
+        </button>
+      </form>
+    )
+  }
+
+  return (
+    <form
+      className="form"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const found: Errors = {}
+        if (useRecovery && !isRecoveryCode(recovery)) found.recovery_code = L('A recovery code has 16 letters and numbers.', 'Msimbo wa kurejesha una herufi na namba 16.')
+        if (!useRecovery && code.length !== 6) found.code = L('Enter the 6-digit code.', 'Weka msimbo wa tarakimu 6.')
+        const p = passwordProblems(password, again)
+        if (p.password) found.new_password = p.password
+        if (p.again) found.again = p.again
+        if (f.invalid(found)) return
+        f.run(async () => {
+          const proof = useRecovery ? { recoveryCode: formatRecoveryCode(recovery) } : { code }
+          await onSignedIn(await api.reset(name, proof, password), L('Password changed. You’re signed in.', 'Nenosiri limebadilishwa. Umeingia.'))
+        })
+      }}
+    >
+      <SectionTitle>{L(`New password for ${name}`, `Nenosiri jipya la ${name}`)}</SectionTitle>
+      {sent && !useRecovery && <Muted>{sent}</Muted>}
+      {useRecovery ? (
+        <TextField label={L('Recovery code', 'Msimbo wa kurejesha')} value={recovery} onChange={(t) => setRecovery(t.toUpperCase().slice(0, 24))}
+          maxLength={24} autoComplete="off" error={f.errors.recovery_code} hint={L('e.g. ABCD-EFGH-JKLM-NPQR', 'mf. ABCD-EFGH-JKLM-NPQR')} />
+      ) : (
+        <TextField label={L('Code from the notification', 'Msimbo kutoka kwenye arifa')} value={code} onChange={(t) => setCode(resetCode(t))}
+          inputMode="numeric" maxLength={6} autoComplete="one-time-code" error={f.errors.code} />
+      )}
+      <button
+        type="button"
+        className="link"
+        onClick={() => {
+          setUseRecovery(!useRecovery)
+          f.invalid({})
+        }}
+      >
+        {useRecovery ? L('Use the code from my phone instead', 'Tumia msimbo kutoka kwa simu yangu badala yake') : L('Use my recovery code instead', 'Tumia msimbo wangu wa kurejesha badala yake')}
+      </button>
+      <TextField label={L('New password', 'Nenosiri jipya')} type="password" value={password} onChange={setPassword} maxLength={128} autoComplete="new-password"
+        error={f.errors.new_password} hint={L('At least 8 characters', 'Angalau herufi 8')} />
+      <TextField label={L('New password again', 'Nenosiri jipya tena')} type="password" value={again} onChange={setAgain} maxLength={128} autoComplete="new-password" error={f.errors.again} />
+      {/* no username field on this step: its error shows with the rest */}
+      <Problem text={[f.errors.username, f.problem].filter(Boolean).join(' ') || null} />
+      <div className="actions start">
+        <button type="submit" className="btn" disabled={f.busy || !password || !again || (useRecovery ? !recovery.trim() : code.length !== 6)}>
+          {f.busy ? L('Checking…', 'Inakagua…') : L('Set new password', 'Weka nenosiri jipya')}
+        </button>
+        {!useRecovery && (
+          <button type="button" className="btn ghost" disabled={f.busy} onClick={send}>
+            {L('Send a new code', 'Tuma msimbo mpya')}
+          </button>
+        )}
+      </div>
+      <button
+        type="button"
+        className="link"
+        onClick={() => {
+          setStep('ask')
+          f.invalid({})
+        }}
+      >
+        {L('Back', 'Rudi')}
+      </button>
+    </form>
+  )
+}
+
+/** Shows a new recovery code once. Only "I've saved it" closes it, so it can't be lost by a stray tap. */
+function RecoverySheet({ code, onDone }: { code: string; onDone: () => void }) {
+  const [copied, setCopied] = useState<boolean | null>(null)
+  const shown = formatRecoveryCode(code)
+
+  return (
+    <Sheet title={L('Your recovery code', 'Msimbo wako wa kurejesha')} onClose={onDone} locked>
+      <p className="recovery-code" translate="no">
+        {shown}
+      </p>
+      <p>
+        {L(
+          'Write this code down or take a screenshot, and keep it somewhere safe. If you forget your password and no phone is signed in to your account, this code is the only way back in. You will not see it again.',
+          'Andika msimbo huu au piga picha ya skrini, na uuweke mahali salama. Ukisahau nenosiri lako na hakuna simu iliyoingia kwenye akaunti yako, msimbo huu ndiyo njia pekee ya kurudi. Hutauona tena.',
+        )}
+      </p>
+      {copied === false && <p className="form-error">{L('Couldn’t copy. Please write it down.', 'Imeshindwa kunakili. Tafadhali uandike.')}</p>}
+      <div className="actions">
+        <button
+          type="button"
+          className="btn ghost"
+          onClick={() => {
+            const clip = typeof navigator !== 'undefined' ? navigator.clipboard : undefined
+            if (!clip) return setCopied(false)
+            clip.writeText(shown).then(
+              () => setCopied(true),
+              () => setCopied(false),
+            )
+          }}
+        >
+          {copied ? L('Copied', 'Imenakiliwa') : L('Copy', 'Nakili')}
+        </button>
+        <button type="button" className="btn" onClick={onDone}>
+          {L('I’ve saved it', 'Nimeuhifadhi')}
+        </button>
+      </div>
+    </Sheet>
+  )
+}
+
+function SignedIn({ snap, busy, call, onMessage, onRecovery }: {
+  snap: Snapshot
+  busy: boolean
+  call: Call
+  onMessage: (m: string) => void
+  onRecovery: (code: string) => void
+}) {
   const [confirmSignOut, setConfirmSignOut] = useState(false)
-  const [deleting, setDeleting] = useState(false)
-  const [typed, setTyped] = useState('')
+  const [sheet, setSheet] = useState<'password' | 'recovery' | 'delete' | null>(null)
   const waiting = unsynced(snap)
   const last = snap.meta.lastSyncAt
+  const name = ownerName(snap.meta) ?? ''
+  const hasPassword = snap.meta.username != null
 
   return (
     <Card>
-      <SectionTitle>{L(`Signed in as ${snap.meta.phone}`, `Umeingia kama ${snap.meta.phone}`)}</SectionTitle>
+      <SectionTitle>{L(`Signed in as ${name}`, `Umeingia kama ${name}`)}</SectionTitle>
       <Muted>
         {[
           last ? L(`Last synced ${ago(last, Date.now())}`, `Ilisawazishwa mwisho ${ago(last, Date.now())}`) : L('Not synced yet', 'Bado haijasawazishwa'),
@@ -141,7 +410,17 @@ function SignedIn({ snap, busy, call, onMessage }: { snap: Snapshot; busy: boole
           {L('Sign out', 'Toka')}
         </button>
       </div>
-      <button type="button" className="link danger" onClick={() => setDeleting(true)}>
+      {hasPassword && (
+        <div className="actions start">
+          <button type="button" className="link" onClick={() => setSheet('password')}>
+            {L('Change password', 'Badilisha nenosiri')}
+          </button>
+          <button type="button" className="link" onClick={() => setSheet('recovery')}>
+            {L('New recovery code', 'Msimbo mpya wa kurejesha')}
+          </button>
+        </div>
+      )}
+      <button type="button" className="link danger" onClick={() => setSheet('delete')}>
         {L('Delete my account', 'Futa akaunti yangu')}
       </button>
 
@@ -173,40 +452,154 @@ function SignedIn({ snap, busy, call, onMessage }: { snap: Snapshot; busy: boole
         />
       )}
 
-      {deleting && (
-        <Sheet title={L('Delete your account?', 'Ufute akaunti yako?')} onClose={() => setDeleting(false)}>
-          <form
-            className="form"
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (typed.replace(/\D/g, '').length < 9) return
-              call(async () => {
-                await api.deleteAccount(snap.meta.token!, typed)
-                store.wipe(seed())
-                setDeleting(false)
-                onMessage(L('Your account and its data have been deleted.', 'Akaunti yako na data yake zimefutwa.'))
-              })
-            }}
-          >
-            <p>
-              {L(
-                'This deletes your account and every budget, purchase and goal in it, on all your devices. It can’t be undone.',
-                'Hii inafuta akaunti yako na kila bajeti, ununuzi na lengo ndani yake, kwenye vifaa vyako vyote. Haiwezi kutenduliwa.',
-              )}
-            </p>
-            <TextField label={L('Type your phone number to confirm', 'Andika namba yako ya simu kuthibitisha')} value={typed} onChange={(t) => setTyped(t.slice(0, 20))} inputMode="tel" />
-            <div className="actions">
-              <button type="button" className="btn ghost" onClick={() => setDeleting(false)}>
-                {L('Cancel', 'Ghairi')}
-              </button>
-              <button type="submit" className="btn danger" disabled={busy || typed.replace(/\D/g, '').length < 9}>
-                {L('Delete everything', 'Futa kila kitu')}
-              </button>
-            </div>
-          </form>
-        </Sheet>
+      {sheet === 'password' && (
+        <ChangePassword
+          token={snap.meta.token!}
+          onClose={() => setSheet(null)}
+          onDone={() => {
+            setSheet(null)
+            onMessage(L('Password changed. Your other devices were signed out.', 'Nenosiri limebadilishwa. Vifaa vyako vingine vimetolewa.'))
+          }}
+        />
+      )}
+      {sheet === 'recovery' && (
+        <NewRecoveryCode
+          token={snap.meta.token!}
+          onClose={() => setSheet(null)}
+          onDone={(code) => {
+            setSheet(null)
+            onRecovery(code)
+          }}
+        />
+      )}
+      {sheet === 'delete' && (
+        <DeleteAccount
+          snap={snap}
+          onClose={() => setSheet(null)}
+          onDone={() => {
+            store.wipe(seed())
+            setSheet(null)
+            onMessage(L('Your account and its data have been deleted.', 'Akaunti yako na data yake zimefutwa.'))
+          }}
+        />
       )}
     </Card>
+  )
+}
+
+function SheetButtons({ busy, label, disabled, onClose, danger }: { busy: boolean; label: string; disabled: boolean; onClose: () => void; danger?: boolean }) {
+  return (
+    <div className="actions">
+      <button type="button" className="btn ghost" onClick={onClose}>
+        {L('Cancel', 'Ghairi')}
+      </button>
+      <button type="submit" className={`btn ${danger ? 'danger' : ''}`} disabled={busy || disabled}>
+        {busy ? L('Checking…', 'Inakagua…') : label}
+      </button>
+    </div>
+  )
+}
+
+function ChangePassword({ token, onClose, onDone }: { token: string; onClose: () => void; onDone: () => void }) {
+  const [current, setCurrent] = useState('')
+  const [password, setPassword] = useState('')
+  const [again, setAgain] = useState('')
+  const f = useForm(['current_password', 'new_password'])
+
+  return (
+    <Sheet title={L('Change password', 'Badilisha nenosiri')} onClose={onClose}>
+      <form
+        className="form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const p = passwordProblems(password, again)
+          const found: Errors = {}
+          if (p.password) found.new_password = p.password
+          if (p.again) found.again = p.again
+          if (f.invalid(found)) return
+          f.run(async () => {
+            await api.changePassword(token, current, password)
+            onDone()
+          })
+        }}
+      >
+        <TextField label={L('Current password', 'Nenosiri la sasa')} type="password" value={current} onChange={setCurrent} maxLength={128} autoComplete="current-password" error={f.errors.current_password} />
+        <TextField label={L('New password', 'Nenosiri jipya')} type="password" value={password} onChange={setPassword} maxLength={128} autoComplete="new-password"
+          error={f.errors.new_password} hint={L('At least 8 characters', 'Angalau herufi 8')} />
+        <TextField label={L('New password again', 'Nenosiri jipya tena')} type="password" value={again} onChange={setAgain} maxLength={128} autoComplete="new-password" error={f.errors.again} />
+        <Muted>{L('Your other devices will be signed out.', 'Vifaa vyako vingine vitatolewa.')}</Muted>
+        <Problem text={f.problem} />
+        <SheetButtons busy={f.busy} label={L('Change password', 'Badilisha nenosiri')} disabled={!current || !password || !again} onClose={onClose} />
+      </form>
+    </Sheet>
+  )
+}
+
+function NewRecoveryCode({ token, onClose, onDone }: { token: string; onClose: () => void; onDone: (code: string) => void }) {
+  const [current, setCurrent] = useState('')
+  const f = useForm(['current_password'])
+
+  return (
+    <Sheet title={L('New recovery code', 'Msimbo mpya wa kurejesha')} onClose={onClose}>
+      <form
+        className="form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!current) return
+          f.run(async () => onDone(await api.newRecoveryCode(token, current)))
+        }}
+      >
+        <Muted>
+          {L(
+            'You’ll get a new code to write down. Your old recovery code will stop working.',
+            'Utapata msimbo mpya wa kuandika. Msimbo wako wa zamani wa kurejesha utaacha kufanya kazi.',
+          )}
+        </Muted>
+        <TextField label={L('Current password', 'Nenosiri la sasa')} type="password" value={current} onChange={setCurrent} maxLength={128} autoComplete="current-password" error={f.errors.current_password} />
+        <Problem text={f.problem} />
+        <SheetButtons busy={f.busy} label={L('Get new code', 'Pata msimbo mpya')} disabled={!current} onClose={onClose} />
+      </form>
+    </Sheet>
+  )
+}
+
+/** Confirmed by typing the username, or the phone number for old phone accounts. */
+function DeleteAccount({ snap, onClose, onDone }: { snap: Snapshot; onClose: () => void; onDone: () => void }) {
+  const [typed, setTyped] = useState('')
+  const f = useForm(['confirm'])
+  const username = snap.meta.username
+  const ok = username != null ? normaliseUsername(typed) === username.toLowerCase() : typed.replace(/\D/g, '').length >= 9
+
+  return (
+    <Sheet title={L('Delete your account?', 'Ufute akaunti yako?')} onClose={onClose}>
+      <form
+        className="form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!ok) return
+          f.run(async () => {
+            await api.deleteAccount(snap.meta.token!, username != null ? normaliseUsername(typed) : typed)
+            onDone()
+          })
+        }}
+      >
+        <p>
+          {L(
+            'This deletes your account and every budget, purchase and goal in it, on all your devices. It can’t be undone.',
+            'Hii inafuta akaunti yako na kila bajeti, ununuzi na lengo ndani yake, kwenye vifaa vyako vyote. Haiwezi kutenduliwa.',
+          )}
+        </p>
+        {username != null ? (
+          <TextField label={L(`Type your username (${username}) to confirm`, `Andika jina lako la mtumiaji (${username}) kuthibitisha`)} value={typed}
+            onChange={setTyped} maxLength={30} autoComplete="off" error={f.errors.confirm} />
+        ) : (
+          <TextField label={L('Type your phone number to confirm', 'Andika namba yako ya simu kuthibitisha')} value={typed}
+            onChange={(t) => setTyped(t.slice(0, 20))} inputMode="tel" error={f.errors.confirm} />
+        )}
+        <Problem text={f.problem} />
+        <SheetButtons busy={f.busy} label={L('Delete everything', 'Futa kila kitu')} disabled={!ok} onClose={onClose} danger />
+      </form>
+    </Sheet>
   )
 }
 

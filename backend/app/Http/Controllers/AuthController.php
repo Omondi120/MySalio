@@ -138,6 +138,11 @@ class AuthController extends Controller
     /** Signs this device out (its token stops working). */
     public function logout(Request $request): JsonResponse
     {
+        $request->validate(['push_token' => ['nullable', 'string', 'max:512']]);
+        // With its push token, this phone also stops getting the account's reset codes
+        if ($request->filled('push_token')) {
+            $request->user()->pushDevices()->where('token', $request->input('push_token'))->delete();
+        }
         $request->user()->currentAccessToken()->delete();
 
         return response()->json(['signed_out' => true]);

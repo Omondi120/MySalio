@@ -93,30 +93,39 @@ export function KesField({ label, value, onChange, autoFocus, big }: {
   )
 }
 
-export function TextField({ label, value, onChange, hint, error, inputMode, maxLength = 80, autoFocus, autoComplete = 'off' }: {
+/** [error]: true marks the field; a message also shows under it, in place of the hint. */
+export function TextField({ label, value, onChange, hint, error, inputMode, maxLength = 80, autoFocus, autoComplete = 'off', type = 'text' }: {
   label: string
   value: string
   onChange: (v: string) => void
   hint?: string
-  error?: boolean
+  error?: boolean | string | null
   inputMode?: 'text' | 'numeric' | 'tel'
   maxLength?: number
   autoFocus?: boolean
   autoComplete?: string
+  type?: 'text' | 'password'
 }) {
   const id = useId()
+  const note = typeof error === 'string' && error ? error : hint
+  // Usernames, passwords and codes: no capital first letter or spelling fixes from the phone's keyboard
+  const literal = type === 'password' || autoComplete === 'username' || autoComplete === 'one-time-code'
   return (
     <div className={`field ${error ? 'error' : ''}`}>
       <label htmlFor={id}>{label}</label>
-      <input id={id} value={value} inputMode={inputMode} maxLength={maxLength} autoFocus={autoFocus} autoComplete={autoComplete}
-        aria-invalid={error || undefined} onChange={(e) => onChange(e.target.value)} />
-      {hint && <small>{hint}</small>}
+      <input id={id} type={type} value={value} inputMode={inputMode} maxLength={maxLength} autoFocus={autoFocus} autoComplete={autoComplete}
+        autoCapitalize={literal ? 'none' : undefined} autoCorrect={literal ? 'off' : undefined} spellCheck={literal ? false : undefined}
+        aria-invalid={error ? true : undefined} aria-describedby={note ? `${id}-note` : undefined} onChange={(e) => onChange(e.target.value)} />
+      {note && <small id={`${id}-note`}>{note}</small>}
     </div>
   )
 }
 
-/** A bottom sheet on phones, a centred dialog on wide screens. Escape or a tap outside closes it. */
-export function Sheet({ title, onClose: close, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/**
+ * A bottom sheet on phones, a centred dialog on wide screens. Escape or a tap outside closes it, unless [locked]:
+ * then it has no ✕ either, and only its own buttons close it.
+ */
+export function Sheet({ title, onClose: close, children, locked }: { title: string; onClose: () => void; children: ReactNode; locked?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
   // Slides down before it goes (✕, Escape or a tap outside); at once when less motion is asked for
   const onClose = () => {
@@ -139,18 +148,24 @@ export function Sheet({ title, onClose: close, children }: { title: string; onCl
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault()
-        onClose()
+        if (!locked) onClose()
       }}
       onClick={(e) => {
-        if (e.target === ref.current) onClose()
+        if (!locked && e.target === ref.current) onClose()
+      }}      // Some browsers close a dialog on a second Escape even when told not to: a locked one opens again
+      onClose={() => {
+        if (locked && ref.current && !ref.current.open) ref.current.showModal()
       }}
+
     >
       <div className="sheet-body">
         <div className="sheet-head">
           <h2>{title}</h2>
-          <button type="button" className="icon" aria-label={L('Close', 'Funga')} onClick={onClose}>
-            ✕
-          </button>
+          {!locked && (
+            <button type="button" className="icon" aria-label={L('Close', 'Funga')} onClick={onClose}>
+              ✕
+            </button>
+          )}
         </div>
         {children}
       </div>

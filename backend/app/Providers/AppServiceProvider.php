@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Push\FcmPushSender;
+use App\Push\LogPushSender;
+use App\Push\PushSender;
 use App\Sms\AfricasTalkingSmsSender;
 use App\Sms\LogSmsSender;
 use App\Sms\SmsSender;
@@ -32,6 +35,19 @@ class AppServiceProvider extends ServiceProvider
                 default => throw new RuntimeException("Unknown SMS_DRIVER '{$driver}'."),
             };
         });
+
+        // Password reset codes go to the account's phones as notifications
+        $this->app->singleton(PushSender::class, function ($app) {
+            $driver = config('services.push.driver');
+
+            return match ($driver) {
+                'fcm' => new FcmPushSender((string) config('services.push.fcm_credentials')),
+                'log' => $app->environment('local', 'testing')
+                    ? new LogPushSender
+                    : throw new RuntimeException("PUSH_DRIVER=log writes reset codes to the log, so it only runs when APP_ENV is local or testing (it is '{$app->environment()}'). Use fcm."),
+                default => throw new RuntimeException("Unknown PUSH_DRIVER '{$driver}'."),
+            };
+        });
     }
 
     public function boot(): void
@@ -47,6 +63,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Sign-in: per network address, on top of the per-phone limits in AuthController
         RateLimiter::for('otp', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
         // Signed-in calls: per person
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
     }

@@ -29,6 +29,13 @@ return [
     ],
 
     // Sign-in codes: "log" (local development only) or "africastalking"
+    // Password reset codes as phone notifications: "log" (local development only) or "fcm" (Firebase Cloud
+    // Messaging; FCM_CREDENTIALS is the path to the Firebase service account JSON key, kept outside the project)
+    'push' => [
+        'driver' => env('PUSH_DRIVER', 'log'),
+        'fcm_credentials' => env('FCM_CREDENTIALS'),
+    ],
+
     'sms' => [
         'driver' => env('SMS_DRIVER', 'log'),
     ],

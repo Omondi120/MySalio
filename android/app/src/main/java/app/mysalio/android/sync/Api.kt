@@ -19,12 +19,39 @@ open class Api(private val base: String) {
     fun verify(phone: String, code: String, device: String): JSONObject =
         call("POST", "auth/verify", null, JSONObject().put("phone", phone).put("code", code).put("device_name", device))
 
-    fun logout(token: String) = call("POST", "auth/logout", token, null)
+    /* Username and password (docs/auth-password.md) */
+    fun register(username: String, password: String, device: String): JSONObject =
+        call("POST", "auth/register", null, JSONObject().put("username", username).put("password", password).put("device_name", device))
+
+    fun login(username: String, password: String, device: String): JSONObject =
+        call("POST", "auth/login", null, JSONObject().put("username", username).put("password", password).put("device_name", device))
+
+    /** Sends a reset code to the account's phones as a notification. */
+    fun forgot(username: String): JSONObject = call("POST", "auth/forgot", null, JSONObject().put("username", username))
+
+    /** With the 6-digit [code] from the notification, or else the [recovery] code. */
+    fun reset(username: String, code: String?, recovery: String?, newPassword: String, device: String): JSONObject =
+        call("POST", "auth/reset", null, JSONObject().put("username", username).put("new_password", newPassword).put("device_name", device)
+            .apply { if (code != null) put("code", code) else put("recovery_code", recovery) })
+
+    fun changePassword(token: String, current: String, new: String): JSONObject =
+        call("POST", "auth/password", token, JSONObject().put("current_password", current).put("new_password", new))
+
+    fun newRecoveryCode(token: String, current: String): JSONObject =
+        call("POST", "auth/recovery-code", token, JSONObject().put("current_password", current))
+
+    /** Links this phone to the account, so reset codes reach it as notifications. */
+    fun registerDevice(token: String, pushToken: String): JSONObject =
+        call("POST", "devices", token, JSONObject().put("push_token", pushToken).put("platform", "android"))
+
+    fun logout(token: String, pushToken: String? = null) =
+        call("POST", "auth/logout", token, pushToken?.let { JSONObject().put("push_token", it) })
 
     open fun sync(token: String, body: JSONObject): JSONObject = call("POST", "sync", token, body)
 
-    fun deleteAccount(token: String, confirmPhone: String) =
-        call("DELETE", "me", token, JSONObject().put("confirm_phone", confirmPhone))
+    /** [confirm] is the account's username (or, for an older phone account, its number). */
+    fun deleteAccount(token: String, confirm: String) =
+        call("DELETE", "me", token, JSONObject().put("confirm", confirm))
 
     private fun call(method: String, path: String, token: String?, body: JSONObject?): JSONObject {
         if (!configured) throw ApiException(0, "Cloud sync isn't set up in this version of the app.")

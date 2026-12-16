@@ -20,8 +20,13 @@ export interface Rec {
   dirty: boolean
 }
 
+/**
+ * [username] is who this browser's data belongs to; [phone] is kept for accounts made with the old phone + SMS
+ * sign-in (they have no username), so people already signed in still see who they are.
+ */
 export interface Meta {
   token: string | null
+  username: string | null
   phone: string | null
   cursor: number
   lastSyncAt: number | null
@@ -32,7 +37,27 @@ export interface Snapshot {
   meta: Meta
 }
 
-export const emptyMeta: Meta = { token: null, phone: null, cursor: 0, lastSyncAt: null }
+export const emptyMeta: Meta = { token: null, username: null, phone: null, cursor: 0, lastSyncAt: null }
+
+/** Who an account is: the server's `user` ({ username, phone }, either may be null). */
+export interface Owner {
+  username: string | null
+  phone: string | null
+}
+
+/** The name to show for the signed-in account: the username, or the phone for old phone accounts. */
+export const ownerName = (m: Meta): string | null => m.username ?? m.phone
+
+/**
+ * Whether this browser's data belongs to a different account than [user]. Data that belongs to no one yet (never
+ * signed in) goes into whichever account signs in; data of another account must not be mixed into this one.
+ */
+export function belongsToOther(m: Meta, user: Owner): boolean {
+  if (m.username == null && m.phone == null) return false
+  if (m.username != null && user.username != null) return m.username.toLowerCase() !== user.username.toLowerCase()
+  if (m.phone != null && user.phone != null) return m.phone !== user.phone
+  return true
+}
 
 export const all = (s: Snapshot, col: Col): Rec[] => Object.values(s.data[col] ?? {})
 export const live = (s: Snapshot, col: Col): Rec[] => all(s, col).filter((r) => !r.deleted)
@@ -155,8 +180,16 @@ export class Store {
     })
   }
 
-  signedIn(token: string, phone: string): void {
-    this.update((s) => ({ ...s, meta: { ...s.meta, token, phone } }))
+  /**
+   * Signed in as [user]. If this browser holds another account's budget (e.g. left after that account was signed out
+   * elsewhere), it is replaced with [fresh] first, so the two accounts' data never mix.
+   */
+  signedIn(token: string, user: Owner, fresh: () => Snapshot): void {
+    this.update((s) => {
+      const base = belongsToOther(s.meta, user) ? fresh() : s
+      const username = user.username ? user.username.toLowerCase() : null
+      return { ...base, meta: { ...base.meta, token, username, phone: user.phone } }
+    })
   }
 
   /** The server no longer accepts this sign-in: keep the data, drop the token. */

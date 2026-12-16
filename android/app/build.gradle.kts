@@ -15,6 +15,13 @@ android {
         targetSdk = 37
         versionCode = 2
         versionName = "0.2.0"
+
+        // Password reset codes as notifications (Firebase Cloud Messaging). The values come from the Firebase project
+        // (Project settings > Your apps > Android). Left out, the build has no notifications; recovery codes still work.
+        for ((field, prop) in listOf("FCM_APP_ID" to "fcmAppId", "FCM_API_KEY" to "fcmApiKey", "FCM_PROJECT_ID" to "fcmProjectId", "FCM_SENDER_ID" to "fcmSenderId")) {
+            val v = providers.gradleProperty(prop).orNull ?: System.getenv("MYSALIO_" + field) ?: ""
+            buildConfigField("String", field, "\"$v\"")
+        }
     }
 
     // Release signing: a keystore kept OUTSIDE this project, described by a properties file whose path is given with
@@ -79,6 +86,9 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.13.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    // Password reset codes as notifications
+    implementation(platform("com.google.firebase:firebase-bom:34.0.0"))
+    implementation("com.google.firebase:firebase-messaging")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303") // Android's org.json, for tests on the JVM

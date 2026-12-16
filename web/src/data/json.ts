@@ -29,8 +29,8 @@ export function snapshotToJson(s: Snapshot): string {
     const m = s.data[col]
     if (m) data[col] = Object.values(m).map((r) => (r.dirty ? { ...recToJson(r), dirty: true } : recToJson(r)))
   }
-  const { token, phone, cursor, lastSyncAt } = s.meta
-  return JSON.stringify({ v: 1, meta: { token, phone, cursor, last_sync_at: lastSyncAt }, data })
+  const { token, username, phone, cursor, lastSyncAt } = s.meta
+  return JSON.stringify({ v: 1, meta: { token, username, phone, cursor, last_sync_at: lastSyncAt }, data })
 }
 
 export function snapshotFromJson(text: string): Snapshot {
@@ -51,6 +51,7 @@ export function snapshotFromJson(text: string): Snapshot {
     meta: {
       ...emptyMeta,
       token: typeof m.token === 'string' && m.token ? m.token : null,
+      username: typeof m.username === 'string' && m.username ? m.username : null,
       phone: typeof m.phone === 'string' && m.phone ? m.phone : null,
       cursor: typeof m.cursor === 'number' ? m.cursor : 0,
       lastSyncAt: typeof m.last_sync_at === 'number' ? m.last_sync_at : null,

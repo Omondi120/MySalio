@@ -66,6 +66,9 @@ class MySalioApplication : Application() {
         api = Api(BuildConfig.API_BASE)
         sync = SyncEngine(store, api)
         watchConnection()
+        // Reset codes as notifications; a phone already signed in makes sure the server knows where to send them
+        app.mysalio.android.sync.Push.init(this)
+        if (store.snap.signedIn) app.mysalio.android.sync.Push.register(this)
     }
 
     private fun load(): Snapshot {

@@ -22,6 +22,7 @@ class AccountController extends Controller
     {
         return [
             'id' => $user->id,
+            'username' => $user->username,
             'phone' => $user->phone,
             'created_at' => $user->created_at?->toIso8601String(),
         ];
@@ -62,14 +63,18 @@ class AccountController extends Controller
     }
 
     /**
-     * Deletes the account and all its data for good. The person types their phone number again to confirm.
+     * Deletes the account and all its data for good. The person types their username (or, for a phone account,
+     * its phone number) again to confirm. `confirm_phone` is still accepted from older apps.
      */
     public function destroy(Request $request): Response
     {
-        $request->validate(['confirm_phone' => ['required', 'string', 'max:20']]);
+        $request->validate(['confirm' => ['required_without:confirm_phone', 'nullable', 'string', 'max:30'], 'confirm_phone' => ['nullable', 'string', 'max:20']]);
         $user = $request->user();
-        if (Phone::normalize($request->input('confirm_phone')) !== $user->phone) {
-            throw ValidationException::withMessages(['confirm_phone' => 'Type the phone number of this account to confirm.']);
+        $typed = trim((string) ($request->input('confirm') ?? $request->input('confirm_phone')));
+        $matches = $user->username !== null ? strtolower($typed) === $user->username : Phone::normalize($typed) === $user->phone;
+        if (! $matches) {
+            $field = $request->has('confirm') ? 'confirm' : 'confirm_phone';
+            throw ValidationException::withMessages([$field => $user->username !== null ? 'Type the username of this account to confirm.' : 'Type the phone number of this account to confirm.']);
         }
 
         DB::transaction(function () use ($user) {
@@ -77,7 +82,11 @@ class AccountController extends Controller
                 DB::table($collection)->where('user_id', $user->id)->delete();
             }
             $user->tokens()->delete();
-            OtpCode::where('phone', $user->phone)->delete();
+            if ($user->phone) {
+                OtpCode::where('phone', $user->phone)->delete();
+            }
+            $user->pushDevices()->delete();
+            DB::table('reset_codes')->where('user_id', $user->id)->delete();
             DB::table('sessions')->where('user_id', $user->id)->delete();
             $user->delete();
         });
