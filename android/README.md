@@ -46,8 +46,12 @@ Native Android app (Kotlin + Jetpack Compose). The budget maths comes from the s
 Fonts: the one-file app's Inter (text) and Space Grotesk (headings and money), bundled in `res/font` from
 Google Fonts under the SIL Open Font Licence (texts in `assets/licenses`).
 
-Not yet (compared with the one-file app in `../index.html`): category colours, the month calendar and this-week chart,
-notifications, M-Pesa payments for Premium.
+- **Calendar and this week**: tap the month's dates on Home for the month calendar (each day green within its
+  guide, red ▲ over; tap a day for its purchases). Safe to spend shows this week's days against each day's guide.
+- **Category colours**: each category's icon sits on its own colour; pick one when adding or editing a category.
+- On Free, Records keeps last month open; earlier months, and searching them, are Premium.
+
+Not yet: M-Pesa payments for Premium. (Notifications aren't in the one-file app either.)
 
 ## Build
 

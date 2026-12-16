@@ -1,7 +1,12 @@
 package app.mysalio.android.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,9 +53,10 @@ fun HomeDetail(
     val ym = core.currentMonth
     val c = core.month(ym)
     val close = { open(null) }
-    val ctx = Ctx(snap, c, today, onEditTx)
+    val ctx = Ctx(snap, c, today, onEditTx, core)
     when (sheet) {
         HomeSheet.Safe -> SafeSheet(ctx, close) { onAdd(null) }
+        HomeSheet.Month -> MonthSheet(ctx, close)
         HomeSheet.Spendable -> SpendableSheet(ctx, close) { open(HomeSheet.Cat(it)) }
         HomeSheet.Reserved -> ReservedSheet(ctx, close, onBill = { open(HomeSheet.Bill(it)) }, onBudget = onBudget)
         HomeSheet.Limits -> Sheet(L("Spending limits", "Vikomo vya matumizi"), close) {
@@ -74,9 +80,10 @@ fun HomeDetail(
     }
 }
 
-private class Ctx(val snap: Snapshot, val c: MonthSummary, val today: String, val onEditTx: (Rec) -> Unit) {
+private class Ctx(val snap: Snapshot, val c: MonthSummary, val today: String, val onEditTx: (Rec) -> Unit, val core: MySalioCore) {
     fun catName(id: String) = catLabel(id, snap.get(Col.CATEGORIES, id)?.str("name"))
     fun catIcon(id: String) = snap.get(Col.CATEGORIES, id)?.str("icon") ?: "•"
+    fun cat(id: String) = snap.get(Col.CATEGORIES, id)
 }
 
 @Composable
@@ -108,7 +115,7 @@ private fun TxLine(ctx: Ctx, t: Tx, showCat: Boolean = true) {
         Modifier.fillMaxWidth().clickable(enabled = rec != null) { rec?.let(ctx.onEditTx) }.padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Badge(ctx.catIcon(t.catId), MaterialTheme.colorScheme.onSurface, P.chip)
+        CatBadge(ctx.cat(t.catId))
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(rec?.str("note") ?: ctx.catName(t.catId), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(listOfNotNull(if (showCat && rec?.str("note") != null) ctx.catName(t.catId) else null, dayLabel(t.date, ctx.today), methodLabel(rec?.str("method"))).joinToString(" · "),
@@ -166,6 +173,7 @@ private fun SafeSheet(ctx: Ctx, close: () -> Unit, onAdd: () -> Unit) {
             if (c.spentToday > 0) row(L("Spent today", "Umetumia leo"), minus(c.spentToday)) else null,
             row(L("Safe to spend today", "Salama kutumia leo"), signed(safe), true),
         ))
+        WeekChart(ctx)
         val todays = newest(c.tx.filter { it.date == ctx.today })
         SecHead(L("Today", "Leo"), "${todays.size} · ${kes(c.spentToday)}")
         TxList(ctx, todays, L("Nothing spent yet today.", "Bado hujatumia chochote leo."))
@@ -214,7 +222,7 @@ private fun SpendableSheet(ctx: Ctx, close: () -> Unit, onCat: (String) -> Unit)
                 top.forEachIndexed { i, (id, v) ->
                     if (i > 0) HorizontalDivider(color = P.line)
                     Row(Modifier.fillMaxWidth().clickable { onCat(id) }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Badge(ctx.catIcon(id), MaterialTheme.colorScheme.onSurface, P.chip)
+                        CatBadge(ctx.cat(id))
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                             Text(ctx.catName(id), fontWeight = FontWeight.SemiBold)
                             val pct = if (c.spent > 0) (v * 100 / c.spent) else 0
@@ -348,6 +356,143 @@ private fun Stat(k: String, v: String, modifier: Modifier) {
     Column(modifier) {
         Text(k, color = P.muted, style = MaterialTheme.typography.bodySmall)
         Text(v, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** Short amounts for tight spots (calendar cells, chart labels): 950 · 1.3k · 45k · 1.2M. */
+fun shortAmt(v: Long): String = when {
+    v >= 10_000_000 -> "${v / 1_000_000}M"
+    v >= 1_000_000 -> String.format(java.util.Locale.UK, "%.1fM", v / 1_000_000.0).replace(".0M", "M")
+    v >= 10_000 -> "${v / 1000}k"
+    v >= 1_000 -> String.format(java.util.Locale.UK, "%.1fk", v / 1000.0).replace(".0k", "k")
+    else -> v.toString()
+}
+
+private fun weekdayShort(d: String): String =
+    java.time.LocalDate.parse(d).dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, if (app.mysalio.android.data.Lang.sw) java.util.Locale.forLanguageTag("sw") else java.util.Locale.UK)
+
+/* ---------- This week (in Safe to spend): each day against that day's guide ---------- */
+@Composable
+private fun WeekChart(ctx: Ctx) {
+    val w = app.mysalio.android.data.Reviews.week(ctx.core, app.mysalio.android.data.Reviews.weekStart(ctx.today))
+    val week = w.days.map { it to (it.date > ctx.today) }
+    fun over(d: app.mysalio.android.data.Reviews.Day, fut: Boolean) = !fut && d.guide > 0 && d.spent > d.guide
+    val max = maxOf(1.0, week.maxOf { (d, fut) -> if (fut) 0.0 else maxOf(d.spent.toDouble(), d.guide) })
+    val overN = week.count { (d, fut) -> over(d, fut) }
+    val h = 78f
+    SecHead(L("This week", "Wiki hii"), L("Today's guide ${kes(ctx.c.dailyGuide)}", "Mwongozo wa leo ${kes(ctx.c.dailyGuide)}"))
+    SectionCard {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+            for ((d, fut) in week) {
+                val isOver = over(d, fut)
+                val today = d.date == ctx.today
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(if (fut) "" else if (d.spent > 0) shortAmt(d.spent) else "0", style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold, color = if (isOver) P.redInk else MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height((h + 4).dp), contentAlignment = Alignment.BottomCenter) {
+                        if (!fut) {
+                            // The bar's track reaches the day's guide or its spending, whichever is higher
+                            val trackH = (maxOf(d.spent.toDouble(), d.guide) / max * h).toFloat() + 4f
+                            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(trackH.dp).background(P.track, MaterialTheme.shapes.small))
+                            val barH = (d.spent / max * h).toFloat()
+                            if (barH > 0) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(barH.dp).background(if (isOver) P.red else P.ok, MaterialTheme.shapes.small))
+                            if (d.guide > 0) androidx.compose.foundation.layout.Box(
+                                Modifier.fillMaxWidth().padding(bottom = (d.guide / max * h).toFloat().dp).height(2.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)))
+                        }
+                    }
+                    Text(if (today) L("Today", "Leo") else weekdayShort(d.date), style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                        color = if (today) MaterialTheme.colorScheme.onSurface else P.muted, fontWeight = if (today) FontWeight.Bold else FontWeight.Normal)
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Key(P.ok, L("Within guide", "Ndani ya mwongozo"))
+            Key(P.red, L("Over", "Zaidi"))
+            Key(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), L("That day's guide", "Mwongozo wa siku"), line = true)
+        }
+        Muted((if (overN > 0) L("${days(overN)} over the guide so far this week. ", "Siku $overN zimezidi mwongozo wiki hii. ")
+            else L("Every day within its guide so far this week. ", "Kila siku iko ndani ya mwongozo wiki hii. ")) +
+            L("The guide is what was left that morning, shared over the days remaining: the same number Home shows as \"a day\". It drops after a heavy day and rises after a light one.",
+                "Mwongozo ni kilichobaki asubuhi hiyo, kikigawanywa kwa siku zilizobaki: namba ile ile Nyumbani inaonyesha kama \"kwa siku\". Hushuka baada ya siku nzito na kupanda baada ya siku nyepesi."))
+    }
+}
+
+@Composable
+private fun Key(color: Color, text: String, line: Boolean = false) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Box(Modifier.size(width = 12.dp, height = if (line) 2.dp else 10.dp).background(color, MaterialTheme.shapes.extraSmall))
+        Text(text, Modifier.padding(start = 6.dp), color = P.muted, style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+/* ---------- Month calendar (opens from Home's dates) ---------- */
+@Composable
+private fun MonthSheet(ctx: Ctx, close: () -> Unit) {
+    val c = ctx.c
+    val cal = ctx.core.calendar
+    val start = java.time.LocalDate.parse(cal.ymStart(c.ym))
+    val end = java.time.LocalDate.parse(cal.ymEnd(c.ym))
+    val total = java.time.temporal.ChronoUnit.DAYS.between(start, end).toInt() + 1
+    val dayN = java.time.temporal.ChronoUnit.DAYS.between(start, java.time.LocalDate.parse(ctx.today)).toInt() + 1
+    val byDay = c.tx.groupBy { it.date }.mapValues { (_, v) -> v.sumOf { it.amount } }
+    val g = app.mysalio.android.data.Reviews.guides(ctx.core, c.ym)
+    fun overOn(d: String) = c.hasPlan && (byDay[d] ?: 0) > (g[d] ?: 0.0)
+    val avg = maxOf(0L, c.income - c.fixedTotal - c.saveTotal) / total
+    var sel by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(ctx.today) }
+    val overDays = byDay.keys.count(::overOn)
+    Sheet(monthLabel(c.ym), close) {
+        if (cal.startDay != 1) Muted(L("${shortDate(start.toString())} – ${shortDate(end.toString())} · payday to payday", "${shortDate(start.toString())} – ${shortDate(end.toString())} · mshahara hadi mshahara"))
+        SectionCard {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(L("Day $dayN of $total", "Siku $dayN kati ya $total"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                Muted(L("${days(c.daysLeft)} left", "${days(c.daysLeft)} zimebaki"))
+            }
+            Bar(dayN.toFloat() / total, P.ok, P.track, 10)
+            Row(Modifier.padding(top = 4.dp)) {
+                Stat(L("Spent", "Umetumia"), kes(c.spent), Modifier.weight(1f))
+                Stat(L("Spent a day", "Kwa siku"), kes(if (dayN > 0) c.spent / dayN else 0), Modifier.weight(1f))
+                Stat(L("Today's guide", "Mwongozo wa leo"), kes(c.dailyGuide), Modifier.weight(1f))
+            }
+        }
+        SecHead(L("Daily spending", "Matumizi ya kila siku"), L("${days(overDays)} over the guide", "siku $overDays zimezidi mwongozo"))
+        SectionCard {
+            val wd = if (app.mysalio.android.data.Lang.sw) listOf("J", "J", "J", "A", "I", "J", "J") else listOf("M", "T", "W", "T", "F", "S", "S")
+            Row(Modifier.fillMaxWidth()) { for (x in wd) Text(x, Modifier.weight(1f), color = P.muted, style = MaterialTheme.typography.labelSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+            val lead = start.dayOfWeek.value - 1 // Monday first
+            val cells = List(lead) { null } + List(total) { start.plusDays(it.toLong()).toString() }
+            for (week in cells.chunked(7)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (i in 0 until 7) {
+                    val d = week.getOrNull(i)
+                    if (d == null) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)); continue }
+                    val fut = d > ctx.today
+                    val v = byDay[d] ?: 0
+                    val hi = !fut && overOn(d)
+                    val bg = when { fut -> Color.Transparent; hi -> P.redSoft; v > 0 -> P.okSoft; else -> P.chip }
+                    val border = if (d == sel) MaterialTheme.colorScheme.onSurface else if (d == ctx.today) P.accent else Color.Transparent
+                    Column(
+                        Modifier.weight(1f).padding(vertical = 2.dp).clip(MaterialTheme.shapes.small).background(bg)
+                            .border(if (d == sel || d == ctx.today) 2.dp else 0.dp, border, MaterialTheme.shapes.small)
+                            .clickable(enabled = !fut) { sel = d }.padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(d.substring(8).trimStart('0'), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall,
+                            color = if (fut) P.muted else MaterialTheme.colorScheme.onSurface)
+                        // Over days get a ▲ as well as red, so the difference doesn't rely on colour alone
+                        Text(if (fut) " " else if (v > 0) (if (hi) "▲" else "") + shortAmt(v) else "–", style = MaterialTheme.typography.labelSmall, maxLines = 1,
+                            color = if (hi) P.redInk else if (v > 0) P.okInk else P.muted)
+                    }
+                }
+            }
+            Muted(L("Green: within that day's guide · Red ▲: over. Tap a day to see it.", "Kijani: ndani ya mwongozo wa siku · Nyekundu ▲: zaidi. Gusa siku kuiona."))
+            Muted(L("Each morning the money left for spending is shared over the days remaining: that's the day's guide. Day 1's guide is your budget shared evenly (${kes(avg)}).",
+                "Kila asubuhi pesa iliyobaki kwa matumizi hugawanywa kwa siku zilizobaki: huo ndio mwongozo wa siku. Mwongozo wa siku ya 1 ni bajeti yako ikigawanywa sawa (${kes(avg)})."))
+        }
+        val list = newest(c.tx.filter { it.date == sel })
+        SecHead(dayLabel(sel, ctx.today), "${purchases(list.size)} · ${kes(list.sumOf { it.amount })}")
+        TxList(ctx, list, L("Nothing spent this day.", "Hakuna matumizi siku hii."))
+        val noSpend = maxOf(0, dayN - byDay.size)
+        Muted(L("${days(byDay.size)} with spending so far", "Siku ${byDay.size} zenye matumizi hadi sasa") +
+            if (noSpend > 0) L(", ${days(noSpend)} with none.", ", siku $noSpend bila.") else L(", none skipped.", ", hakuna iliyorukwa."))
     }
 }
 

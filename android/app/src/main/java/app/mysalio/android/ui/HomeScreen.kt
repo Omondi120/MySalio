@@ -50,6 +50,7 @@ import app.mysalio.core.MySalioCore
 /** What's open on top of Home. */
 sealed interface HomeSheet {
     data object Safe : HomeSheet
+    data object Month : HomeSheet
     data object Spendable : HomeSheet
     data object Reserved : HomeSheet
     data object Limits : HomeSheet
@@ -81,7 +82,12 @@ fun HomeScreen(
             if (name != null) L("Hi $name", "Habari $name") else "MySalio",
             style = MaterialTheme.typography.headlineSmall,
         )
-        Muted("${shortDate(cal.ymStart(ym))} – ${shortDate(cal.ymEnd(ym))} · " + L("${days(c.daysLeft)} left", "${days(c.daysLeft)} zimebaki"))
+        // The month's dates open the calendar, as the one-file app's header does
+        Text(
+            "▦  ${shortDate(cal.ymStart(ym))} – ${shortDate(cal.ymEnd(ym))} · " + L("${days(c.daysLeft)} left", "${days(c.daysLeft)} zimebaki") + "  ›",
+            color = P.muted, style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.clip(MaterialTheme.shapes.small).clickable(onClickLabel = L("Open the calendar", "Fungua kalenda")) { sheet = HomeSheet.Month }.padding(vertical = 4.dp),
+        )
 
         // Last week's and last year's reviews, and the trial, when there's something to see
         HomeCards(core, today, notify, onYear = onYear, onWeek = onWeek, onPremium = { onPremium(Perk.PLAN) })
@@ -283,6 +289,16 @@ fun Badge(text: String, ink: Color, bg: Color) {
     }
 }
 
+/** A category's colour ("#c2410c"), falling back to the brand green. */
+fun catColor(cat: Rec?): Color = runCatching { Color(android.graphics.Color.parseColor(cat?.str("color") ?: "")) }.getOrDefault(Color(0xFF0B7A4B))
+
+/** A category's icon on a soft wash of its own colour, as in the one-file app. */
+@Composable
+fun CatBadge(cat: Rec?) {
+    val c = catColor(cat)
+    Badge(cat?.str("icon") ?: "•", c, c.copy(alpha = 0.16f))
+}
+
 /** A bill not paid yet: name, what's owed and when it's due, and Mark paid. */
 @Composable
 private fun BillAlert(b: Rec, today: String, onOpen: () -> Unit) {
@@ -324,7 +340,7 @@ fun LimitRow(snap: Snapshot, x: CategoryLimit, prevYm: String, onClick: () -> Un
     val cat = snap.get(Col.CATEGORIES, x.catId)
     val over = x.pct > 100
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Badge(cat?.str("icon") ?: "•", MaterialTheme.colorScheme.onSurface, P.chip)
+        CatBadge(cat)
         Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row {
                 Text(catLabel(x.catId, cat?.str("name")), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)

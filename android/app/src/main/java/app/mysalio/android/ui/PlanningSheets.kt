@@ -1,6 +1,10 @@
 package app.mysalio.android.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -180,7 +184,7 @@ fun CarrySheet(snap: Snapshot, store: Store, core: MySalioCore, ym: String, onDi
         for (x in cats) {
             val k = snap.get(Col.CATEGORIES, x.catId) ?: continue
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(k.str("icon") ?: "•")
+                CatBadge(k)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(catLabel(k.id, k.str("name")))
                     Muted(if (x.carried > 0) L("+${kes(x.carried)} from $prev this month", "+${kes(x.carried)} kutoka $prev mwezi huu") else L("Limit ${kes(x.planned)}", "Kikomo ${kes(x.planned)}"))
@@ -212,7 +216,7 @@ fun CategoriesSheet(snap: Snapshot, core: MySalioCore, ym: String, onEdit: (Rec?
                 else -> L("Not used this month", "Haijatumika mwezi huu")
             } + if (cat.bool("hidden")) L(" · hidden", " · imefichwa") else ""
             Row(Modifier.fillMaxWidth().clickable { onEdit(cat) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(cat.str("icon") ?: "•")
+                CatBadge(cat)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(catLabel(cat.id, cat.str("name")))
                     Text(st, style = MaterialTheme.typography.bodyMedium, color = if (lim != null && lim.pct > 100) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -226,27 +230,47 @@ fun CategoriesSheet(snap: Snapshot, core: MySalioCore, ym: String, onEdit: (Rec?
 
 private val builtIn = Defaults.CATEGORIES.map { it.first.first }.toSet()
 
+/** The colours a category can take: the starting categories' own. */
+private val CAT_COLORS = Defaults.CATEGORIES.map { it.second }
+
 /** New or edit a category: name, emoji (your own categories), and hiding it from Add spending (past purchases stay). */
 @Composable
 fun CategoryDialog(snap: Snapshot, store: Store, rec: Rec?, onDismiss: () -> Unit) {
     var name by rememberText(rec?.let { catLabel(it.id, it.str("name")) } ?: "")
     var icon by rememberText(rec?.str("icon") ?: "🏷️")
     var hidden by remember { mutableStateOf(rec?.bool("hidden") == true) }
+    // A new category takes the next colour not already in use
+    var color by remember {
+        mutableStateOf(rec?.str("color") ?: CAT_COLORS.firstOrNull { c -> snap.live(Col.CATEGORIES).none { it.str("color").equals(c, true) } } ?: CAT_COLORS[0])
+    }
     FormDialog(if (rec == null) L("New category", "Kategoria mpya") else L("Edit category", "Badilisha kategoria"), canSave = name.isNotBlank(), onSave = {
         if (rec == null) {
             val pos = (snap.live(Col.CATEGORIES).maxOfOrNull { it.long("position") ?: 0 } ?: 0) + 1
-            store.put(Col.CATEGORIES, newId(), mapOf("name" to name.trim(), "icon" to icon.trim().ifEmpty { "🏷️" }, "color" to "#0b7a4b", "position" to pos))
+            store.put(Col.CATEGORIES, newId(), mapOf("name" to name.trim(), "icon" to icon.trim().ifEmpty { "🏷️" }, "color" to color, "position" to pos))
         } else {
             // A built-in name shown in Kiswahili isn't saved as a rename unless it was changed
             val newName = if (name.trim() == catLabel(rec.id, rec.str("name"))) rec.str("name") else name.trim()
             store.patch(Col.CATEGORIES, rec.id, buildMap {
-                put("name", newName); put("hidden", hidden)
+                put("name", newName); put("hidden", hidden); put("color", color)
                 if (rec.id !in builtIn) put("icon", icon.trim().ifEmpty { "🏷️" })
             })
         }
     }, onDismiss = onDismiss) {
         OutlinedTextField(name, { name = it.take(30) }, label = { Text(L("Name, e.g. Church & giving", "Jina, mf. Kanisa na sadaka")) }, singleLine = true)
         if (rec == null || rec.id !in builtIn) OutlinedTextField(icon, { icon = it.take(4) }, label = { Text(L("Icon (emoji)", "Alama (emoji)")) }, singleLine = true)
+        Text(L("Colour", "Rangi"))
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (hex in CAT_COLORS) {
+                val c = Color(android.graphics.Color.parseColor(hex))
+                val on = hex.equals(color, true)
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(24.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c)
+                        .border(if (on) 3.dp else 0.dp, if (on) MaterialTheme.colorScheme.onSurface else Color.Transparent, androidx.compose.foundation.shape.CircleShape)
+                        .clickable(onClickLabel = L("Choose this colour", "Chagua rangi hii")) { color = hex },
+                    contentAlignment = Alignment.Center,
+                ) { if (on) Text("✓", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold) }
+            }
+        }
         if (rec != null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { hidden = !hidden }) {
             Column(Modifier.weight(1f)) {
                 Text(L("Hide from Add spending", "Ficha kwenye Ongeza matumizi"))

@@ -119,7 +119,7 @@ private fun TopCats(snap: Snapshot, byCat: Map<String, Long>, total: Long, n: In
             if (i > 0) HorizontalDivider(color = P.line)
             val cat = snap.get(Col.CATEGORIES, id)
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Badge(cat?.str("icon") ?: "•", MaterialTheme.colorScheme.onSurface, P.chip)
+                CatBadge(cat)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(catLabel(id, cat?.str("name")), fontWeight = FontWeight.SemiBold)
                     Text(sub(v) + "", color = P.muted, style = MaterialTheme.typography.bodySmall)

@@ -107,7 +107,7 @@ fun MySalioApp(app: MySalioApplication) {
             }, onAdd = { addCat = it; adding = true }, onEditTx = { editingTx = it },
                 onGoals = { if (Device.premium) { showGoals = true; tab = Tab.Budget } else premium = Perk.GOALS },
                 onPremium = { premium = it }, onWeek = { review = "w:$it" }, onYear = openYear, modifier = m)
-            Tab.Records -> RecordsScreen(snap, core, today, onEdit = { editingTx = it }, modifier = m)
+            Tab.Records -> RecordsScreen(snap, core, today, onEdit = { editingTx = it }, onPremium = { premium = Perk.HISTORY }, modifier = m)
             // Insights is Premium: on Free, what it adds and the way to the plans
             Tab.Insights -> if (Device.premium) InsightsScreen(snap, core, today, onBudget = { tab = Tab.Budget }, modifier = m)
                 else LockedView(Perk.INSIGHTS, onPlans = { premium = Perk.INSIGHTS }, modifier = m)

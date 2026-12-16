@@ -91,6 +91,8 @@ enum class Perk(private val en: Pair<String, String>, private val sw: Pair<Strin
         "Jua kama utafika siku ya mshahara" to "Utabiri kutokana na kasi yako ya matumizi: kama pesa ya mwezi huu itatosha hadi mshahara, na kiasi cha kila siku kitakachokufikisha."),
     YEAR("Your whole year at a glance" to "Every month of the year side by side, with totals and your best months.",
         "Mwaka wako wote kwa mtazamo mmoja" to "Kila mwezi wa mwaka bega kwa bega, pamoja na jumla na miezi yako bora."),
+    HISTORY("Look back at every month" to "Last month stays free. Premium opens every month before it: what you planned, what you spent and how each one ended.",
+        "Angalia kila mwezi uliopita" to "Mwezi uliopita ni bure. Premium hufungua kila mwezi kabla yake: ulichopanga, ulichotumia na jinsi kila mmoja ulivyoisha."),
     GOALS("Save towards what matters" to "Set savings goals and see how close you are, month by month.",
         "Weka akiba kwa kilicho muhimu" to "Weka malengo ya akiba na uone umekaribia kiasi gani, mwezi kwa mwezi.");
 

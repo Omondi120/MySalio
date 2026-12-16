@@ -61,8 +61,11 @@ private const val UNPLANNED = "unplanned"
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun RecordsScreen(snap: Snapshot, core: MySalioCore, today: String, onEdit: (Rec) -> Unit, modifier: Modifier = Modifier) {
+fun RecordsScreen(snap: Snapshot, core: MySalioCore, today: String, onEdit: (Rec) -> Unit, onPremium: () -> Unit = {}, modifier: Modifier = Modifier) {
     val cal = core.calendar
+    // On Free, last month stays open; the months before it are Premium (as in the one-file app)
+    val freeYm = Dates.ymAdd(core.currentMonth, -1)
+    val freeFrom = if (Device.premium) "" else cal.ymStart(freeYm)
     var ym by rememberSaveable { mutableStateOf(core.currentMonth) }
     var period by rememberSaveable { mutableStateOf(Period.MONTH) }
     var custom by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -82,7 +85,7 @@ fun RecordsScreen(snap: Snapshot, core: MySalioCore, today: String, onEdit: (Rec
 
     val q = query.trim()
     val list = when {
-        q.isNotEmpty() -> everything.filter { r ->
+        q.isNotEmpty() -> everything.filter { it.str("date")!! >= freeFrom }.filter { r ->
             val hay = listOfNotNull(r.str("note"), catName(r), methodLabel(r.str("method")), r.str("method"), dayLabel(r.str("date")!!, today), monthLabel(cal.ymOf(r.str("date")!!))).joinToString(" ")
             Purchases.matches(hay, r.long("amount") ?: 0, q)
         }
@@ -110,7 +113,11 @@ fun RecordsScreen(snap: Snapshot, core: MySalioCore, today: String, onEdit: (Rec
 
                 when {
                     range == null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { ym = Dates.ymAdd(ym, -1); period = Period.MONTH }) { Icon(LineIcons.Left, L("Previous month", "Mwezi uliopita")) }
+                        val prevLocked = freeFrom.isNotEmpty() && Dates.ymAdd(ym, -1) < freeYm
+                        IconButton(onClick = { if (prevLocked) onPremium() else { ym = Dates.ymAdd(ym, -1); period = Period.MONTH } }) {
+                            if (prevLocked) Text("🔒", style = MaterialTheme.typography.bodySmall)
+                            else Icon(LineIcons.Left, L("Previous month", "Mwezi uliopita"))
+                        }
                         Text(monthLabel(ym), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         IconButton(onClick = { ym = Dates.ymAdd(ym, 1) }, enabled = !current) { Icon(LineIcons.Right, L("Next month", "Mwezi ujao")) }
@@ -149,6 +156,11 @@ fun RecordsScreen(snap: Snapshot, core: MySalioCore, today: String, onEdit: (Rec
 
                 val total = list.sumOf { it.long("amount") ?: 0 }
                 when {
+                    q.isNotEmpty() && freeFrom.isNotEmpty() -> {
+                        Muted(if (list.isEmpty()) L("No matches since ${shortDate(freeFrom)}", "Hakuna matokeo tangu ${shortDate(freeFrom)}")
+                            else L("${list.size} ${if (list.size == 1) "match" else "matches"} since ${shortDate(freeFrom)} · ${kes(total)}", "Matokeo ${list.size} tangu ${shortDate(freeFrom)} · ${kes(total)}"))
+                        TextButton(onClick = onPremium) { Text(L("Search all months with Premium ›", "Tafuta miezi yote kwa Premium ›")) }
+                    }
                     q.isNotEmpty() -> Muted(if (list.isEmpty()) L("No matches in all months", "Hakuna matokeo katika miezi yote")
                         else L("${list.size} ${if (list.size == 1) "match" else "matches"} in all months · ${kes(total)}", "Matokeo ${list.size} katika miezi yote · ${kes(total)}"))
                     list.isNotEmpty() -> Muted("${purchases(list.size)} · ${kes(total)}")
@@ -183,7 +195,7 @@ fun RecordsScreen(snap: Snapshot, core: MySalioCore, today: String, onEdit: (Rec
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(cat?.str("icon") ?: "•")
+                    CatBadge(cat)
                     Column(Modifier.weight(1f)) {
                         Text(r.str("note") ?: name)
                         Muted(listOfNotNull(
@@ -199,8 +211,9 @@ fun RecordsScreen(snap: Snapshot, core: MySalioCore, today: String, onEdit: (Rec
     }
 
     if (choosingRange) RangeSheet(
-        snap, core, today, current = if (period == Period.CUSTOM) custom else null,
-        onApply = { custom = it; period = Period.CUSTOM; query = ""; choosingRange = false },
+        snap, core, today, current = if (period == Period.CUSTOM) custom else null, minDate = freeFrom, onPremium = onPremium,
+        // On Free a range can't reach before last month: it starts where the free months start
+        onApply = { r -> custom = (if (r.first < freeFrom) freeFrom else r.first).let { s -> s to maxOf(s, r.second) }; period = Period.CUSTOM; query = ""; choosingRange = false },
         onClear = { custom = null; period = Period.MONTH; choosingRange = false },
         onDismiss = { choosingRange = false },
     )
@@ -216,7 +229,7 @@ private fun rangeLabel(r: Pair<String, String>) =
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun RangeSheet(
-    snap: Snapshot, core: MySalioCore, today: String, current: Pair<String, String>?,
+    snap: Snapshot, core: MySalioCore, today: String, current: Pair<String, String>?, minDate: String, onPremium: () -> Unit,
     onApply: (Pair<String, String>) -> Unit, onClear: () -> Unit, onDismiss: () -> Unit,
 ) {
     val t = LocalDate.parse(today)
@@ -236,7 +249,9 @@ private fun RangeSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(L("Custom range", "Tarehe ulizochagua"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Muted(L("Records will show only spending between these dates.", "Rekodi zitaonyesha matumizi kati ya tarehe hizi tu."))
+            Muted(L("Records will show only spending between these dates.", "Rekodi zitaonyesha matumizi kati ya tarehe hizi tu.") +
+                if (minDate.isNotEmpty()) L(" Dates before ${shortDate(minDate)} are part of Premium.", " Tarehe kabla ya ${shortDate(minDate)} ni sehemu ya Premium.") else "")
+            if (minDate.isNotEmpty()) TextButton(onClick = onPremium) { Text(L("See plans", "Ona mipango")) }
             OutlinedButton(onClick = { picking = true }, Modifier.fillMaxWidth()) {
                 Icon(LineIcons.Calendar, null)
                 Text("  ${shortDate(draft.first)} – ${shortDate(draft.second)}")

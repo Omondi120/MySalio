@@ -126,6 +126,22 @@ class BackupTest {
     }
 
     @Test
+    fun calendarGuidesAndShortAmounts() {
+        val s = store()
+        s.restore(Backup.parse(webBackup, now)!!)
+        val c = core(s, "2026-12-16")
+        val g = Reviews.guides(c, "2026-12")
+        assertEquals(31, g.size)
+        // The guide on 16 Dec is what was left that morning shared over 16 days; it matches Home's "a day"
+        assertEquals(c.month("2026-12").dailyGuide, g.getValue("2026-12-16"), 0.01)
+        assertEquals("950", app.mysalio.android.ui.shortAmt(950))
+        assertEquals("1.3k", app.mysalio.android.ui.shortAmt(1_250))
+        assertEquals("45k", app.mysalio.android.ui.shortAmt(45_000))
+        assertEquals("1.2M", app.mysalio.android.ui.shortAmt(1_200_000))
+        assertEquals("2k", app.mysalio.android.ui.shortAmt(2_000))
+    }
+
+    @Test
     fun yearInReviewAndTrial() {
         val s = store()
         s.restore(Backup.parse(webBackup, now)!!)
