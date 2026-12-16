@@ -19,12 +19,16 @@ use Illuminate\Validation\ValidationException;
  *
  * Conflicts: per record, the change with the later updated_at (the phone's clock, in ms) wins; a tie keeps what's
  * stored. A clock set in the future is capped at the server's time, so one wrong clock can't win forever.
+ * A record is rejected (listed in "rejected", the rest still apply) if it fails validation, has a field its collection
+ * doesn't know, or would be new while the person already stores MAX_ROWS records.
  * The phone stores "cursor" and sends it as "since" next time; while "has_more" is true it should call again.
  */
 class SyncController extends Controller
 {
     public const MAX_PUSH = 1000;
     public const PAGE = 2000;
+    /** Most records one person can store, across all collections; new records past it are rejected. */
+    public const MAX_ROWS = 50_000;
 
     public function __invoke(Request $request): JsonResponse
     {
@@ -43,19 +47,42 @@ class SyncController extends Controller
         }
 
         $userId = $request->user()->id;
-        $result = DB::transaction(fn () => $this->apply($userId, $changes));
+        $since = (int) $data['since'];
 
-        return response()->json($result + $this->pull($userId, (int) $data['since']));
+        // Push and pull run in one transaction while holding this person's lock, so the cursor handed back always
+        // matches exactly the rows read: a sync running at the same time can't slip in a change the cursor skips.
+        $result = DB::transaction(function () use ($userId, $changes, $since) {
+            $version = $this->lockUser($userId);
+            [$pushed, $version] = $this->apply($userId, $version, $changes);
+
+            return $pushed + $this->pull($userId, $since, $version);
+        });
+
+        return response()->json($result);
     }
 
-    private function apply(int $userId, array $changes): array
+    /** Takes this person's sync lock for the rest of the transaction and returns their current sync_version. */
+    private function lockUser(int $userId): int
     {
-        $user = User::whereKey($userId)->lockForUpdate()->firstOrFail(); // one sync at a time per person
-        $version = $user->sync_version;
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            // SQLite ignores FOR UPDATE and starts transactions deferred (reads don't block each other). Writing
+            // first takes the database write lock now, so a second sync waits here (see busy_timeout) instead of
+            // reading the same version and both handing out the same change numbers.
+            DB::table('users')->where('id', $userId)->update(['sync_version' => DB::raw('sync_version')]);
+        }
+
+        return (int) User::whereKey($userId)->lockForUpdate()->firstOrFail()->sync_version;
+    }
+
+    /** @return array{0: array, 1: int} the push result and the person's sync_version after it */
+    private function apply(int $userId, int $startVersion, array $changes): array
+    {
+        $version = $startVersion;
         $nowMs = (int) floor(microtime(true) * 1000);
         $applied = 0;
         $stale = 0;
         $rejected = [];
+        $rows = null; // this person's stored row count, counted on the first insert
 
         foreach ($changes as $collection => $records) {
             foreach ($records as $i => $record) {
@@ -64,9 +91,17 @@ class SyncController extends Controller
 
                     continue;
                 }
+                $id = is_scalar($record['id'] ?? null) ? $record['id'] : null;
+                $unknown = Collections::unknownFields($collection, $record);
+                if ($unknown) {
+                    $rejected[] = ['collection' => $collection, 'index' => $i, 'id' => $id,
+                        'errors' => array_fill_keys($unknown, ['Unknown field.'])];
+
+                    continue;
+                }
                 $v = Validator::make($record, Collections::rules($collection, $record));
                 if ($v->fails()) {
-                    $rejected[] = ['collection' => $collection, 'index' => $i, 'id' => is_scalar($record['id'] ?? null) ? $record['id'] : null, 'errors' => $v->errors()->toArray()];
+                    $rejected[] = ['collection' => $collection, 'index' => $i, 'id' => $id, 'errors' => $v->errors()->toArray()];
 
                     continue;
                 }
@@ -79,6 +114,16 @@ class SyncController extends Controller
                     $stale++; // an equal or newer change is already stored
 
                     continue;
+                }
+                if (! $existing) {
+                    $rows ??= $this->storedRows($userId);
+                    if ($rows >= self::MAX_ROWS) {
+                        $rejected[] = ['collection' => $collection, 'index' => $i, 'id' => $id,
+                            'errors' => ['id' => ['Storage limit reached ('.self::MAX_ROWS.' records). Delete old records first.']]];
+
+                        continue;
+                    }
+                    $rows++;
                 }
 
                 $row = Collections::toRow($collection, $record, $deleted) + [
@@ -96,15 +141,26 @@ class SyncController extends Controller
             }
         }
 
-        if ($version !== $user->sync_version) {
-            $user->forceFill(['sync_version' => $version])->save();
+        if ($version !== $startVersion) {
+            DB::table('users')->where('id', $userId)->update(['sync_version' => $version]);
         }
 
-        return ['applied' => $applied, 'stale' => $stale, 'rejected' => $rejected];
+        return [['applied' => $applied, 'stale' => $stale, 'rejected' => $rejected], $version];
     }
 
-    /** Changes after $since, oldest first, at most one page. */
-    private function pull(int $userId, int $since): array
+    /** How many records (deletion markers included) this person has stored across every collection. */
+    private function storedRows(int $userId): int
+    {
+        $total = 0;
+        foreach (Collections::names() as $collection) {
+            $total += DB::table($collection)->where('user_id', $userId)->count();
+        }
+
+        return $total;
+    }
+
+    /** Changes after $since, oldest first, at most one page. $version is the person's sync_version, read under the lock. */
+    private function pull(int $userId, int $since, int $version): array
     {
         $rows = [];
         foreach (Collections::names() as $collection) {
@@ -128,7 +184,7 @@ class SyncController extends Controller
         }
         $cursor = $hasMore
             ? (int) end($rows)[1]->server_version
-            : max($since, (int) User::whereKey($userId)->value('sync_version'));
+            : max($since, $version);
 
         return ['changes' => $out, 'cursor' => $cursor, 'has_more' => $hasMore];
     }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -164,12 +165,12 @@ fun ExtraRows(snap: Snapshot, store: Store, ym: String, notify: Notify) {
 fun CarryRow(snap: Snapshot, core: MySalioCore, ym: String, onOpen: () -> Unit) {
     val on = core.month(ym).cats.filter { snap.get(Col.CATEGORIES, it.catId)?.bool("carry") == true }
         .map { catLabel(it.catId, snap.get(Col.CATEGORIES, it.catId)?.str("name")) }
-    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).heightIn(min = 48.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(L("Carry over what's left", "Hamisha kilichobaki"), fontWeight = FontWeight.Medium)
             Muted(if (on.isNotEmpty()) on.joinToString(", ") else L("Off · unspent money stays in its month", "Imezimwa · pesa isiyotumika inabaki mwezi wake"))
         }
-        Text(if (on.isNotEmpty()) L("Change", "Badilisha") else L("Set up", "Weka"), color = PaidGreen, fontWeight = FontWeight.Medium)
+        Text(if (on.isNotEmpty()) L("Change", "Badilisha") else L("Set up", "Weka"), color = P.okInk, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -215,7 +216,7 @@ fun CategoriesSheet(snap: Snapshot, core: MySalioCore, ym: String, onEdit: (Rec?
                 v > 0 -> L("Unplanned: no limit", "Bila mpango: hakuna kikomo")
                 else -> L("Not used this month", "Haijatumika mwezi huu")
             } + if (cat.bool("hidden")) L(" · hidden", " · imefichwa") else ""
-            Row(Modifier.fillMaxWidth().clickable { onEdit(cat) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clickable { onEdit(cat) }.heightIn(min = 48.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 CatBadge(cat)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(catLabel(cat.id, cat.str("name")))
@@ -264,7 +265,7 @@ fun CategoryDialog(snap: Snapshot, store: Store, rec: Rec?, onDismiss: () -> Uni
                 val c = Color(android.graphics.Color.parseColor(hex))
                 val on = hex.equals(color, true)
                 androidx.compose.foundation.layout.Box(
-                    Modifier.size(24.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c)
+                    Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c)
                         .border(if (on) 3.dp else 0.dp, if (on) MaterialTheme.colorScheme.onSurface else Color.Transparent, androidx.compose.foundation.shape.CircleShape)
                         .clickable(onClickLabel = L("Choose this colour", "Chagua rangi hii")) { color = hex },
                     contentAlignment = Alignment.Center,
@@ -292,10 +293,11 @@ fun goalStatus(p: GoalProgress, by: String?): String = when (p.state) {
     GoalState.NOTHING -> L("Nothing going in each month yet", "Hakuna kinachowekwa kila mwezi bado")
 }
 
+@Composable
 private fun tone(p: GoalProgress): Color = when (p.state) {
-    GoalState.SHORT -> Danger
-    GoalState.BEHIND, GoalState.NOTHING -> Amber
-    else -> PaidGreen
+    GoalState.SHORT -> P.redInk
+    GoalState.BEHIND, GoalState.NOTHING -> P.amberInk
+    else -> P.okInk
 }
 
 fun progressOf(core: MySalioCore, id: String): GoalProgress? = core.budget.goals.firstOrNull { it.id == id }?.let(core::goalProgress)
@@ -307,7 +309,7 @@ fun GoalRow(g: Rec, p: GoalProgress, onClick: () -> Unit) {
             Text(g.str("name") ?: "", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
             Text("${p.pct.toInt()}%")
         }
-        LinearProgressIndicator(progress = { (p.pct / 100).toFloat() }, Modifier.fillMaxWidth(), color = if (p.state == GoalState.SHORT) Danger else Mint)
+        LinearProgressIndicator(progress = { (p.pct / 100).toFloat() }, Modifier.fillMaxWidth(), color = if (p.state == GoalState.SHORT) P.red else P.ok)
         Muted("${kes(p.saved)} " + L("of", "kati ya") + " ${kes(g.long("target") ?: 0)}" + (g.str("by_ym")?.let { " · " + L("by", "kufikia") + " ${monthLabel(it)}" } ?: ""))
         Text(goalStatus(p, g.str("by_ym")), color = tone(p), style = MaterialTheme.typography.bodyMedium)
     }
@@ -337,8 +339,8 @@ fun GoalSheet(
     snap: Snapshot, store: Store, core: MySalioCore, id: String, notify: Notify,
     onEdit: () -> Unit, onMove: (Int) -> Unit, onFund: () -> Unit, onDismiss: () -> Unit,
 ) {
-    val g = snap.get(Col.GOALS, id) ?: return onDismiss()
-    val p = progressOf(core, id) ?: return onDismiss()
+    val g = snap.get(Col.GOALS, id) ?: return closeLater(onDismiss)
+    val p = progressOf(core, id) ?: return closeLater(onDismiss)
     val cur = core.currentMonth
     val target = g.long("target") ?: 0
     val by = g.str("by_ym")
@@ -348,7 +350,7 @@ fun GoalSheet(
             Text(kes(p.saved), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
             Text("${p.pct.toInt()}%", fontWeight = FontWeight.SemiBold)
         }
-        LinearProgressIndicator(progress = { (p.pct / 100).toFloat() }, Modifier.fillMaxWidth(), color = if (p.state == GoalState.SHORT) Danger else Mint)
+        LinearProgressIndicator(progress = { (p.pct / 100).toFloat() }, Modifier.fillMaxWidth(), color = if (p.state == GoalState.SHORT) P.red else P.ok)
         Muted((if (p.left > 0) L("${kes(p.left)} to go of ${kes(target)}", "${kes(p.left)} zimebaki kati ya ${kes(target)}") else L("You reached ${kes(target)}", "Umefikia ${kes(target)}")) +
             (by?.let { " · " + L("target", "lengo") + " ${monthLabel(it)}" } ?: ""))
         Text(goalStatus(p, by), color = tone(p), fontWeight = FontWeight.Medium)
@@ -491,8 +493,8 @@ fun GoalEditDialog(snap: Snapshot, store: Store, core: MySalioCore, id: String?,
 /** Add money to a goal or take some out: one-off amounts outside the monthly plan. */
 @Composable
 fun GoalMoveDialog(snap: Snapshot, store: Store, core: MySalioCore, id: String, sign: Int, today: String, notify: Notify, onDismiss: () -> Unit) {
-    val g = snap.get(Col.GOALS, id) ?: return onDismiss()
-    val before = progressOf(core, id) ?: return onDismiss()
+    val g = snap.get(Col.GOALS, id) ?: return closeLater(onDismiss)
+    val before = progressOf(core, id) ?: return closeLater(onDismiss)
     var amount by rememberText()
     var note by rememberText()
     val a = parseKes(amount) ?: 0
@@ -521,8 +523,8 @@ fun GoalMoveDialog(snap: Snapshot, store: Store, core: MySalioCore, id: String, 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GoalFundDialog(snap: Snapshot, store: Store, core: MySalioCore, id: String, notify: Notify, onDismiss: () -> Unit) {
-    val g = snap.get(Col.GOALS, id) ?: return onDismiss()
-    val p = progressOf(core, id) ?: return onDismiss()
+    val g = snap.get(Col.GOALS, id) ?: return closeLater(onDismiss)
+    val p = progressOf(core, id) ?: return closeLater(onDismiss)
     val cur = core.currentMonth
     val saves = BudgetMapper.linesOf(snap, cur).filter { it.str("type") == "save" }
     val linked = saves.filter { it.str("goal_id") == id }
@@ -563,4 +565,10 @@ fun dateInView(core: MySalioCore, ym: String, today: String): String = when {
     ym == core.currentMonth -> today
     ym < core.currentMonth -> core.calendar.ymEnd(ym)
     else -> core.calendar.ymStart(ym)
+}
+
+/** The thing a sheet shows is gone (deleted, maybe on another phone): close the sheet after this frame, not while drawing it. */
+@Composable
+internal fun closeLater(close: () -> Unit) {
+    androidx.compose.runtime.LaunchedEffect(Unit) { close() }
 }

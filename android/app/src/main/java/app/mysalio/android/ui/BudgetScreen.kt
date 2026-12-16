@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -141,7 +142,7 @@ fun BudgetScreen(
             val saves = lines.filter { it.str("type") == "save" }
             if (saves.isEmpty()) Muted(L("Money you set aside first, before spending.", "Pesa unayotenga kwanza, kabla ya matumizi."))
             for (s in saves) {
-                Row(Modifier.fillMaxWidth().clickable { editing = Editing.Save(s) }.padding(vertical = 6.dp)) {
+                Row(Modifier.fillMaxWidth().clickable { editing = Editing.Save(s) }.heightIn(min = 48.dp).padding(vertical = 6.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(s.str("name") ?: L("Savings", "Akiba"))
                         s.str("goal_id")?.let { snap.get(Col.GOALS, it) }?.let { Muted(L("Goes to ${it.str("name")}", "Inaenda kwa ${it.str("name")}")) }
@@ -163,7 +164,7 @@ fun BudgetScreen(
             if (limits.isEmpty()) Muted(L("How much for food, transport, airtime… in this month.", "Kiasi gani kwa chakula, usafiri, vocha… mwezi huu."))
             for (x in limits) {
                 val cat = snap.get(Col.CATEGORIES, x.catId)
-                Row(Modifier.fillMaxWidth().clickable { editing = Editing.Limit(snap.get(Col.LINES, x.lineId)) }.padding(vertical = 6.dp)) {
+                Row(Modifier.fillMaxWidth().clickable { editing = Editing.Limit(snap.get(Col.LINES, x.lineId)) }.heightIn(min = 48.dp).padding(vertical = 6.dp)) {
                     Text(listOfNotNull(cat?.str("icon"), catLabel(x.catId, cat?.str("name"))).joinToString(" "), Modifier.weight(1f))
                     Column(horizontalAlignment = Alignment.End) {
                         Text(kes(x.planned))
@@ -173,12 +174,12 @@ fun BudgetScreen(
             }
             if (limits.isNotEmpty()) { HorizontalDivider(); CarryRow(snap, core, ym) { sheet = PlanSheet.Carry } }
             HorizontalDivider()
-            Row(Modifier.fillMaxWidth().clickable { sheet = PlanSheet.Categories }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clickable { sheet = PlanSheet.Categories }.heightIn(min = 48.dp).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(L("Categories", "Kategoria"), fontWeight = FontWeight.Medium)
                     Muted(L("Add your own, rename or hide them", "Ongeza zako, badilisha jina au ficha"))
                 }
-                Text(L("Manage", "Simamia"), color = PaidGreen, fontWeight = FontWeight.Medium)
+                Text(L("Manage", "Simamia"), color = P.okInk, fontWeight = FontWeight.Medium)
             }
         }
         }
@@ -203,11 +204,16 @@ fun BudgetScreen(
 
     paying?.let { id ->
         val b = snap.get(Col.LINES, id)
-        if (b == null) paying = null
+        if (b == null) androidx.compose.runtime.LaunchedEffect(id) { paying = null }
         else BillSheet(store, b, ym, bills = lines.filter { it.str("type") == "fixed" }, notify,
             onOpen = { paying = it }, onEdit = { paying = null; editing = Editing.Bill(b) }, onDismiss = { paying = null })
     }
 
+    // Removing a bill, saving or limit offers Undo, like every other delete in the app
+    fun removeLine(r: Rec) {
+        store.delete(Col.LINES, r.id)
+        notify(L("Removed from the plan", "Imeondolewa kwenye mpango")) { store.put(Col.LINES, r.id, r.fields) }
+    }
     when (val e = editing) {
         null -> {}
         Editing.Income -> {
@@ -222,7 +228,7 @@ fun BudgetScreen(
             ensureMonth()
             if (e.rec == null) store.put(Col.LINES, UUID.randomUUID().toString(), fields + mapOf("ym" to ym, "type" to "fixed", "paid" to false, "position" to lines.size.toLong()))
             else store.patch(Col.LINES, e.rec.id, fields)
-        }, onDelete = { e.rec?.let { store.delete(Col.LINES, it.id) } }, onDismiss = { editing = null })
+        }, onDelete = { e.rec?.let { removeLine(it) } }, onDismiss = { editing = null })
         is Editing.Save -> {
             var name by rememberText(e.rec?.str("name") ?: "")
             var amount by rememberText(e.rec?.long("amount")?.toString() ?: "")
@@ -235,7 +241,7 @@ fun BudgetScreen(
                 }, onDismiss = { editing = null }) {
                 OutlinedTextField(name, { name = it.take(80) }, label = { Text(L("Name, e.g. Emergency fund", "Jina, mf. Akiba ya dharura")) }, singleLine = true)
                 KesField(amount, { amount = it }, L("Amount", "Kiasi"))
-                if (e.rec != null) DeleteButton { store.delete(Col.LINES, e.rec.id); editing = null }
+                if (e.rec != null) DeleteButton { removeLine(e.rec); editing = null }
             }
         }
         is Editing.Limit -> LimitDialog(snap, e.rec, taken = c.cats.map { it.catId }.toSet(), onSave = { catId, amount ->
@@ -243,7 +249,7 @@ fun BudgetScreen(
             val f = mapOf("cat_id" to catId, "amount" to amount)
             if (e.rec == null) store.put(Col.LINES, UUID.randomUUID().toString(), f + mapOf("ym" to ym, "type" to "spend", "position" to lines.size.toLong()))
             else store.patch(Col.LINES, e.rec.id, f)
-        }, onDelete = { e.rec?.let { store.delete(Col.LINES, it.id) } }, onDismiss = { editing = null })
+        }, onDelete = { e.rec?.let { removeLine(it) } }, onDismiss = { editing = null })
     }
 }
 

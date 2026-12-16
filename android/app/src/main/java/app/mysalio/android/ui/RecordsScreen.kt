@@ -35,6 +35,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.mysalio.android.data.Col
@@ -68,7 +70,11 @@ fun RecordsScreen(snap: Snapshot, core: MySalioCore, today: String, onEdit: (Rec
     val freeFrom = if (Device.premium) "" else cal.ymStart(freeYm)
     var ym by rememberSaveable { mutableStateOf(core.currentMonth) }
     var period by rememberSaveable { mutableStateOf(Period.MONTH) }
-    var custom by remember { mutableStateOf<Pair<String, String>?>(null) }
+    // Kept as two dates so a custom range survives turning the phone, like the period chip that shows it
+    var customFrom by rememberSaveable { mutableStateOf<String?>(null) }
+    var customTo by rememberSaveable { mutableStateOf<String?>(null) }
+    val custom: Pair<String, String>? = customFrom?.let { a -> customTo?.let { b -> a to b } }
+    fun setCustom(v: Pair<String, String>?) { customFrom = v?.first; customTo = v?.second }
     var filter by rememberSaveable { mutableStateOf(ALL) }
     var query by rememberSaveable { mutableStateOf("") }
     var choosingRange by remember { mutableStateOf(false) }
@@ -115,7 +121,7 @@ fun RecordsScreen(snap: Snapshot, core: MySalioCore, today: String, onEdit: (Rec
                     range == null -> Row(verticalAlignment = Alignment.CenterVertically) {
                         val prevLocked = freeFrom.isNotEmpty() && Dates.ymAdd(ym, -1) < freeYm
                         IconButton(onClick = { if (prevLocked) onPremium() else { ym = Dates.ymAdd(ym, -1); period = Period.MONTH } }) {
-                            if (prevLocked) Text("🔒", style = MaterialTheme.typography.bodySmall)
+                            if (prevLocked) Text("🔒", style = MaterialTheme.typography.bodySmall, modifier = Modifier.semantics { contentDescription = L("Earlier months: Premium", "Miezi ya awali: Premium") })
                             else Icon(LineIcons.Left, L("Previous month", "Mwezi uliopita"))
                         }
                         Text(monthLabel(ym), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
@@ -143,7 +149,9 @@ fun RecordsScreen(snap: Snapshot, core: MySalioCore, today: String, onEdit: (Rec
                 if (q.isEmpty() && (inScope.isNotEmpty() || filter != ALL)) {
                     val used = inScope.mapNotNull { it.str("cat_id") }.distinct().toMutableList()
                     if (filter != ALL && filter != UNPLANNED && !filter.startsWith("m:") && filter !in used) used += filter
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // One scrolling row, so the purchases start near the top of the screen; categories by spend, biggest first
+                    used.sortByDescending { id -> inScope.filter { it.str("cat_id") == id }.sumOf { it.long("amount") ?: 0 } }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterChip(filter == ALL, { filter = ALL }, label = { Text(L("All", "Zote")) })
                         FilterChip(filter == UNPLANNED, { filter = UNPLANNED }, label = { Text(L("Unplanned", "Bila mpango") + " · ${inScope.count(::unplanned)}") })
                         for (m in Defaults.METHODS) FilterChip(filter == "m:$m", { filter = "m:$m" }, label = { Text(methodLabel(m)!!) })
@@ -213,8 +221,8 @@ fun RecordsScreen(snap: Snapshot, core: MySalioCore, today: String, onEdit: (Rec
     if (choosingRange) RangeSheet(
         snap, core, today, current = if (period == Period.CUSTOM) custom else null, minDate = freeFrom, onPremium = onPremium,
         // On Free a range can't reach before last month: it starts where the free months start
-        onApply = { r -> custom = (if (r.first < freeFrom) freeFrom else r.first).let { s -> s to maxOf(s, r.second) }; period = Period.CUSTOM; query = ""; choosingRange = false },
-        onClear = { custom = null; period = Period.MONTH; choosingRange = false },
+        onApply = { r -> setCustom((if (r.first < freeFrom) freeFrom else r.first).let { s -> s to maxOf(s, r.second) }); period = Period.CUSTOM; query = ""; choosingRange = false },
+        onClear = { setCustom(null); period = Period.MONTH; choosingRange = false },
         onDismiss = { choosingRange = false },
     )
 }

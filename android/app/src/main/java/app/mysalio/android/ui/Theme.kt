@@ -45,6 +45,8 @@ data class Palette(
     val accent: Color, val ok: Color, val okSoft: Color, val okInk: Color,
     val red: Color, val redInk: Color, val redSoft: Color,
     val amberInk: Color, val amberSoft: Color, val unpl: Color, val unplInk: Color,
+    /** Bars and marks nearing a limit (not text). */
+    val amber: Color,
 )
 
 private val LightPalette = Palette(
@@ -53,7 +55,7 @@ private val LightPalette = Palette(
     muted = Color(0xFF4A5851), line = Color(0xFFE6E2D8), chip = Color(0xFFECE9E1), track = Color(0xFFECE9E1),
     accent = Color(0xFF0B7A4B), ok = Color(0xFF1F8A4C), okSoft = Color(0xFFE3F4EA), okInk = Color(0xFF145C35),
     red = Color(0xFFC62828), redInk = Danger, redSoft = Color(0xFFFBE4E4),
-    amberInk = Amber, amberSoft = Color(0xFFFDF0DC), unpl = Color(0xFFFFF7E8), unplInk = Color(0xFF6B4E1F),
+    amberInk = Amber, amberSoft = Color(0xFFFDF0DC), unpl = Color(0xFFFFF7E8), unplInk = Color(0xFF6B4E1F), amber = Color(0xFFD08A1E),
 )
 
 private val DarkPalette = Palette(
@@ -62,7 +64,7 @@ private val DarkPalette = Palette(
     muted = Color(0xFFA7B6B0), line = Color(0xFF2A3530), chip = Color(0xFF222B27), track = Color(0xFF26302C),
     accent = Color(0xFF4ADE9B), ok = Color(0xFF34C27A), okSoft = Color(0xFF15372A), okInk = Color(0xFF8FE3B8),
     red = Color(0xFFF26B6B), redInk = Color(0xFFF58A8A), redSoft = Color(0xFF3A1B1B),
-    amberInk = Color(0xFFF5B455), amberSoft = Color(0xFF3A2A12), unpl = Color(0xFF2E2614), unplInk = Color(0xFFE9C98A),
+    amberInk = Color(0xFFF5B455), amberSoft = Color(0xFF3A2A12), unpl = Color(0xFF2E2614), unplInk = Color(0xFFE9C98A), amber = Color(0xFFE6A23C),
 )
 
 val LocalPalette = staticCompositionLocalOf { LightPalette }
@@ -112,7 +114,8 @@ val Grotesk = weights(R.font.space_grotesk)
 
 // Inter everywhere; bold, tight Space Grotesk for headings
 private val AppType = Typography().let { t ->
-    fun TextStyle.inter() = copy(fontFamily = Inter)
+    // Inter is drawn for screens with its own spacing: Material's extra letter-spacing made body text look loose
+    fun TextStyle.inter() = copy(fontFamily = Inter, letterSpacing = 0.sp)
     fun TextStyle.head(w: FontWeight, ls: Double) = copy(fontFamily = Grotesk, fontWeight = w, letterSpacing = ls.em)
     Typography(
         displayLarge = t.displayLarge.head(FontWeight.Bold, -0.035), displayMedium = t.displayMedium.head(FontWeight.Bold, -0.035),

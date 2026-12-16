@@ -156,8 +156,8 @@ private fun toneIcon(t: Tone) = when (t) { Tone.RED -> "!"; Tone.AMBER -> "↗";
 @Composable
 private fun toneColor(t: Tone): Color = when (t) {
     Tone.RED -> MaterialTheme.colorScheme.error
-    Tone.AMBER -> Amber
-    Tone.GREEN -> Mint
+    Tone.AMBER -> P.amberInk
+    Tone.GREEN -> P.okInk
     Tone.INFO -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
@@ -242,7 +242,7 @@ private fun AllSpendingSheet(ctx: InsightsCtx, onClose: () -> Unit) {
             for ((id, v) in cats) {
                 val lim = c.cats.firstOrNull { it.catId == id }
                 CategoryLine(
-                    ctx, id, "${kes(v)} · ${pct(v, p.spent)}%", v.toFloat() / cats[0].value, DeepGreen.copy(alpha = 0.55f),
+                    ctx, id, "${kes(v)} · ${pct(v, p.spent)}%", v.toFloat() / cats[0].value, P.accent.copy(alpha = 0.55f),
                     unplanned = p.tx.any { it.catId == id && p.isUnplanned(it) }, over = lim != null && lim.pct > 100,
                 )
             }
@@ -261,7 +261,7 @@ private fun CategorySheet(ctx: InsightsCtx, catId: String, onClose: () -> Unit) 
         BigNum(kes(spent))
         Muted("${purchases(tx.size)} ${ctx.short}" + if (p.spent > 0) L(" · ${pct(spent, p.spent)}% of all spending", " · ${pct(spent, p.spent)}% ya matumizi yote") else "")
         if (lim != null) {
-            val col = when (lim.tone) { CategoryTone.OK -> Mint; CategoryTone.AMBER -> Amber; else -> MaterialTheme.colorScheme.error }
+            val col = when (lim.tone) { CategoryTone.OK -> P.ok; CategoryTone.AMBER -> P.amberInk; else -> MaterialTheme.colorScheme.error }
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),

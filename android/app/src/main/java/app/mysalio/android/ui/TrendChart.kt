@@ -94,8 +94,9 @@ fun TrendChart(t: Trend, mode: TrendMode, today: String, onDay: (String) -> Unit
     val cum = mode == TrendMode.CUM
     val dayN = t.dayN
     val over = cum && t.hasPlan && dayN > 0 && t.cum[dayN] > t.paceBy(dayN)
-    val lineCol = if (over) Amber else Mint
+    val lineCol = if (over) P.amber else P.ok
     val danger = MaterialTheme.colorScheme.error
+    val okCol = P.ok
     val small = TextStyle(fontSize = 10.sp, color = muted)
     val label = TextStyle(fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
 
@@ -169,7 +170,7 @@ fun TrendChart(t: Trend, mode: TrendMode, today: String, onDay: (String) -> Unit
                     val bw = min(24f, slot - 2f)
                     val x = (l + (d - 1) * slot + (slot - bw) / 2) * k
                     val y = Y(v)
-                    val col = if (t.hasPlan && v > t.guide[d]) danger else Mint
+                    val col = if (t.hasPlan && v > t.guide[d]) danger else okCol
                     val w = bw * k
                     val rad = min(4f * k, min(w / 2, base - y))
                     // Rounded top, flat on the axis

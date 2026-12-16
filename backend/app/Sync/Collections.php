@@ -97,6 +97,17 @@ final class Collections
         return self::all()[$collection] ?? throw new InvalidArgumentException("Unknown collection {$collection}");
     }
 
+    /**
+     * Keys in an incoming record that the collection doesn't have. "version" is tolerated (and ignored) because the
+     * server itself sends it, so a phone echoing a record back isn't refused for it.
+     */
+    public static function unknownFields(string $collection, array $record): array
+    {
+        $known = array_merge(['id', 'updated_at', 'deleted', 'version'], array_keys(self::fields($collection)));
+
+        return array_values(array_diff(array_map('strval', array_keys($record)), $known));
+    }
+
     /** Validation rules for one incoming record. */
     public static function rules(string $collection, array $record): array
     {

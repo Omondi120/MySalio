@@ -46,3 +46,13 @@ fun monthStarts(day: Int): String = L("Month starts on the ${ordinal(day)}", "Mw
 
 /** Digits only, as a whole number of shillings (null when empty). */
 fun parseKes(text: String): Long? = text.filter { it.isDigit() }.take(12).toLongOrNull()
+
+private val WD_EN = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+// The usual Kiswahili short forms: Jumatatu, Jumanne, Jumatano, Alhamisi, Ijumaa, Jumamosi, Jumapili
+private val WD_SW = listOf("Jtt", "Jnn", "Jtn", "Alh", "Iju", "Jmo", "Jpi")
+
+/** "Mon" / "Jtt" for a date; three letters in both languages, so narrow columns never clip them. */
+fun weekdayShort(date: String): String = weekdayShort(java.time.LocalDate.parse(date).dayOfWeek.value - 1)
+
+/** [i] = 0 for Monday … 6 for Sunday. */
+fun weekdayShort(i: Int): String = (if (app.mysalio.android.data.Lang.sw) WD_SW else WD_EN)[i]

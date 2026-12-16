@@ -11,6 +11,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import app.mysalio.android.data.Rec
+import app.mysalio.android.data.Col
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,12 +51,16 @@ fun MySalioApp(app: MySalioApplication) {
     // The language setting, before anything is drawn, so no screen shows a flash of the other language
     Lang.set(snap.setting("lang") == "sw")
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
-    var adding by remember { mutableStateOf(false) }
-    var editingTx by remember { mutableStateOf<Rec?>(null) }
-    var addCat by remember { mutableStateOf<String?>(null) }      // Add spending opened from a category: that category picked
-    var showGoals by remember { mutableStateOf(false) }           // Home's goals card opens Budget's goals
-    var premium by remember { mutableStateOf<Perk?>(null) }       // the Premium sheet, for what was tapped
-    var review by remember { mutableStateOf<String?>(null) }      // "w:<monday>" or "y:<year>"
+    // What's open survives turning the phone (the purchase being edited is kept by its id)
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    val editingTx: Rec? = editingId?.let { snap.get(Col.TX, it) }
+    var addCat by rememberSaveable { mutableStateOf<String?>(null) }      // Add spending opened from a category: that category picked
+    var showGoals by rememberSaveable { mutableStateOf(false) }           // Home's goals card opens Budget's goals
+    var premium by rememberSaveable { mutableStateOf<Perk?>(null) }       // the Premium sheet, for what was tapped
+    var review by rememberSaveable { mutableStateOf<String?>(null) }      // "w:<monday>" or "y:<year>"
+    // Back goes to Home first; only Back on Home leaves the app
+    BackHandler(enabled = tab != Tab.Home) { tab = Tab.Home }
     // The year in review is Premium
     val openYear: (String) -> Unit = { y -> if (Device.premium) review = "y:$y" else premium = Perk.YEAR }
     val snackbar = remember { SnackbarHostState() }
@@ -70,17 +76,32 @@ fun MySalioApp(app: MySalioApplication) {
     }
     val message: (String) -> Unit = { notify(it, null) }
 
-    // Re-read "today" whenever the data changes, so the app is right after midnight too
-    val today = remember(snap) { LocalDate.now().toString() }
+    // Today, as the app keeps it: refreshed when the app comes back to the front, and at midnight while it's open
+    val today by app.today.collectAsState()
+    LaunchedEffect(today) {
+        val now = java.time.LocalDateTime.now()
+        delay(java.time.Duration.between(now, now.toLocalDate().plusDays(1).atStartOfDay()).toMillis() + 1_000)
+        app.refreshToday()
+    }
     val core = remember(snap, today) { MySalioCore(BudgetMapper.toBudget(snap), today) }
 
-    // Sync a few seconds after the last change, and when the app opens
+    // Sync a few seconds after the last change (a burst of changes syncs once); failures retry by themselves
     val unsynced = snap.unsynced
     LaunchedEffect(snap.signedIn, unsynced) {
-        if (!snap.signedIn) return@LaunchedEffect
-        delay(if (unsynced > 0) 3_000 else 0)
-        app.sync.sync()
+        if (snap.signedIn && unsynced > 0) app.requestSync(3_000)
     }
+
+    // The saved budget couldn't be read at start-up
+    val loadProblem by app.loadProblem.collectAsState()
+    if (loadProblem) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { app.loadProblem.value = false },
+        title = { Text(L("Your saved budget couldn't be read", "Bajeti yako iliyohifadhiwa haikuweza kusomwa")) },
+        text = { Text(L(
+            "MySalio started with an empty budget and kept a copy of the damaged file. To get your budget back, sign in (if you used sync) or restore a backup from Account.",
+            "MySalio imeanza na bajeti tupu na imehifadhi nakala ya faili iliyoharibika. Kurudisha bajeti yako, ingia (kama ulitumia usawazishaji) au rejesha nakala kutoka Akaunti.",
+        )) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { app.loadProblem.value = false; tab = Tab.Account }) { Text(L("Go to Account", "Nenda Akaunti")) } },
+    )
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -104,10 +125,10 @@ fun MySalioApp(app: MySalioApplication) {
             Tab.Home -> HomeScreen(snap, app.store, core, today, notify, onPlan = { tab = Tab.Budget }, onSample = {
                 app.store.loadSample(today)
                 message(L("December test data loaded", "Data ya majaribio ya Desemba imepakiwa"))
-            }, onAdd = { addCat = it; adding = true }, onEditTx = { editingTx = it },
+            }, onAdd = { addCat = it; adding = true }, onEditTx = { editingId = it.id },
                 onGoals = { if (Device.premium) { showGoals = true; tab = Tab.Budget } else premium = Perk.GOALS },
                 onPremium = { premium = it }, onWeek = { review = "w:$it" }, onYear = openYear, modifier = m)
-            Tab.Records -> RecordsScreen(snap, core, today, onEdit = { editingTx = it }, onPremium = { premium = Perk.HISTORY }, modifier = m)
+            Tab.Records -> RecordsScreen(snap, core, today, onEdit = { editingId = it.id }, onPremium = { premium = Perk.HISTORY }, modifier = m)
             // Insights is Premium: on Free, what it adds and the way to the plans
             Tab.Insights -> if (Device.premium) InsightsScreen(snap, core, today, onBudget = { tab = Tab.Budget }, modifier = m)
                 else LockedView(Perk.INSIGHTS, onPlans = { premium = Perk.INSIGHTS }, modifier = m)
@@ -124,10 +145,11 @@ fun MySalioApp(app: MySalioApplication) {
     }
 
     if (adding || editingTx != null) {
+        // The purchase being edited was deleted elsewhere (another phone): nothing to edit
         // A new key per purchase, so the sheet starts from that purchase's values
         androidx.compose.runtime.key(editingTx?.id) {
             AddSpendingSheet(snap, app.store, core, today, editing = editingTx, notify = notify, startCat = addCat,
-                onClose = { adding = false; editingTx = null; addCat = null })
+                onClose = { adding = false; editingId = null; addCat = null })
         }
     }
 }

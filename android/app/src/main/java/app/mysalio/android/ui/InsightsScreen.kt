@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -106,9 +108,10 @@ fun InsightsScreen(snap: Snapshot, core: MySalioCore, today: String, onBudget: (
     var sheet by androidx.compose.runtime.remember { mutableStateOf<InsightsSheetState?>(null) }
 
     val range = Insights.periodRange(period, custom, ym, cur, today)
-    val all = Insights.txOf(snap)
-    val p = Insights.scopeOf(core, all, ym, range)
-    val t = Insights.trendOf(core, ym, all)
+    // Worked out once per change of data or period, not on every redraw (switching Chart/Table, opening a sheet)
+    val all = androidx.compose.runtime.remember(snap) { Insights.txOf(snap) }
+    val p = androidx.compose.runtime.remember(core, all, ym, range) { Insights.scopeOf(core, all, ym, range) }
+    val t = androidx.compose.runtime.remember(core, ym, all) { Insights.trendOf(core, ym, all) }
     val c = core.month(ym)
     val short = when {
         p.monthly -> if (ym == cur) L("this month", "mwezi huu") else L("in ${monthLabel(ym)}", "katika ${monthLabel(ym)}")
@@ -202,13 +205,17 @@ fun Segmented(labels: List<String>, selected: Int, onSelect: (Int) -> Unit, smal
                     .background(if (on) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent)
                     .semantics { this.selected = on }
                     .clickable(role = Role.Tab) { onSelect(i) }
-                    .padding(horizontal = if (small) 14.dp else 2.dp, vertical = 9.dp),
+                    .heightIn(min = 44.dp).padding(horizontal = if (small) 14.dp else 2.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    label, fontSize = 13.sp, maxLines = 1,
-                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                // Shrinks a long label (Kiswahili, large text) to fit its segment instead of cutting it off
+                androidx.compose.foundation.text.BasicText(
+                    label, maxLines = 1, softWrap = false,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.sp),
                 )
             }
         }
@@ -272,7 +279,7 @@ private fun Hero(ctx: InsightsCtx) {
     val soft = Color.White.copy(alpha = 0.75f)
     Card(
         onClick = { ctx.open(if (p.monthly) InsightsSheetState.Summary else InsightsSheetState.All) },
-        colors = CardDefaults.cardColors(containerColor = DeepGreen, contentColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = P.hero, contentColor = Color.White),
         shape = MaterialTheme.shapes.extraLarge,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -316,7 +323,7 @@ private fun TrendCard(ctx: InsightsCtx, mode: TrendMode, setMode: (TrendMode) ->
             Row {
                 Figure(L("Spent", "Umetumia"), kes(end), Modifier.weight(1f))
                 Figure(L("Plan pace", "Kasi ya mpango"), kes(pace), Modifier.weight(1f))
-                Figure(if (gap > 0) L("Over by", "Juu kwa") else L("Under by", "Chini kwa"), kes(abs(gap)), Modifier.weight(1f), color = if (gap > 0) Amber else Mint)
+                Figure(if (gap > 0) L("Over by", "Juu kwa") else L("Under by", "Chini kwa"), kes(abs(gap)), Modifier.weight(1f), color = if (gap > 0) P.amberInk else P.okInk)
             }
             Muted(
                 (if (gap > 0) L("Ease off a little and you’re back on pace.", "Punguza kidogo na utarudi kwenye mpango.")
@@ -390,7 +397,7 @@ fun CategoryLine(ctx: InsightsCtx, id: String, amount: String, fraction: Float?,
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // Name and tags take what the amount leaves; tags wrap under the name when space is short
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("${ctx.catIcon(id)} ${ctx.catName(id)}", fontWeight = FontWeight.Medium, maxLines = 1)
+                Text("${ctx.catIcon(id)} ${ctx.catName(id)}", fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 if (unplanned || over) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (unplanned) Tag(L("Unplanned", "Bila mpango"))
@@ -417,7 +424,7 @@ private fun CategoriesCard(ctx: InsightsCtx) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(L("Spending by category", "Matumizi kwa kategoria"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             if (p.monthly) {
-                Dot(Mint); Text(L(" Within  ", " Ndani  "), fontSize = 12.sp); Dot(MaterialTheme.colorScheme.error); Text(L(" Over", " Zaidi"), fontSize = 12.sp)
+                Dot(P.ok); Text(L(" Within  ", " Ndani  "), fontSize = 12.sp); Dot(MaterialTheme.colorScheme.error); Text(L(" Over", " Zaidi"), fontSize = 12.sp)
             } else Muted(kes(p.spent))
         }
         if (ids.isEmpty()) {
@@ -432,7 +439,7 @@ private fun CategoriesCard(ctx: InsightsCtx) {
                 ctx, id,
                 amount = if (p.monthly && lim != null) L("${kes(v)} of ${kes(lim.limit)}", "${kes(v)} kati ya ${kes(lim.limit)}") else kes(v) + if (p.spent > 0) " · ${pct(v, p.spent)}%" else "",
                 fraction = if (p.monthly) lim?.let { (it.pct / 100).toFloat() } else v.toFloat() / topV,
-                barColor = if (over) MaterialTheme.colorScheme.error else if (p.monthly) Mint else DeepGreen.copy(alpha = 0.55f),
+                barColor = if (over) MaterialTheme.colorScheme.error else if (p.monthly) P.ok else P.accent.copy(alpha = 0.55f),
                 unplanned = unpl, over = over,
             )
         }
@@ -470,9 +477,9 @@ private fun UnplannedCard(ctx: InsightsCtx) {
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { ctx.open(InsightsSheetState.Cat(id)) }.padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text(ctx.catName(id), Modifier.weight(1.1f), maxLines = 1)
-                    ThinBar(v.toFloat() / rows[0].value, Amber, Modifier.weight(1f))
-                    Text(kes(v), Modifier.width(88.dp), textAlign = TextAlign.End, fontSize = 14.sp)
+                    Text(ctx.catName(id), Modifier.weight(1.1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    ThinBar(v.toFloat() / rows[0].value, P.amber, Modifier.weight(1f))
+                    Text(kes(v), Modifier.widthIn(min = 88.dp), textAlign = TextAlign.End, fontSize = 14.sp)
                 }
             }
             TextButton(onClick = { ctx.open(InsightsSheetState.Unplanned) }) { Text(L("See unplanned purchases ›", "Ona manunuzi yasiyopangwa ›")) }

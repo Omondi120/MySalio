@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -11,8 +13,23 @@ android {
         applicationId = "app.mysalio"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
+    }
+
+    // Release signing: a keystore kept OUTSIDE this project, described by a properties file whose path is given with
+    // -PsigningProps=<path> (or the MYSALIO_SIGNING env var). The file holds storeFile, storePassword, keyAlias,
+    // keyPassword. Without it, release builds come out unsigned (fine for checking, not for installing).
+    val signingProps = (providers.gradleProperty("signingProps").orNull ?: System.getenv("MYSALIO_SIGNING"))
+        ?.let { file(it) }?.takeIf { it.exists() }
+        ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
+    signingConfigs {
+        if (signingProps != null) create("release") {
+            storeFile = file(signingProps.getProperty("storeFile"))
+            storePassword = signingProps.getProperty("storePassword")
+            keyAlias = signingProps.getProperty("keyAlias")
+            keyPassword = signingProps.getProperty("keyPassword")
+        }
     }
 
     buildTypes {
@@ -25,9 +42,15 @@ android {
             buildConfigField("String", "API_BASE", "\"$api\"")
         }
         release {
-            isMinifyEnabled = false
-            // Set to the live server's address before the first release
-            buildConfigField("String", "API_BASE", "\"\"")
+            // R8 removes unused code and resources: a smaller, faster app
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // The live server, https only: -PapiRelease=https://<server>/api/ . Empty = cloud sync off in this build.
+            val api = providers.gradleProperty("apiRelease").getOrElse("")
+            require(api.isEmpty() || api.startsWith("https://")) { "apiRelease must be an https:// address" }
+            buildConfigField("String", "API_BASE", "\"$api\"")
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
 

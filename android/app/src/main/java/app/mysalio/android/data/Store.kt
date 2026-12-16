@@ -105,8 +105,12 @@ class Store(
         snap.data.flatMap { (col, m) -> m.values.filter { it.dirty }.map { col to it } }
             .sortedBy { it.second.updatedAt }.take(max)
 
-    /** After a push: records unchanged since they were sent are now in sync. */
-    fun markSent(sent: List<Pair<String, Rec>>) = update { s ->
+    /**
+     * After a push: records unchanged since they were sent are now in sync. [token] is the sign-in the push used: if
+     * the phone signed out (or into another account) meanwhile, the answer belongs to an account no longer here.
+     */
+    fun markSent(sent: List<Pair<String, Rec>>, token: String? = snap.meta.token) = update { s ->
+        if (s.meta.token != token) return@update s
         var out = s
         for ((col, rec) in sent) {
             val now = out.data[col]?.get(rec.id) ?: continue
@@ -115,8 +119,12 @@ class Store(
         out
     }
 
-    /** Takes a record from the server unless this phone has a newer unsynced change to it. */
-    fun applyRemote(changes: List<Pair<String, Rec>>, cursor: Long, syncedAt: Long) = update { s ->
+    /**
+     * Takes a record from the server unless this phone has a newer unsynced change to it. Ignored when the sign-in
+     * changed while the server was answering ([token]), so signing out mid-sync never brings the account's data back.
+     */
+    fun applyRemote(changes: List<Pair<String, Rec>>, cursor: Long, syncedAt: Long, token: String? = snap.meta.token) = update { s ->
+        if (s.meta.token != token) return@update s
         var out = s
         for ((col, rec) in changes) {
             val local = out.data[col]?.get(rec.id)
@@ -126,7 +134,32 @@ class Store(
         out.copy(meta = out.meta.copy(cursor = cursor, lastSyncAt = syncedAt))
     }
 
-    fun signedIn(token: String, phone: String) = update { it.copy(meta = it.meta.copy(token = token, phone = phone)) }
+    /** Starts the next sync from the beginning, so the account's copy of everything comes back down. */
+    fun resetCursor() = update { it.copy(meta = it.meta.copy(cursor = 0)) }
+
+    /**
+     * Saves a new sign-in. Refused while the phone holds test data, which must never reach an account. Signing in to a
+     * different number than the one this budget came from starts from a clean budget: the old account's records must
+     * not show up in, or be sent to, the new one. Every sign-in downloads the account from the start.
+     */
+    fun signedIn(token: String, phone: String): Boolean {
+        var ok = false
+        update { s ->
+            if (s.meta.sample) return@update s
+            ok = true
+            val base = if (s.meta.phone != null && s.meta.phone != phone) keepLanguage(s, Defaults.seed()) else s
+            base.copy(meta = base.meta.copy(token = token, phone = phone, cursor = 0, lastSyncAt = null, sample = false))
+        }
+        return ok
+    }
+
+    /** Whether signing in as [phone] would replace the budget on the phone (it belongs to another number). */
+    fun belongsToOther(phone: String): Boolean = snap.meta.phone.let { it != null && it != phone }
+
+    private fun keepLanguage(from: Snapshot, fresh: Snapshot): Snapshot {
+        val lang = from.get(Col.SETTINGS, "lang") ?: return fresh
+        return fresh.copy(data = fresh.data + (Col.SETTINGS to mapOf("lang" to lang.copy(dirty = true))))
+    }
 
     /** The server no longer accepts this sign-in: keep the data, drop the token. */
     fun tokenRevoked() = update { it.copy(meta = it.meta.copy(token = null)) }
@@ -168,9 +201,5 @@ class Store(
     }
 
     /** Erases the test data for a fresh, empty budget, keeping the language choice. */
-    fun eraseSample() = update { s ->
-        val fresh = Defaults.seed()
-        val lang = s.get(Col.SETTINGS, "lang")
-        if (lang == null) fresh else fresh.copy(data = fresh.data + (Col.SETTINGS to mapOf("lang" to lang.copy(dirty = true))))
-    }
+    fun eraseSample() = update { s -> keepLanguage(s, Defaults.seed()) }
 }

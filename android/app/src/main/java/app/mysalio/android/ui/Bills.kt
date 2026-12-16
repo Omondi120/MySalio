@@ -85,7 +85,7 @@ fun BillSheet(store: Store, b: Rec, ym: String, bills: List<Rec>, notify: Notify
                     Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
                 Text(
                     when { part -> L("Part paid", "Imelipwa sehemu"); b.bool("paid") -> L("Paid", "Imelipwa"); else -> L("Not paid yet", "Bado haijalipwa") },
-                    color = if (b.bool("paid")) PaidGreen else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium,
+                    color = if (b.bool("paid")) P.okInk else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium,
                 )
             }
             if (part) LinearProgressIndicator(progress = { (paidAmt.toFloat() / (amt.takeIf { it > 0 } ?: 1)).coerceIn(0f, 1f) }, Modifier.fillMaxWidth())
@@ -133,7 +133,7 @@ fun BillSheet(store: Store, b: Rec, ym: String, bills: List<Rec>, notify: Notify
                         }
                         Text(
                             when { BillPay.isPart(o) -> L("Part paid", "Sehemu"); o.bool("paid") -> L("Paid", "Imelipwa"); else -> L("Not paid", "Haijalipwa") },
-                            color = if (o.bool("paid")) PaidGreen else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge,
+                            color = if (o.bool("paid")) P.okInk else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge,
                         )
                     }
                 }
@@ -160,7 +160,7 @@ private fun PayDifferentDialog(store: Store, b: Rec, ym: String, notify: Notify,
                 KesField(text, { text = it }, L("How much have you paid in total?", "Umelipa kiasi gani kwa jumla?"))
                 when {
                     x == 0L -> Muted(L("Nothing paid yet. This marks the bill as not paid, with the full ${kes(p)} still set aside.", "Hakuna kilicholipwa bado. Hii inaweka bili kama haijalipwa, ${kes(p)} yote ikibaki imetengwa."))
-                    x == p -> Text(L("Paid in full, exactly as planned.", "Imelipwa yote, kama ilivyopangwa."), color = PaidGreen)
+                    x == p -> Text(L("Paid in full, exactly as planned.", "Imelipwa yote, kama ilivyopangwa."), color = P.okInk)
                     x > p -> Text(L("${kes(x - p)} more than planned. The extra comes out of your spending money, so Safe to spend goes down.",
                         "${kes(x - p)} zaidi ya mpango. Ziada inatoka kwenye pesa zako za matumizi, kwa hiyo Salama kutumia inapungua."), color = MaterialTheme.colorScheme.error)
                     else -> Column {

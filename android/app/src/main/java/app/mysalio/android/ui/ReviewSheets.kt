@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -38,9 +39,8 @@ import app.mysalio.android.data.purchases
 import app.mysalio.core.Dates
 import app.mysalio.core.MySalioCore
 import java.time.LocalDate
-import java.time.format.TextStyle
 
-private fun weekday(d: String) = LocalDate.parse(d).dayOfWeek.getDisplayName(TextStyle.SHORT, if (app.mysalio.android.data.Lang.sw) java.util.Locale("sw") else java.util.Locale.UK)
+private fun weekday(d: String) = weekdayShort(d)
 
 /** A Home card: a review, the trial, with View and ×. */
 @Composable
@@ -54,8 +54,7 @@ fun ReviewCard(icon: String, title: String, line: String, warn: Boolean, onView:
             Text(title, fontWeight = FontWeight.SemiBold)
             Text(line, color = P.muted, style = MaterialTheme.typography.bodySmall)
         }
-        Text("×", color = P.muted, style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.clip(MaterialTheme.shapes.small).clickable(onClickLabel = L("Dismiss", "Ondoa"), onClick = onDismiss).padding(horizontal = 14.dp, vertical = 4.dp))
+        androidx.compose.material3.IconButton(onClick = onDismiss) { androidx.compose.material3.Icon(LineIcons.Close, L("Dismiss", "Ondoa"), tint = P.muted) }
     }
 }
 
@@ -68,7 +67,7 @@ fun HomeCards(core: MySalioCore, today: String, notify: Notify, onYear: (String)
             L("${kes(d.spent)} spent", "${kes(d.spent)} imetumika") + if (d.saved > 0) L(" · ${kes(d.saved)} saved", " · ${kes(d.saved)} akiba") else "",
             warn = d.planned.isNotEmpty() && d.leftOver < 0,
             onView = { Device.seeYear(y); onYear(y) },
-            onDismiss = { Device.seeYear(y); notify(L("You can open any year from its month summary in Insights", "Unaweza kufungua mwaka wowote kwenye Uchambuzi"), null) })
+            onDismiss = { Device.seeYear(y); notify(L("You can open any year from Account", "Unaweza kufungua mwaka wowote kutoka Akaunti"), null) })
     }
     Reviews.weekToShow(core, today, Device.weekSeen)?.let { mon ->
         val w = Reviews.week(core, mon)
@@ -94,7 +93,7 @@ fun HomeCards(core: MySalioCore, today: String, notify: Notify, onYear: (String)
 @Composable
 private fun PlanBar(label: String, v: Long, plan: Double, max: Double, over: Boolean, value: String, onClick: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.width(40.dp), color = P.muted, style = MaterialTheme.typography.bodySmall)
+        Text(label, Modifier.widthIn(min = 44.dp), color = P.muted, style = MaterialTheme.typography.bodySmall)
         var w by remember { mutableIntStateOf(0) }
         val density = LocalDensity.current
         Box(Modifier.weight(1f).height(14.dp).clip(RoundedCornerShape(50)).background(P.track).onSizeChanged { w = it.width }) {
@@ -105,7 +104,7 @@ private fun PlanBar(label: String, v: Long, plan: Double, max: Double, over: Boo
                 Box(Modifier.offset(x = x - 1.dp).width(2.dp).fillMaxHeight().background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)))
             }
         }
-        Text(value, Modifier.width(92.dp).padding(start = 8.dp), color = if (over) P.redInk else MaterialTheme.colorScheme.onSurface,
+        Text(value, Modifier.widthIn(min = 92.dp).padding(start = 8.dp), color = if (over) P.redInk else MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
 }

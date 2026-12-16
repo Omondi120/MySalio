@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\StrictTransportSecurity;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,7 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Trusted proxies come from TRUSTED_PROXIES (config app.trusted_proxies), applied in AppServiceProvider so
+        // they also work with a cached config
+        $middleware->append(StrictTransportSecurity::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

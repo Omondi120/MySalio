@@ -1,7 +1,10 @@
 package app.mysalio.android
 
 import android.app.Application
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.Build
+import android.util.AtomicFile
 import android.util.Log
 import app.mysalio.android.data.Defaults
 import app.mysalio.android.data.Json
@@ -9,7 +12,20 @@ import app.mysalio.android.data.Snapshot
 import app.mysalio.android.data.Store
 import app.mysalio.android.sync.Api
 import app.mysalio.android.sync.SyncEngine
+import app.mysalio.android.sync.SyncResult
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import org.json.JSONObject
 import java.io.File
+import java.time.LocalDate
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 
 /** Holds the one store, server client and sync engine for the whole app. */
 class MySalioApplication : Application() {
@@ -20,32 +36,126 @@ class MySalioApplication : Application() {
     lateinit var sync: SyncEngine
         private set
 
+    /** Work that must outlive a screen (signing in, syncing): it keeps going when the person switches tabs. */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** Today's date, refreshed when the app comes back to the front and at midnight. */
+    private val _today = MutableStateFlow(LocalDate.now().toString())
+    val today: StateFlow<String> = _today
+
+    /** The last sync's result, for the Account screen; null before the first. */
+    private val _lastSync = MutableStateFlow<SyncResult?>(null)
+    val lastSync: StateFlow<SyncResult?> = _lastSync
+
+    /** The saved budget couldn't be read at start-up: a copy was kept and the app started fresh. Shown once. */
+    val loadProblem = MutableStateFlow(false)
+
     val deviceName: String get() = "${Build.MANUFACTURER} ${Build.MODEL}".trim().take(60)
+
+    private lateinit var budgetFile: AtomicFile
+    private lateinit var authFile: AtomicFile
+    private val writer = Executors.newSingleThreadExecutor { r -> Thread(r, "mysalio-save") }
+    private val pending = AtomicReference<Snapshot?>(null)
 
     override fun onCreate() {
         super.onCreate()
-        val file = File(filesDir, "mysalio.json")
-        store = Store(load(file), persist = { save(file, it) })
+        budgetFile = AtomicFile(File(filesDir, "mysalio.json"))
+        // The sign-in lives in its own small file, left out of phone-to-phone transfers (data_extraction_rules.xml)
+        authFile = AtomicFile(File(filesDir, "mysalio.auth.json"))
+        store = Store(load(), persist = ::saveLater)
         api = Api(BuildConfig.API_BASE)
         sync = SyncEngine(store, api)
+        watchConnection()
     }
 
-    private fun load(file: File): Snapshot =
-        if (!file.exists()) Defaults.seed()
-        else runCatching { Json.snapshotFrom(file.readText()) }.getOrElse {
-            // Keep the unreadable file for inspection rather than losing it, and start fresh
-            Log.e("MySalio", "Could not read saved budget", it)
-            file.copyTo(File(filesDir, "mysalio.unreadable.json"), overwrite = true)
-            Defaults.seed()
+    private fun load(): Snapshot {
+        if (!budgetFile.baseFile.exists() && !File(filesDir, "mysalio.json.bak").exists()) return Defaults.seed()
+        val s = try {
+            Json.snapshotFrom(String(budgetFile.readFully(), Charsets.UTF_8))
+        } catch (e: Exception) {
+            // Keep the unreadable file (one copy per failure, never overwritten), start fresh and tell the person.
+            // Only the error's type is logged: its message can hold the file's text, sign-in included.
+            Log.e("MySalio", "Could not read saved budget: ${e.javaClass.simpleName}")
+            runCatching { budgetFile.baseFile.copyTo(File(filesDir, "mysalio.unreadable-${System.currentTimeMillis()}.json")) }
+            loadProblem.value = true
+            return Defaults.seed()
         }
+        val token = runCatching { JSONObject(String(authFile.readFully(), Charsets.UTF_8)).optString("token") }
+            .getOrNull()?.takeIf { it.isNotEmpty() }
+        // Older versions kept the token in the budget file: it's used once and moved out on the next save
+        return if (token != null) s.copy(meta = s.meta.copy(token = token)) else s
+    }
 
-    /** Writes to a temporary file first, so a crash mid-write never leaves a half-written budget. */
-    private fun save(file: File, s: Snapshot) {
-        val tmp = File(file.parentFile, file.name + ".tmp")
-        tmp.writeText(Json.snapshot(s))
-        if (!tmp.renameTo(file)) {
-            file.delete()
-            tmp.renameTo(file)
+    /** Saves in the background, off the screen's thread; quick changes in a row are written once, newest last. */
+    private fun saveLater(s: Snapshot) {
+        if (pending.getAndSet(s) == null) writer.execute {
+            val next = pending.getAndSet(null) ?: return@execute
+            runCatching { write(next) }.onFailure { Log.e("MySalio", "Could not save budget: ${it.javaClass.simpleName}") }
+        }
+    }
+
+    /** AtomicFile writes a new copy, flushes it to the disk and only then swaps it in, so a power cut can't leave half a file. */
+    private fun write(s: Snapshot) {
+        writeAtomic(authFile, JSONObject().put("token", s.meta.token ?: JSONObject.NULL).toString())
+        writeAtomic(budgetFile, Json.snapshot(s, withToken = false))
+    }
+
+    private fun writeAtomic(f: AtomicFile, text: String) {
+        val out = f.startWrite()
+        try {
+            out.write(text.toByteArray(Charsets.UTF_8))
+            f.finishWrite(out)
+        } catch (e: Exception) {
+            f.failWrite(out)
+            throw e
+        }
+    }
+
+    // ---- Coming back to the front, midnight, and syncing ----
+
+    /** The app is in front again: today may have changed, and there may be something to sync. */
+    fun onForeground() {
+        refreshToday()
+        requestSync()
+    }
+
+    fun refreshToday() {
+        val now = LocalDate.now().toString()
+        if (_today.value != now) _today.value = now
+    }
+
+    private var timer: Job? = null
+    private var failures = 0
+
+    /**
+     * Syncs after [delayMs] (a new request replaces a waiting one, so a burst of changes syncs once). A sync that
+     * failed for a reason that can pass (no connection, server busy) is retried, waiting longer each time.
+     */
+    fun requestSync(delayMs: Long = 0) {
+        val s = store.snap
+        if (!s.signedIn || s.meta.sample || !api.configured) return
+        timer?.cancel()
+        timer = scope.launch {
+            delay(delayMs)
+            val r = sync.sync()
+            _lastSync.value = r
+            if (r.retry) {
+                failures++
+                val backoff = minOf(15 * 60_000L, 15_000L shl minOf(failures - 1, 6))
+                requestSync(maxOf(backoff, (r.retryAfter ?: 0) * 1000L))
+            } else failures = 0
+        }
+    }
+
+    /** When the phone gets a connection back, unsynced changes go straight away. */
+    private fun watchConnection() {
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return
+        runCatching {
+            cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    scope.launch { if (store.snap.unsynced > 0 || failures > 0) requestSync(1_000) }
+                }
+            })
         }
     }
 }

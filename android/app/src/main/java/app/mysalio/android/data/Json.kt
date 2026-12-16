@@ -32,10 +32,11 @@ object Json {
         else -> v.toString()
     }
 
-    fun snapshot(s: Snapshot): String = JSONObject().apply {
+    /** The phone's file. [withToken] = false leaves the sign-in out (the app keeps it in its own file). */
+    fun snapshot(s: Snapshot, withToken: Boolean = true): String = JSONObject().apply {
         put("v", 1)
         put("meta", JSONObject().apply {
-            put("token", s.meta.token ?: JSONObject.NULL)
+            put("token", s.meta.token.takeIf { withToken } ?: JSONObject.NULL)
             put("phone", s.meta.phone ?: JSONObject.NULL)
             put("cursor", s.meta.cursor)
             put("last_sync_at", s.meta.lastSyncAt ?: JSONObject.NULL)
@@ -54,11 +55,12 @@ object Json {
         val data = LinkedHashMap<String, Map<String, Rec>>()
         val d = o.optJSONObject("data") ?: JSONObject()
         for (col in d.keys()) {
-            val arr = d.getJSONArray(col)
+            val arr = d.optJSONArray(col) ?: continue
             val recs = LinkedHashMap<String, Rec>()
             for (i in 0 until arr.length()) {
-                val ro = arr.getJSONObject(i)
-                val r = recFrom(ro, dirty = ro.optBoolean("dirty", false))
+                // A single damaged record is skipped rather than losing the whole budget
+                val ro = arr.optJSONObject(i) ?: continue
+                val r = runCatching { recFrom(ro, dirty = ro.optBoolean("dirty", false)) }.getOrNull() ?: continue
                 recs[r.id] = r
             }
             data[col] = recs

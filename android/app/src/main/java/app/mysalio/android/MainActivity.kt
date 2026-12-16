@@ -18,4 +18,10 @@ class MainActivity : ComponentActivity() {
         Device.init(this)
         setContent { MySalioTheme { MySalioApp(app) } }
     }
+
+    override fun onStart() {
+        super.onStart()
+        // Back in front: today may have changed overnight, and unsynced changes can go now
+        (application as MySalioApplication).onForeground()
+    }
 }

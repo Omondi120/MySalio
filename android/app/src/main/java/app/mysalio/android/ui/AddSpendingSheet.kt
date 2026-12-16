@@ -37,6 +37,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -68,14 +70,17 @@ typealias Notify = (text: String, undo: (() -> Unit)?) -> Unit
 fun AddSpendingSheet(snap: Snapshot, store: Store, core: MySalioCore, today: String, editing: Rec?, notify: Notify, startCat: String? = null, onClose: () -> Unit) {
     val all = snap.live(Col.CATEGORIES).sortedBy { it.long("position") ?: Long.MAX_VALUE }
     val cats = Purchases.byUse(all.filter { !it.bool("hidden") || it.id == editing?.str("cat_id") }, snap, today)
-    var amount by remember { mutableStateOf(editing?.long("amount")?.toString() ?: "") }
-    var catId by remember { mutableStateOf(editing?.str("cat_id") ?: startCat) }
-    var method by remember {
+    // Everything typed so far survives turning the phone
+    var amount by rememberSaveable { mutableStateOf(editing?.long("amount")?.toString() ?: "") }
+    var catId by rememberSaveable { mutableStateOf(editing?.str("cat_id") ?: startCat) }
+    var method by rememberSaveable {
         mutableStateOf(editing?.str("method") ?: (snap.setting("last_method") as? String)?.takeIf { it in Defaults.METHODS } ?: "M-Pesa")
     }
-    var note by remember { mutableStateOf(editing?.str("note") ?: "") }
-    var date by remember { mutableStateOf(editing?.str("date") ?: today) }
-    var pickingDate by remember { mutableStateOf(false) }
+    var note by rememberSaveable { mutableStateOf(editing?.str("note") ?: "") }
+    var date by rememberSaveable { mutableStateOf(editing?.str("date") ?: today) }
+    var pickingDate by rememberSaveable { mutableStateOf(false) }
+    // A quick double tap on Save or a recent purchase logs it once, never twice
+    var saved by remember { mutableStateOf(false) }
     val yesterday = LocalDate.parse(today).minusDays(1).toString()
     val value = parseKes(amount) ?: 0
     val recents = if (editing == null) Purchases.recents(snap) else emptyList()
@@ -96,6 +101,8 @@ fun AddSpendingSheet(snap: Snapshot, store: Store, core: MySalioCore, today: Str
     }
 
     fun log(fields: Map<String, Any?>) {
+        if (saved) return
+        saved = true
         val id = UUID.randomUUID().toString()
         store.put(Col.TX, id, fields)
         if (snap.setting("last_method") != fields["method"]) store.setSetting("last_method", fields["method"])
@@ -104,9 +111,10 @@ fun AddSpendingSheet(snap: Snapshot, store: Store, core: MySalioCore, today: Str
     }
 
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        // The fields scroll; Save stays pinned at the bottom, always in reach of the thumb
+        Column(Modifier.navigationBarsPadding().imePadding()) {
         Column(
-            Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp).navigationBarsPadding().imePadding()
-                .verticalScroll(rememberScrollState()),
+            Modifier.weight(1f, fill = false).padding(horizontal = 20.dp).verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -184,13 +192,15 @@ fun AddSpendingSheet(snap: Snapshot, store: Store, core: MySalioCore, today: Str
                 label = { Text(L("What was it? e.g. Mama mboga (optional)", "Ilikuwa nini? mf. Mama mboga (si lazima)")) },
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
             )
+        }
 
             Button(
                 onClick = {
                     val cat = catId ?: return@Button
                     val fields = mapOf("date" to date, "amount" to value, "cat_id" to cat, "method" to method, "note" to note.trim().ifEmpty { null })
                     if (editing == null) log(fields)
-                    else {
+                    else if (!saved) {
+                        saved = true
                         val was = editing.fields
                         store.put(Col.TX, editing.id, fields)
                         notify(L("Purchase updated", "Ununuzi umesasishwa")) { store.put(Col.TX, editing.id, was) }
@@ -198,7 +208,7 @@ fun AddSpendingSheet(snap: Snapshot, store: Store, core: MySalioCore, today: Str
                     }
                 },
                 enabled = value > 0 && catId != null,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 12.dp).heightIn(min = 56.dp),
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
@@ -237,7 +247,7 @@ private fun Keypad(amount: String, onChange: (String) -> Unit) {
     fun press(k: String) {
         val next = when (k) {
             "⌫" -> amount.dropLast(1)
-            else -> (amount + k).trimStart('0').take(9)
+            else -> (amount + k).trimStart('0').take(MAX_DIGITS)
         }
         onChange(next)
     }

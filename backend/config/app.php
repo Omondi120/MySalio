@@ -54,6 +54,10 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Reverse proxies / load balancers whose X-Forwarded-* headers are trusted: comma-separated addresses or
+    // ranges, or "*" for any. Empty (the default) trusts none.
+    'trusted_proxies' => env('TRUSTED_PROXIES', ''),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

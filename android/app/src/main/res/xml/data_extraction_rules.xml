@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Cloud backup is off (allowBackup="false"). Moving to a new phone with Android's transfer tool still brings the
+  budget across, but never the sign-in: the new phone signs in again with its own SMS code.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="database" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="mysalio.auth.json" />
+        <exclude domain="file" path="mysalio.auth.json.bak" />
+    </device-transfer>
+</data-extraction-rules>

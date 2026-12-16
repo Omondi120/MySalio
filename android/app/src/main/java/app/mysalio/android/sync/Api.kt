@@ -9,8 +9,9 @@ import java.net.URL
 class ApiException(val status: Int, message: String, val retryAfter: Int? = null) : Exception(message)
 
 /** The MySalio backend (see backend/README.md). Blocking: call from a background thread. */
-class Api(private val base: String) {
-    val configured: Boolean get() = base.isNotBlank()
+/** Open so tests can stand in a fake server. */
+open class Api(private val base: String) {
+    open val configured: Boolean get() = base.isNotBlank()
 
     fun requestCode(phone: String): JSONObject =
         call("POST", "auth/request-code", null, JSONObject().put("phone", phone))
@@ -20,7 +21,7 @@ class Api(private val base: String) {
 
     fun logout(token: String) = call("POST", "auth/logout", token, null)
 
-    fun sync(token: String, body: JSONObject): JSONObject = call("POST", "sync", token, body)
+    open fun sync(token: String, body: JSONObject): JSONObject = call("POST", "sync", token, body)
 
     fun deleteAccount(token: String, confirmPhone: String) =
         call("DELETE", "me", token, JSONObject().put("confirm_phone", confirmPhone))

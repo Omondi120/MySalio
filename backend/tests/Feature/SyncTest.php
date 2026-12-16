@@ -137,6 +137,108 @@ class SyncTest extends TestCase
         $this->assertSame(1, DB::table('transactions')->count());
     }
 
+    public function test_records_with_unknown_fields_are_rejected(): void
+    {
+        $a = $this->signIn();
+        $t = 1_797_000_000_000;
+        $res = $this->sync($a, 0, [
+            'transactions' => [
+                $this->tx('ok', $t, ['version' => 7]), // echoed back from the server: tolerated
+                $this->tx('extra', $t, ['user_id' => 99, 'pin' => '1234']),
+                ['id' => 'gone', 'updated_at' => $t, 'deleted' => true, 'secret' => 'x'],
+            ],
+            'settings' => [['id' => 'lang', 'updated_at' => $t, 'value' => 'en', 'other' => 1]],
+        ])->assertOk()->assertJson(['applied' => 1]);
+
+        $rejected = $res->json('rejected');
+        $this->assertSame(['extra', 'gone', 'lang'], array_column($rejected, 'id'));
+        $this->assertSame(['user_id' => ['Unknown field.'], 'pin' => ['Unknown field.']], $rejected[0]['errors']);
+        $this->assertSame(['secret'], array_keys($rejected[1]['errors']));
+        $this->assertSame(1, DB::table('transactions')->count());
+    }
+
+    public function test_new_records_past_the_storage_limit_are_rejected(): void
+    {
+        $a = $this->signIn();
+        $userId = $this->user()->id;
+        $t = 1_797_000_000_000;
+        $this->sync($a, 0, ['transactions' => [$this->tx('keep', $t)]])->assertJson(['applied' => 1]);
+        // Fill up to one short of the limit
+        $now = now();
+        foreach (array_chunk(range(2, SyncController::MAX_ROWS - 1), 1000) as $chunk) {
+            DB::table('goal_moves')->insert(array_map(fn ($i) => [
+                'user_id' => $userId, 'uid' => "m{$i}", 'client_updated_at' => $t, 'server_version' => 1, 'deleted' => false,
+                'goal_id' => 'g1', 'amount' => 1, 'created_at' => $now, 'updated_at' => $now,
+            ], $chunk));
+        }
+
+        $res = $this->sync($a, 1, ['transactions' => [
+            $this->tx('new1', $t),
+            $this->tx('new2', $t),
+            $this->tx('keep', $t + 1, ['amount' => 999]), // editing or deleting existing records is still allowed
+        ], 'goal_moves' => [['id' => 'm2', 'updated_at' => $t + 1, 'deleted' => true]]])->assertOk()->assertJson(['applied' => 3]);
+        $this->assertSame(['new2'], array_column($res->json('rejected'), 'id'));
+        $this->assertSame(999, (int) DB::table('transactions')->where('uid', 'keep')->value('amount'));
+
+        // Someone else isn't affected
+        $other = $this->signIn('0722000111');
+        $this->sync($other, 0, ['transactions' => [$this->tx('t1', $t)]])->assertJson(['applied' => 1, 'rejected' => []]);
+    }
+
+    public function test_the_cursor_never_skips_a_change_committed_during_a_pull(): void
+    {
+        $a = $this->signIn(device: 'A');
+        $userId = $this->user()->id;
+        $t = 1_797_000_000_000;
+        $this->sync($a, 0, ['transactions' => [$this->tx('t1', $t)]])->assertJson(['cursor' => 1]);
+
+        // While A's pull reads the tables, another device's change (version 2) lands in a table A already read.
+        // The cursor must stay at the version A saw, not jump past the change.
+        $done = false;
+        DB::listen(function ($query) use (&$done, $userId, $t) {
+            if (! $done && str_starts_with($query->sql, 'select * from "settings"')) {
+                $done = true;
+                DB::table('categories')->insert(['user_id' => $userId, 'uid' => 'late', 'client_updated_at' => $t, 'server_version' => 2,
+                    'deleted' => false, 'name' => 'Late', 'created_at' => now(), 'updated_at' => now()]);
+                DB::table('users')->where('id', $userId)->update(['sync_version' => 2]);
+            }
+        });
+        $res = $this->sync($a, 1)->assertOk();
+        $this->assertSame(1, $res->json('cursor'));
+        $this->assertSame([], $res->json('changes.categories'));
+
+        $next = $this->sync($a, 1)->assertOk();
+        $this->assertSame(['late'], array_column($next->json('changes.categories'), 'id'));
+        $this->assertSame(2, $next->json('cursor'));
+    }
+
+    public function test_two_phones_taking_turns_see_every_change(): void
+    {
+        $a = $this->signIn(device: 'A');
+        $this->travel(2)->minutes();
+        $b = $this->signIn(device: 'B');
+        $t = 1_797_000_000_000;
+        $cursor = ['a' => 0, 'b' => 0];
+        $seen = ['a' => [], 'b' => []];
+        for ($i = 0; $i < 6; $i++) {
+            foreach (['a' => $a, 'b' => $b] as $who => $token) {
+                $res = $this->sync($token, $cursor[$who], ['transactions' => [$this->tx("{$who}{$i}", $t + $i)]])->assertOk()->json();
+                foreach ($res['changes']['transactions'] as $r) {
+                    $seen[$who][$r['id']] = true;
+                }
+                $cursor[$who] = $res['cursor'];
+            }
+        }
+        foreach (['a', 'b'] as $who) {
+            $res = $this->sync($who === 'a' ? $a : $b, $cursor[$who])->json();
+            foreach ($res['changes']['transactions'] as $r) {
+                $seen[$who][$r['id']] = true;
+            }
+            $this->assertCount(12, $seen[$who], $who);
+            $this->assertSame(12, $res['cursor']);
+        }
+    }
+
     public function test_unknown_collections_and_oversized_pushes_are_refused_whole(): void
     {
         $a = $this->signIn();

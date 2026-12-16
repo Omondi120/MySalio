@@ -1,6 +1,10 @@
 package app.mysalio.android.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,13 +26,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.mysalio.android.BuildConfig
 import app.mysalio.android.MySalioApplication
 import app.mysalio.android.data.Col
 import app.mysalio.android.data.Defaults
@@ -50,18 +63,25 @@ fun AccountScreen(
     snap: Snapshot, app: MySalioApplication, onMessage: (String) -> Unit, today: String,
     onPremium: () -> Unit, onYear: (String) -> Unit, modifier: Modifier = Modifier,
 ) {
-    val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
 
-    /** Runs a server call off the main thread; shows its error, if any. */
+    /**
+     * Runs a server call off the main thread; shows its error, if any. It runs in the app's scope, so switching tabs
+     * mid-call never loses a sign-in whose code the server has already used up.
+     */
     fun call(block: suspend () -> Unit) {
         if (busy) return
         busy = true
-        scope.launch {
+        app.scope.launch {
             try {
                 block()
             } catch (e: ApiException) {
                 onMessage(e.message ?: L("Something went wrong.", "Kuna hitilafu."))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // An answer the app doesn't understand: say so rather than crash
+                onMessage(L("Something went wrong. Try again.", "Kuna hitilafu. Jaribu tena."))
             } finally {
                 busy = false
             }
@@ -108,13 +128,16 @@ private fun PlanCard(onPremium: () -> Unit) {
                 Tier.FREE -> L("Upgrade for Insights, the forecast, your year and goals", "Pandisha upate Uchambuzi, utabiri, mwaka wako na malengo")
             }, onPremium)
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Muted(L("Preview before launch", "Jaribu kabla ya uzinduzi"))
-            val opts = listOf(null, Tier.TRIAL, Tier.FREE, Tier.PAID)
-            Segmented(
-                listOf(L("Real", "Halisi"), L("Trial", "Jaribio"), L("Free", "Bure"), L("Paid", "Malipo")),
-                selected = opts.indexOf(Device.preview).coerceAtLeast(0),
-                onSelect = { Device.preview = opts[it] },
-            )
+            // Test builds only: a released app must never let anyone switch themselves to Premium
+            if (BuildConfig.DEBUG) {
+                Muted(L("Preview before launch (test builds only)", "Jaribu kabla ya uzinduzi (matoleo ya majaribio tu)"))
+                val opts = listOf(null, Tier.TRIAL, Tier.FREE, Tier.PAID)
+                Segmented(
+                    listOf(L("Real", "Halisi"), L("Trial", "Jaribio"), L("Free", "Bure"), L("Paid", "Malipo")),
+                    selected = opts.indexOf(Device.preview).coerceAtLeast(0),
+                    onSelect = { Device.preview = opts[it] },
+                )
+            }
         }
     }
 }
@@ -165,7 +188,7 @@ private fun changes(n: Int) = count(n, "change", "changes", "mabadiliko")
 private fun SignInCard(app: MySalioApplication, busy: Boolean, call: (suspend () -> Unit) -> Unit, onMessage: (String) -> Unit) {
     var phone by rememberText()
     var code by rememberText()
-    var sentTo by remember { mutableStateOf<String?>(null) }
+    var sentTo by rememberSaveable { mutableStateOf<String?>(null) }
 
     SectionCard {
         Text(L("Back up and sync", "Hifadhi nakala na usawazishe"), fontWeight = FontWeight.SemiBold)
@@ -188,13 +211,22 @@ private fun SignInCard(app: MySalioApplication, busy: Boolean, call: (suspend ()
             }) { Text(if (busy) L("Sending…", "Inatuma…") else L("Send code", "Tuma msimbo")) }
         } else {
             Muted(L("We sent a 6-digit code to $sentTo.", "Tumetuma msimbo wa tarakimu 6 kwa $sentTo."))
+            // The budget here came from another account: say what signing in does to it before it happens
+            val other = app.store.snap.meta.phone
+            if (other != null && app.store.belongsToOther(sentTo!!)) Text(L(
+                "This phone has the budget of $other. Signing in as $sentTo replaces it here with $sentTo's budget (${other}'s stays in its own account; changes not yet synced are lost).",
+                "Simu hii ina bajeti ya $other. Kuingia kama $sentTo kutaibadilisha hapa na bajeti ya $sentTo (ya $other inabaki kwenye akaunti yake; mabadiliko ambayo hayajasawazishwa yatapotea).",
+            ), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             OutlinedTextField(code, { code = it.filter(Char::isDigit).take(6) }, label = { Text(L("Code", "Msimbo")) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(enabled = !busy && code.length == 6, onClick = {
                     call {
                         val res = withContext(Dispatchers.IO) { app.api.verify(sentTo!!, code, app.deviceName) }
-                        app.store.signedIn(res.getString("token"), res.getJSONObject("user").getString("phone"))
+                        if (!app.store.signedIn(res.getString("token"), res.getJSONObject("user").getString("phone"))) {
+                            onMessage(L("Erase the test data first, then sign in.", "Futa data ya mfano kwanza, kisha uingie."))
+                            return@call
+                        }
                         val r = app.sync.sync()
                         onMessage(r.problem ?: if (res.optBoolean("new_account")) {
                             L("Account created. Your budget is backed up.", "Akaunti imefunguliwa. Bajeti yako imehifadhiwa.")
@@ -221,6 +253,10 @@ private fun SignedInCard(snap: Snapshot, app: MySalioApplication, busy: Boolean,
             last?.let { L("Last synced $it", "Ilisawazishwa mwisho $it") } ?: L("Not synced yet", "Bado haijasawazishwa"),
             snap.unsynced.takeIf { it > 0 }?.let { L("${changes(it)} waiting", "${changes(it)} yanasubiri") },
         ).joinToString(" · "))
+        // The last automatic sync failed: say so, and that it will try again by itself
+        val lastSync by app.lastSync.collectAsState()
+        lastSync?.problem?.let { Text(it + if (lastSync?.retry == true) L(" It will try again by itself.", " Itajaribu tena yenyewe.") else "",
+            color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(enabled = !busy, onClick = { call { onMessage(app.sync.sync().problem ?: L("Up to date", "Iko sawa")) } }) {
                 Text(if (busy) L("Syncing…", "Inasawazisha…") else L("Sync now", "Sawazisha sasa"))
@@ -246,9 +282,12 @@ private fun SignedInCard(snap: Snapshot, app: MySalioApplication, busy: Boolean,
             confirm = L("Sign out", "Toka"),
             onConfirm = {
                 call {
-                    val token = snap.meta.token
-                    if (token != null) runCatching { withContext(Dispatchers.IO) { app.api.logout(token) } }
-                    app.store.wipe(Defaults.seed())
+                    // While no sync runs, so one finishing afterwards can't put the account's data back
+                    app.sync.exclusive {
+                        val token = app.store.snap.meta.token
+                        if (token != null) runCatching { withContext(Dispatchers.IO) { app.api.logout(token) } }
+                        app.store.wipe(Defaults.seed())
+                    }
                     onMessage(L("Signed out", "Umetoka"))
                 }
             },
@@ -274,9 +313,15 @@ private fun SignedInCard(snap: Snapshot, app: MySalioApplication, busy: Boolean,
             confirmButton = {
                 TextButton(enabled = !busy && typed.count(Char::isDigit) >= 9, onClick = {
                     call {
-                        withContext(Dispatchers.IO) { app.api.deleteAccount(snap.meta.token!!, typed) }
-                        app.store.wipe(Defaults.seed())
+                        val gone = app.sync.exclusive {
+                            // The sign-in as it is now: it may have ended since this dialog opened
+                            val token = app.store.snap.meta.token ?: return@exclusive false
+                            withContext(Dispatchers.IO) { app.api.deleteAccount(token, typed) }
+                            app.store.wipe(Defaults.seed())
+                            true
+                        }
                         deleting = false
+                        if (!gone) { onMessage(L("Please sign in again first.", "Tafadhali ingia tena kwanza.")); return@call }
                         onMessage(L("Your account and its data have been deleted.", "Akaunti yako na data yake zimefutwa."))
                     }
                 }) { Text(L("Delete everything", "Futa kila kitu"), color = MaterialTheme.colorScheme.error) }
@@ -291,25 +336,30 @@ private fun SettingsCard(snap: Snapshot, app: MySalioApplication) {
     val store = app.store
     var name by rememberText((snap.setting("name") as? String).orEmpty())
     val startDay = (snap.setting("start_day") as? Number)?.toInt() ?: 1
+    var pickDay by remember { mutableStateOf(false) }
+    // The name is saved once typing pauses, not on every key (each save rewrites the budget and queues a sync)
+    val saveName = { val v = name.trim().ifEmpty { null }; if (v != store.snap.setting("name")) store.setSetting("name", v) }
+    LaunchedEffect(name) { delay(700); saveName() }
+    // Leaving the screen before the pause still saves it
+    val latestSave by rememberUpdatedState(saveName)
+    DisposableEffect(Unit) { onDispose { latestSave() } }
 
     SectionCard {
         Text(L("Settings", "Mipangilio"), fontWeight = FontWeight.SemiBold)
         OutlinedTextField(
             name,
-            {
-                name = it.take(40)
-                store.setSetting("name", name.trim().ifEmpty { null })
-            },
+            { name = it.take(40) },
             label = { Text(L("Your first name (optional)", "Jina lako la kwanza (si lazima)")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // One tap opens a picker; the change applies only when confirmed (it re-slices the month you're in)
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { pickDay = true }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(monthStarts(startDay))
-                Muted(L("Usually your payday", "Kwa kawaida siku ya mshahara"))
+                Muted(L("Usually your payday · tap to change", "Kwa kawaida siku ya mshahara · gusa kubadilisha"))
             }
-            IconButton(enabled = startDay > 1, onClick = { store.setSetting("start_day", (startDay - 1).toLong()) }) { Icon(LineIcons.Left, L("Earlier", "Mapema zaidi")) }
-            IconButton(enabled = startDay < 28, onClick = { store.setSetting("start_day", (startDay + 1).toLong()) }) { Icon(LineIcons.Right, L("Later", "Baadaye")) }
+            Icon(LineIcons.Right, null)
         }
+        if (pickDay) StartDayDialog(startDay, onPick = { store.setSetting("start_day", it.toLong()) }, onDismiss = { pickDay = false })
         // Language: every screen, in English or Kiswahili. Saved with the budget, so it follows you to your other phones.
         Text(L("Language", "Lugha"))
         Segmented(
@@ -325,5 +375,27 @@ private fun SettingsCard(snap: Snapshot, app: MySalioApplication) {
             selected = looks.indexOf(Appearance.choice).coerceAtLeast(0),
             onSelect = { Appearance.set(looks[it]) },
         )
+    }
+}
+
+/** Picks the day each budget month starts (1–28), applied only on confirm. */
+@Composable
+private fun StartDayDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
+    var day by rememberSaveable { mutableStateOf(current) }
+    FormDialog(L("Month starts on", "Mwezi unaanza tarehe"), canSave = day != current, onSave = { onPick(day) }, onDismiss = onDismiss) {
+        Muted(L("Usually your payday. The month you're in now is re-counted from the new day.",
+            "Kwa kawaida siku ya mshahara. Mwezi uliomo sasa utahesabiwa upya kuanzia siku mpya."))
+        for (row in (1..28).chunked(7)) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (d in row) {
+                val on = d == day
+                Box(
+                    Modifier.weight(1f).heightIn(min = 44.dp).clip(MaterialTheme.shapes.small)
+                        .background(if (on) P.hero else MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .selectable(selected = on, role = Role.RadioButton) { day = d },
+                    contentAlignment = Alignment.Center,
+                ) { Text("$d", color = if (on) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.onSurface, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal) }
+            }
+        }
+        Text(monthStarts(day), fontWeight = FontWeight.SemiBold)
     }
 }

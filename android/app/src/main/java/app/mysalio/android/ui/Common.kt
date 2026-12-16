@@ -20,6 +20,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -79,12 +82,15 @@ fun AmountRow(label: String, value: String, strong: Boolean = false, modifier: M
     }
 }
 
-/** A field for shillings: digits only. */
+/** The most digits an amount can have: the keypad's limit too (KES 999,999,999). */
+const val MAX_DIGITS = 9
+
+/** A field for shillings: digits only, no leading zeros (so KES 0 can't be saved), at most [MAX_DIGITS]. */
 @Composable
 fun KesField(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier) {
     OutlinedTextField(
         value = value,
-        onValueChange = { onChange(it.filter(Char::isDigit).take(12)) },
+        onValueChange = { onChange(it.filter(Char::isDigit).trimStart('0').take(MAX_DIGITS)) },
         label = { Text(label) },
         prefix = { Text("KES ") },
         singleLine = true,
@@ -96,11 +102,12 @@ fun KesField(value: String, onChange: (String) -> Unit, label: String, modifier:
 /** Asks before something that can't be undone. */
 @Composable
 fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    var done by remember { mutableStateOf(false) } // a quick double tap acts once
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { Text(text) },
-        confirmButton = { TextButton(onClick = { onConfirm(); onDismiss() }) { Text(confirm, color = MaterialTheme.colorScheme.error) } },
+        text = { Text(text, Modifier.verticalScroll(rememberScrollState())) },
+        confirmButton = { TextButton(onClick = { if (!done) { done = true; onConfirm(); onDismiss() } }) { Text(confirm, color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(L("Cancel", "Ghairi")) } },
     )
 }
@@ -108,18 +115,20 @@ fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () ->
 /** A simple form dialog: [content] holds the fields; Save is enabled while [canSave]. */
 @Composable
 fun FormDialog(title: String, canSave: Boolean, onSave: () -> Unit, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    var done by remember { mutableStateOf(false) } // a quick double tap saves once, never twice
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content) },
-        confirmButton = { TextButton(onClick = { onSave(); onDismiss() }, enabled = canSave) { Text(L("Save", "Hifadhi")) } },
+        // Scrolls, so the fields stay reachable in landscape and with large text
+        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp), content = content) },
+        confirmButton = { TextButton(onClick = { if (!done) { done = true; onSave(); onDismiss() } }, enabled = canSave) { Text(L("Save", "Hifadhi")) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(L("Cancel", "Ghairi")) } },
     )
 }
 
-/** Remembers a text field's value, starting from [initial]. */
+/** Remembers a text field's value, starting from [initial]; kept when the phone is turned. */
 @Composable
-fun rememberText(initial: String = "") = remember { mutableStateOf(initial) }
+fun rememberText(initial: String = "") = rememberSaveable { mutableStateOf(initial) }
 
 @Composable
 fun Muted(text: String, modifier: Modifier = Modifier) {

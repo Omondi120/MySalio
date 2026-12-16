@@ -50,7 +50,9 @@ return [
     |
     */
 
-    'expiration' => null,
+    // Device tokens stop working this many minutes after sign-in (default 90 days); the person signs in again.
+    // SANCTUM_EXPIRATION=null turns expiry off.
+    'expiration' => is_null($expiration = env('SANCTUM_EXPIRATION', 60 * 24 * 90)) ? null : (int) $expiration,
 
     /*
     |--------------------------------------------------------------------------
@@ -65,7 +67,7 @@ return [
     |
     */
 
-    'token_prefix' => env('SANCTUM_TOKEN_PREFIX', ''),
+    'token_prefix' => env('SANCTUM_TOKEN_PREFIX', 'msl_'),
 
     /*
     |--------------------------------------------------------------------------

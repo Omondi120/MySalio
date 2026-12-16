@@ -142,7 +142,7 @@ fun PremiumSheet(perk: Perk, notify: Notify, onDismiss: () -> Unit) {
         // What Premium adds, two by two
         val perks = listOf(
             "📊" to (L("Insights", "Uchambuzi") to L("Trends and payday forecast", "Mwenendo na utabiri wa mshahara")),
-            "📅" to (L("Your year", "Mwaka wako") to L("Every month side by side", "Kila mwezi bega kwa bega")),
+            "🗂️" to (L("Your year", "Mwaka wako") to L("Every month side by side", "Kila mwezi bega kwa bega")),
             "✓" to (L("Summaries", "Muhtasari") to L("Every month-end", "Kila mwisho wa mwezi")),
             "◎" to (L("Goals", "Malengo") to L("Track how close", "Fuatilia ulipofika")),
         )
@@ -175,7 +175,7 @@ fun PremiumSheet(perk: Perk, notify: Notify, onDismiss: () -> Unit) {
             modifier = Modifier.fillMaxWidth().height(60.dp),
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(if (t == Tier.TRIAL) L("Keep Premium after $end", "Endelea na Premium baada ya $end") else L("Continue with M-Pesa", "Endelea na M-Pesa"), fontWeight = FontWeight.Bold)
+                Text(if (t == Tier.TRIAL) L("Keep Premium after $end", "Endelea na Premium baada ya $end") else L("M-Pesa · opens at launch", "M-Pesa · itafunguliwa uzinduzi"), fontWeight = FontWeight.Bold)
                 Text(if (t == Tier.TRIAL) L("$amt $per from $end · cancel anytime", "$amt $per kuanzia $end · sitisha wakati wowote") else L("$amt $per · cancel anytime", "$amt $per · sitisha wakati wowote"),
                     style = MaterialTheme.typography.labelSmall)
             }

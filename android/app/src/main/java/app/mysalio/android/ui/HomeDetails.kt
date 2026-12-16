@@ -171,7 +171,9 @@ private fun SafeSheet(ctx: Ctx, close: () -> Unit, onAdd: () -> Unit) {
             row(L("Spendable at start of today", "Cha kutumia leo asubuhi"), signed(c.spendable + c.spentToday), true),
             row(L("÷ ${days(c.daysLeft)} left, including today", "÷ ${days(c.daysLeft)} zilizobaki, pamoja na leo"), L("${kes(c.dailyGuide)} a day", "${kes(c.dailyGuide)} kwa siku")),
             if (c.spentToday > 0) row(L("Spent today", "Umetumia leo"), minus(c.spentToday)) else null,
-            row(L("Safe to spend today", "Salama kutumia leo"), signed(safe), true),
+            // Same wording as the headline: once over, a positive amount "over", never a minus sign
+            if (safe < 0) row(L("Over today's guide by", "Umezidi mwongozo wa leo kwa"), kes(-safe), true)
+            else row(L("Safe to spend today", "Salama kutumia leo"), kes(safe), true),
         ))
         WeekChart(ctx)
         val todays = newest(c.tx.filter { it.date == ctx.today })
@@ -368,8 +370,6 @@ fun shortAmt(v: Long): String = when {
     else -> v.toString()
 }
 
-private fun weekdayShort(d: String): String =
-    java.time.LocalDate.parse(d).dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, if (app.mysalio.android.data.Lang.sw) java.util.Locale.forLanguageTag("sw") else java.util.Locale.UK)
 
 /* ---------- This week (in Safe to spend): each day against that day's guide ---------- */
 @Composable
@@ -393,7 +393,8 @@ private fun WeekChart(ctx: Ctx) {
                         if (!fut) {
                             // The bar's track reaches the day's guide or its spending, whichever is higher
                             val trackH = (maxOf(d.spent.toDouble(), d.guide) / max * h).toFloat() + 4f
-                            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(trackH.dp).background(P.track, MaterialTheme.shapes.small))
+                            // Faint, so a day with no spending never reads as a bar
+                            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(trackH.dp).background(P.track.copy(alpha = 0.45f), MaterialTheme.shapes.small))
                             val barH = (d.spent / max * h).toFloat()
                             if (barH > 0) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(barH.dp).background(if (isOver) P.red else P.ok, MaterialTheme.shapes.small))
                             if (d.guide > 0) androidx.compose.foundation.layout.Box(
@@ -456,7 +457,7 @@ private fun MonthSheet(ctx: Ctx, close: () -> Unit) {
         }
         SecHead(L("Daily spending", "Matumizi ya kila siku"), L("${days(overDays)} over the guide", "siku $overDays zimezidi mwongozo"))
         SectionCard {
-            val wd = if (app.mysalio.android.data.Lang.sw) listOf("J", "J", "J", "A", "I", "J", "J") else listOf("M", "T", "W", "T", "F", "S", "S")
+            val wd = (0..6).map(::weekdayShort)
             Row(Modifier.fillMaxWidth()) { for (x in wd) Text(x, Modifier.weight(1f), color = P.muted, style = MaterialTheme.typography.labelSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
             val lead = start.dayOfWeek.value - 1 // Monday first
             val cells = List(lead) { null } + List(total) { start.plusDays(it.toLong()).toString() }

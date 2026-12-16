@@ -33,6 +33,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.Icon
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import app.mysalio.android.data.BudgetMapper
 import app.mysalio.android.data.Col
 import app.mysalio.android.data.L
@@ -83,16 +95,20 @@ fun HomeScreen(
             style = MaterialTheme.typography.headlineSmall,
         )
         // The month's dates open the calendar, as the one-file app's header does
-        Text(
-            "▦  ${shortDate(cal.ymStart(ym))} – ${shortDate(cal.ymEnd(ym))} · " + L("${days(c.daysLeft)} left", "${days(c.daysLeft)} zimebaki") + "  ›",
-            color = P.muted, style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.clip(MaterialTheme.shapes.small).clickable(onClickLabel = L("Open the calendar", "Fungua kalenda")) { sheet = HomeSheet.Month }.padding(vertical = 4.dp),
-        )
-
-        // Last week's and last year's reviews, and the trial, when there's something to see
-        HomeCards(core, today, notify, onYear = onYear, onWeek = onWeek, onPremium = { onPremium(Perk.PLAN) })
+        val dates = "${shortDate(cal.ymStart(ym))} – ${shortDate(cal.ymEnd(ym))} · " + L("${days(c.daysLeft)} left", "${days(c.daysLeft)} zimebaki")
+        Row(
+            Modifier.clip(MaterialTheme.shapes.small).heightIn(min = 48.dp)
+                .clickable(onClickLabel = L("Open the calendar", "Fungua kalenda")) { sheet = HomeSheet.Month }
+                .clearAndSetSemantics { contentDescription = dates; role = Role.Button }.padding(end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(LineIcons.Calendar, null, tint = P.muted, modifier = Modifier.size(18.dp))
+            Text("  $dates", color = P.muted, style = MaterialTheme.typography.bodyMedium)
+            Icon(LineIcons.Right, null, tint = P.muted, modifier = Modifier.size(16.dp))
+        }
 
         if (!c.hasPlan) {
+            HomeCards(core, today, notify, onYear = onYear, onWeek = onWeek, onPremium = { onPremium(Perk.PLAN) })
             SectionCard {
                 Sprout(Modifier.align(Alignment.CenterHorizontally))
                 Text(L("Plan ${monthLabel(ym)}", "Panga ${monthLabel(ym)}"), style = MaterialTheme.typography.titleMedium)
@@ -116,14 +132,19 @@ fun HomeScreen(
 
         Hero(c.spendable, c.safeToday, c.spentToday, c.dailyGuide) { sheet = HomeSheet.Safe }
 
-        // Two tiles under the hero, each opening how it's made up
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Two tiles under the hero, each opening how it's made up; stacked when the phone's text is large
+        val tiles: @Composable (Modifier) -> Unit = { m ->
             StatTile(L("Spendable left", "Kilichobaki kutumia"), c.spendable, L("of ${kes(c.income)} income", "kati ya mapato ya ${kes(c.income)}"),
-                neg = c.spendable < 0, modifier = Modifier.weight(1f)) { sheet = HomeSheet.Spendable }
+                neg = c.spendable < 0, modifier = m) { sheet = HomeSheet.Spendable }
             StatTile(L("Reserved", "Kilichotengwa"), c.unpaidFixed + c.saveTotal,
                 if (c.unpaidLoans > 0) L("Unpaid bills, loans + savings", "Bili, mikopo + akiba") else L("Unpaid bills + savings", "Bili zisizolipwa + akiba"),
-                modifier = Modifier.weight(1f)) { sheet = HomeSheet.Reserved }
+                modifier = m) { sheet = HomeSheet.Reserved }
         }
+        if (LocalDensity.current.fontScale >= 1.3f) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { tiles(Modifier.fillMaxWidth()) }
+        else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { tiles(Modifier.weight(1f)) }
+
+        // Last week's and last year's reviews, and the trial: under the main number, never above it
+        HomeCards(core, today, notify, onYear = onYear, onWeek = onWeek, onPremium = { onPremium(Perk.PLAN) })
 
         // Needs attention: bills not paid yet, soonest due first, each one tap from paid
         val unpaid = byDue(BudgetMapper.linesOf(snap, ym).filter { it.str("type") == "fixed" && !it.bool("paid") })
@@ -231,10 +252,11 @@ private fun Hero(spendable: Long, safeToday: Double, spentToday: Long, guide: Do
             color = if (over) Color(0xFFFFD0D0) else P.heroSub, fontWeight = FontWeight.SemiBold,
         )
         Money(big, 52, P.heroInk)
-        Row {
-            Text(L("Spent ${kes(spentToday)}", "Umetumia ${kes(spentToday)}"), color = P.heroInk, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-            Text(L(" of ${kes(guide)} for today", " kati ya ${kes(guide)} ya leo"), color = P.heroInk.copy(alpha = 0.85f), style = MaterialTheme.typography.bodyMedium)
-        }
+        // One text, so it wraps as a sentence at large text sizes
+        Text(buildAnnotatedString {
+            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = P.heroInk)) { append(L("Spent ${kes(spentToday)}", "Umetumia ${kes(spentToday)}")) }
+            withStyle(SpanStyle(color = P.heroInk.copy(alpha = 0.85f))) { append(L(" of ${kes(guide)} for today", " kati ya ${kes(guide)} ya leo")) }
+        }, style = MaterialTheme.typography.bodyMedium)
         val used = if (guide > 0) (spentToday / guide).toFloat().coerceIn(0f, 1f) else 1f
         Bar(used, if (over) Color(0xFFFFB4B4) else P.heroFill, if (over) Color.White.copy(alpha = 0.2f) else P.heroTrack, 8)
     }
@@ -246,7 +268,11 @@ fun Money(v: Long, size: Int, color: Color, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.Top) {
         Text("KES", color = color.copy(alpha = 0.62f), fontWeight = FontWeight.SemiBold, fontFamily = Inter, fontSize = (size * 0.38f).coerceAtLeast(11f).sp,
             modifier = Modifier.padding(top = (size * 0.12f).dp, end = (size * 0.12f).dp))
-        Text(num(v), style = BigMoney.copy(fontSize = size.sp, lineHeight = size.sp), color = color)
+        // Shrinks to fit rather than breaking a big amount across lines (large text, millions)
+        BasicText(
+            num(v), style = BigMoney.copy(fontSize = size.sp, lineHeight = size.sp, color = color), maxLines = 1, softWrap = false,
+            autoSize = TextAutoSize.StepBased(minFontSize = (size * 0.45f).sp, maxFontSize = size.sp),
+        )
     }
 }
 
@@ -274,8 +300,10 @@ private fun StatTile(label: String, v: Long, sub: String, neg: Boolean = false, 
 @Composable
 fun SecHead(text: String, right: String? = null, onClick: (() -> Unit)? = null) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 8.dp).let { if (onClick != null) it.clip(MaterialTheme.shapes.extraSmall).clickable(onClick = onClick) else it }.padding(horizontal = 4.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.Bottom,
+        Modifier.fillMaxWidth().padding(top = 4.dp)
+            .let { if (onClick != null) it.clip(MaterialTheme.shapes.extraSmall).heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick) else it }
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        verticalAlignment = if (onClick != null) Alignment.CenterVertically else Alignment.Bottom,
     ) {
         Text(text, Modifier.weight(1f), color = P.muted, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
         if (right != null) Text(right, color = P.muted, style = MaterialTheme.typography.bodyMedium)
@@ -284,7 +312,8 @@ fun SecHead(text: String, right: String? = null, onClick: (() -> Unit)? = null) 
 
 @Composable
 fun Badge(text: String, ink: Color, bg: Color) {
-    Box(Modifier.size(36.dp).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
+    // Decoration only: the row it sits in says what it is, so screen readers skip the symbol
+    Box(Modifier.size(36.dp).clip(CircleShape).background(bg).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
         Text(text, color = ink, fontWeight = FontWeight.Bold)
     }
 }
@@ -361,7 +390,7 @@ fun LimitRow(snap: Snapshot, x: CategoryLimit, prevYm: String, onClick: () -> Un
 @Composable
 fun toneColor(t: CategoryTone): Color = when (t) {
     CategoryTone.OK -> P.ok
-    CategoryTone.AMBER -> Color(0xFFD08A1E)
+    CategoryTone.AMBER -> P.amber
     CategoryTone.LIMIT_REACHED, CategoryTone.OVER -> P.red
 }
 
