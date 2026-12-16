@@ -1,0 +1,23 @@
+// MySalio shared core: the budget maths every app uses (Android, iOS, web, and server-side checks).
+// Pure Kotlin in commonMain with no dependencies, so it builds for every target below.
+plugins {
+    kotlin("multiplatform") version "2.4.0"
+}
+
+group = "app.mysalio"
+version = "0.1.0"
+
+kotlin {
+    jvmToolchain(17)
+
+    jvm()                       // Android apps and server-side tools use the JVM build
+    js(IR) { browser(); nodejs(); binaries.library() }  // the React web app
+    iosArm64()                  // iPhone (needs a Mac to build)
+    iosSimulatorArm64()
+
+    sourceSets {
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
+    }
+}
