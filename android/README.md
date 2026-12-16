@@ -1,0 +1,47 @@
+# MySalio for Android
+
+Native Android app (Kotlin + Jetpack Compose). The budget maths comes from the shared core in `../core`
+(the same numbers as the web app, checked by tests), and data syncs with the Laravel backend in `../backend`.
+
+## What works
+
+- **Home**: Safe to spend today, month summary, "Will I make it to payday?" forecast, spending limits.
+- **Add spending** (the + button): amount, category, M-Pesa / Cash / Bank, today or yesterday, note.
+- **Records**: purchases by day for any month; tap one to delete it.
+- **Budget**: income, bills (tick when paid), savings, spending limits; copy last month's plan.
+- **Account**: sign in with a phone number and SMS code to back up and sync; sign out; delete the account;
+  your name and the day your month starts.
+- Works offline. Everything is saved on the phone first and synced when there is a connection.
+
+Not yet: Kiswahili, savings goals screen, extra income, custom categories, notifications.
+
+## Build
+
+Needs Android Studio (for its JDK and the Android SDK). From this folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\build.ps1
+```
+
+This runs the unit tests and builds `app-debug.apk`. Build output goes to `%USERPROFILE%\.mysalio-build`,
+outside OneDrive, so OneDrive doesn't upload thousands of temporary files. The log is in `build\last-build.log`.
+You can also open this folder in Android Studio.
+
+## Try it on the emulator
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\emulator.ps1 -TestData
+```
+
+This starts the emulator, installs the app and loads the web app's December sample ("Isaya").
+**Test data is for the emulator only.** `tools\tour.ps1` then screenshots every tab into `build\screens`.
+
+The debug app talks to a backend on your PC at `http://10.0.2.2:8000/api/` (the emulator's name for your PC).
+Start it with `php artisan serve` in `../backend`. Codes are written to the backend's log while `SMS_DRIVER=log`.
+Release builds have no server address yet; set `API_BASE` in `app/build.gradle.kts` once the backend is hosted.
+
+## Tests
+
+- `StoreTest`: saving, sync bookkeeping and conflict rules on the phone.
+- `BudgetMapperTest`: runs every web-app scenario in `../core/testdata/golden.json` through the app's own
+  data format and checks the numbers match the web app.

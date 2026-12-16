@@ -1,0 +1,134 @@
+package app.mysalio.android.data
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** Names of the record collections, the same as the backend's. */
+object Col {
+    const val CATEGORIES = "categories"
+    const val MONTHS = "months"
+    const val EXTRA = "extra_incomes"
+    const val LINES = "budget_lines"
+    const val TX = "transactions"
+    const val GOALS = "goals"
+    const val GOAL_MOVES = "goal_moves"
+    const val SETTINGS = "settings"
+    val ALL = listOf(CATEGORIES, MONTHS, EXTRA, LINES, TX, GOALS, GOAL_MOVES, SETTINGS)
+}
+
+/**
+ * One record as it's stored and synced. [fields] uses the backend's field names (snake_case); values are
+ * String, Long, Boolean or null. [updatedAt] is when it last changed (ms); [dirty] = changed here, not yet synced.
+ */
+data class Rec(
+    val id: String,
+    val updatedAt: Long,
+    val deleted: Boolean = false,
+    val fields: Map<String, Any?> = emptyMap(),
+    val dirty: Boolean = false,
+) {
+    fun str(k: String): String? = fields[k] as? String
+    fun long(k: String): Long? = (fields[k] as? Number)?.toLong()
+    fun bool(k: String): Boolean = fields[k] == true
+}
+
+/** Sign-in and sync position. */
+data class Meta(
+    val token: String? = null,
+    val phone: String? = null,
+    val cursor: Long = 0,
+    val lastSyncAt: Long? = null,
+)
+
+data class Snapshot(
+    val data: Map<String, Map<String, Rec>> = emptyMap(),
+    val meta: Meta = Meta(),
+) {
+    fun all(col: String): Collection<Rec> = data[col]?.values ?: emptyList()
+    fun live(col: String): List<Rec> = all(col).filter { !it.deleted }
+    fun get(col: String, id: String): Rec? = data[col]?.get(id)?.takeIf { !it.deleted }
+    fun setting(key: String): Any? = get(Col.SETTINGS, key)?.fields?.get("value")
+    val signedIn: Boolean get() = meta.token != null
+    val unsynced: Int get() = data.values.sumOf { m -> m.values.count { it.dirty } }
+}
+
+/**
+ * The phone's copy of the budget. Every change is saved straight away through [persist], marked unsynced, and
+ * timestamped so the latest change wins when phones sync. Thread-safe; [state] updates after every change.
+ */
+class Store(
+    initial: Snapshot,
+    private val persist: (Snapshot) -> Unit,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    private val _state = MutableStateFlow(initial)
+    val state: StateFlow<Snapshot> = _state
+    val snap: Snapshot get() = _state.value
+
+    @Synchronized
+    private fun update(f: (Snapshot) -> Snapshot) {
+        val next = f(_state.value)
+        if (next != _state.value) {
+            persist(next)
+            _state.value = next
+        }
+    }
+
+    private fun Snapshot.with(col: String, rec: Rec): Snapshot =
+        copy(data = data + (col to ((data[col] ?: emptyMap()) + (rec.id to rec))))
+
+    /** A change time later than both the clock and the record's last change, so edits always move forward. */
+    private fun stamp(s: Snapshot, col: String, id: String): Long =
+        maxOf(clock(), (s.data[col]?.get(id)?.updatedAt ?: 0) + 1)
+
+    /** Creates or replaces a record. */
+    fun put(col: String, id: String, fields: Map<String, Any?>) = update { s ->
+        s.with(col, Rec(id, stamp(s, col, id), false, fields, dirty = true))
+    }
+
+    /** Changes some fields of an existing record (or creates it with just those). */
+    fun patch(col: String, id: String, changes: Map<String, Any?>) = update { s ->
+        val old = s.get(col, id)?.fields ?: emptyMap()
+        s.with(col, Rec(id, stamp(s, col, id), false, old + changes, dirty = true))
+    }
+
+    fun delete(col: String, id: String) = update { s ->
+        if (s.data[col]?.get(id) == null) s else s.with(col, Rec(id, stamp(s, col, id), deleted = true, dirty = true))
+    }
+
+    fun setSetting(key: String, value: Any?) = put(Col.SETTINGS, key, mapOf("value" to value))
+
+    /** Records to send, oldest change first. */
+    fun dirtyBatch(max: Int): List<Pair<String, Rec>> =
+        snap.data.flatMap { (col, m) -> m.values.filter { it.dirty }.map { col to it } }
+            .sortedBy { it.second.updatedAt }.take(max)
+
+    /** After a push: records unchanged since they were sent are now in sync. */
+    fun markSent(sent: List<Pair<String, Rec>>) = update { s ->
+        var out = s
+        for ((col, rec) in sent) {
+            val now = out.data[col]?.get(rec.id) ?: continue
+            if (now.updatedAt == rec.updatedAt && now.dirty) out = out.with(col, now.copy(dirty = false))
+        }
+        out
+    }
+
+    /** Takes a record from the server unless this phone has a newer unsynced change to it. */
+    fun applyRemote(changes: List<Pair<String, Rec>>, cursor: Long, syncedAt: Long) = update { s ->
+        var out = s
+        for ((col, rec) in changes) {
+            val local = out.data[col]?.get(rec.id)
+            if (local != null && local.dirty && local.updatedAt > rec.updatedAt) continue
+            out = out.with(col, rec.copy(dirty = false))
+        }
+        out.copy(meta = out.meta.copy(cursor = cursor, lastSyncAt = syncedAt))
+    }
+
+    fun signedIn(token: String, phone: String) = update { it.copy(meta = it.meta.copy(token = token, phone = phone)) }
+
+    /** The server no longer accepts this sign-in: keep the data, drop the token. */
+    fun tokenRevoked() = update { it.copy(meta = it.meta.copy(token = null)) }
+
+    /** Signs out and removes this person's budget from the phone (it stays in their account). */
+    fun wipe(seed: Snapshot) = update { seed }
+}

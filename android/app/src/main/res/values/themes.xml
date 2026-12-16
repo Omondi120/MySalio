@@ -1,0 +1,7 @@
+<resources>
+    <!-- Window theme only; the app itself is drawn by Compose (ui/Theme.kt) -->
+    <style name="Theme.MySalio" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/cream</item>
+        <item name="android:statusBarColor">@color/deep_green</item>
+    </style>
+</resources>

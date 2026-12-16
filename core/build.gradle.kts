@@ -7,11 +7,14 @@ plugins {
 group = "app.mysalio"
 version = "0.1.0"
 
-kotlin {
-    jvmToolchain(17)
+// Build output outside the (OneDrive-synced) project folder
+layout.buildDirectory.set(File(System.getProperty("user.home"), ".mysalio-build/core"))
 
-    jvm()                       // Android apps and server-side tools use the JVM build
-    js(IR) { browser(); nodejs(); binaries.library() }  // the React web app
+kotlin {
+    jvm {                       // Android apps and server-side tools use the JVM build
+        compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+    }
+    js { browser(); nodejs(); binaries.library() }  // the React web app
     iosArm64()                  // iPhone (needs a Mac to build)
     iosSimulatorArm64()
 

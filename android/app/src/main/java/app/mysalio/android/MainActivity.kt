@@ -1,0 +1,17 @@
+package app.mysalio.android
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import app.mysalio.android.ui.MySalioApp
+import app.mysalio.android.ui.MySalioTheme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val app = application as MySalioApplication
+        setContent { MySalioTheme { MySalioApp(app) } }
+    }
+}

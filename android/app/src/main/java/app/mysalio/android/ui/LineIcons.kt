@@ -1,0 +1,31 @@
+package app.mysalio.android.ui
+
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.unit.dp
+
+/** The app's line icons (24×24, 2px stroke), drawn from path data like the web app's. */
+object LineIcons {
+    private fun icon(name: String, d: String): ImageVector =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).addPath(
+            pathData = addPathNodes(d),
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ).build()
+
+    val Home = icon("home", "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10")
+    val Records = icon("records", "M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01")
+    val Budget = icon("budget", "M3 7h18v13H3zM3 7l2-4h14l2 4M16 13.5h2")
+    val Account = icon("account", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0")
+    val Plus = icon("plus", "M12 5v14M5 12h14")
+    val Close = icon("close", "M6 6l12 12M18 6L6 18")
+    val Left = icon("left", "M15 6l-6 6 6 6")
+    val Right = icon("right", "M9 6l6 6-6 6")
+}
