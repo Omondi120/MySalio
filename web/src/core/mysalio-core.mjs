@@ -263,20 +263,23 @@ protoOf(BudgetCalendar).g6 = function (ym, ds) {
   var tmp$ret$0 = add(this_0, fromInt(1));
   return convertToInt(tmp$ret$0);
 };
-protoOf(BudgetCalendar).h6 = function (ym) {
+protoOf(BudgetCalendar).h6 = function (ym, n) {
+  return Dates_instance.x5(this.d6(ym), n - 1 | 0);
+};
+protoOf(BudgetCalendar).i6 = function (ym) {
   return !(this.c6_1 === 1) ? this.g6(ym, this.e6(ym)) : Dates_instance.z5(toInt(substring(ym, 0, 4)), toInt(substring(ym, 5, 7)));
 };
 function Category(id, carry) {
   carry = carry === VOID ? false : carry;
-  this.i6_1 = id;
-  this.j6_1 = carry;
+  this.j6_1 = id;
+  this.k6_1 = carry;
 }
 protoOf(Category).toString = function () {
-  return 'Category(id=' + this.i6_1 + ', carry=' + this.j6_1 + ')';
+  return 'Category(id=' + this.j6_1 + ', carry=' + this.k6_1 + ')';
 };
 protoOf(Category).hashCode = function () {
-  var result = getStringHashCode(this.i6_1);
-  result = imul(result, 31) + getBooleanHashCode(this.j6_1) | 0;
+  var result = getStringHashCode(this.j6_1);
+  result = imul(result, 31) + getBooleanHashCode(this.k6_1) | 0;
   return result;
 };
 protoOf(Category).equals = function (other) {
@@ -284,9 +287,9 @@ protoOf(Category).equals = function (other) {
     return true;
   if (!(other instanceof Category))
     return false;
-  if (!(this.i6_1 === other.i6_1))
-    return false;
   if (!(this.j6_1 === other.j6_1))
+    return false;
+  if (!(this.k6_1 === other.k6_1))
     return false;
   return true;
 };
@@ -313,29 +316,29 @@ function Line(id, type, amount, catId, isLoan, paid, paidAmt, due, goalId) {
   paidAmt = paidAmt === VOID ? null : paidAmt;
   due = due === VOID ? null : due;
   goalId = goalId === VOID ? null : goalId;
-  this.k6_1 = id;
-  this.l6_1 = type;
-  this.m6_1 = amount;
-  this.n6_1 = catId;
-  this.o6_1 = isLoan;
-  this.p6_1 = paid;
-  this.q6_1 = paidAmt;
-  this.r6_1 = due;
-  this.s6_1 = goalId;
+  this.l6_1 = id;
+  this.m6_1 = type;
+  this.n6_1 = amount;
+  this.o6_1 = catId;
+  this.p6_1 = isLoan;
+  this.q6_1 = paid;
+  this.r6_1 = paidAmt;
+  this.s6_1 = due;
+  this.t6_1 = goalId;
 }
 protoOf(Line).toString = function () {
-  return 'Line(id=' + this.k6_1 + ', type=' + this.l6_1.toString() + ', amount=' + this.m6_1.toString() + ', catId=' + this.n6_1 + ', isLoan=' + this.o6_1 + ', paid=' + this.p6_1 + ', paidAmt=' + toString(this.q6_1) + ', due=' + this.r6_1 + ', goalId=' + this.s6_1 + ')';
+  return 'Line(id=' + this.l6_1 + ', type=' + this.m6_1.toString() + ', amount=' + this.n6_1.toString() + ', catId=' + this.o6_1 + ', isLoan=' + this.p6_1 + ', paid=' + this.q6_1 + ', paidAmt=' + toString(this.r6_1) + ', due=' + this.s6_1 + ', goalId=' + this.t6_1 + ')';
 };
 protoOf(Line).hashCode = function () {
-  var result = getStringHashCode(this.k6_1);
-  result = imul(result, 31) + this.l6_1.hashCode() | 0;
+  var result = getStringHashCode(this.l6_1);
   result = imul(result, 31) + this.m6_1.hashCode() | 0;
-  result = imul(result, 31) + (this.n6_1 == null ? 0 : getStringHashCode(this.n6_1)) | 0;
-  result = imul(result, 31) + getBooleanHashCode(this.o6_1) | 0;
+  result = imul(result, 31) + this.n6_1.hashCode() | 0;
+  result = imul(result, 31) + (this.o6_1 == null ? 0 : getStringHashCode(this.o6_1)) | 0;
   result = imul(result, 31) + getBooleanHashCode(this.p6_1) | 0;
-  result = imul(result, 31) + (this.q6_1 == null ? 0 : this.q6_1.hashCode()) | 0;
-  result = imul(result, 31) + (this.r6_1 == null ? 0 : this.r6_1) | 0;
-  result = imul(result, 31) + (this.s6_1 == null ? 0 : getStringHashCode(this.s6_1)) | 0;
+  result = imul(result, 31) + getBooleanHashCode(this.q6_1) | 0;
+  result = imul(result, 31) + (this.r6_1 == null ? 0 : this.r6_1.hashCode()) | 0;
+  result = imul(result, 31) + (this.s6_1 == null ? 0 : this.s6_1) | 0;
+  result = imul(result, 31) + (this.t6_1 == null ? 0 : getStringHashCode(this.t6_1)) | 0;
   return result;
 };
 protoOf(Line).equals = function (other) {
@@ -343,36 +346,36 @@ protoOf(Line).equals = function (other) {
     return true;
   if (!(other instanceof Line))
     return false;
-  if (!(this.k6_1 === other.k6_1))
+  if (!(this.l6_1 === other.l6_1))
     return false;
-  if (!this.l6_1.equals(other.l6_1))
+  if (!this.m6_1.equals(other.m6_1))
     return false;
-  if (!equalsLong(this.m6_1, other.m6_1))
+  if (!equalsLong(this.n6_1, other.n6_1))
     return false;
-  if (!(this.n6_1 == other.n6_1))
-    return false;
-  if (!(this.o6_1 === other.o6_1))
+  if (!(this.o6_1 == other.o6_1))
     return false;
   if (!(this.p6_1 === other.p6_1))
     return false;
-  if (!equals(this.q6_1, other.q6_1))
+  if (!(this.q6_1 === other.q6_1))
     return false;
-  if (!(this.r6_1 == other.r6_1))
+  if (!equals(this.r6_1, other.r6_1))
     return false;
   if (!(this.s6_1 == other.s6_1))
+    return false;
+  if (!(this.t6_1 == other.t6_1))
     return false;
   return true;
 };
 function Extra(amount, date) {
-  this.t6_1 = amount;
-  this.u6_1 = date;
+  this.u6_1 = amount;
+  this.v6_1 = date;
 }
 protoOf(Extra).toString = function () {
-  return 'Extra(amount=' + this.t6_1.toString() + ', date=' + this.u6_1 + ')';
+  return 'Extra(amount=' + this.u6_1.toString() + ', date=' + this.v6_1 + ')';
 };
 protoOf(Extra).hashCode = function () {
-  var result = this.t6_1.hashCode();
-  result = imul(result, 31) + getStringHashCode(this.u6_1) | 0;
+  var result = this.u6_1.hashCode();
+  result = imul(result, 31) + getStringHashCode(this.v6_1) | 0;
   return result;
 };
 protoOf(Extra).equals = function (other) {
@@ -380,9 +383,9 @@ protoOf(Extra).equals = function (other) {
     return true;
   if (!(other instanceof Extra))
     return false;
-  if (!equalsLong(this.t6_1, other.t6_1))
+  if (!equalsLong(this.u6_1, other.u6_1))
     return false;
-  if (!(this.u6_1 === other.u6_1))
+  if (!(this.v6_1 === other.v6_1))
     return false;
   return true;
 };
@@ -390,17 +393,17 @@ function Month(income, extra, lines) {
   income = income === VOID ? new Long(0, 0) : income;
   extra = extra === VOID ? emptyList() : extra;
   lines = lines === VOID ? emptyList() : lines;
-  this.v6_1 = income;
-  this.w6_1 = extra;
-  this.x6_1 = lines;
+  this.w6_1 = income;
+  this.x6_1 = extra;
+  this.y6_1 = lines;
 }
 protoOf(Month).toString = function () {
-  return 'Month(income=' + this.v6_1.toString() + ', extra=' + toString_0(this.w6_1) + ', lines=' + toString_0(this.x6_1) + ')';
+  return 'Month(income=' + this.w6_1.toString() + ', extra=' + toString_0(this.x6_1) + ', lines=' + toString_0(this.y6_1) + ')';
 };
 protoOf(Month).hashCode = function () {
-  var result = this.v6_1.hashCode();
-  result = imul(result, 31) + hashCode(this.w6_1) | 0;
+  var result = this.w6_1.hashCode();
   result = imul(result, 31) + hashCode(this.x6_1) | 0;
+  result = imul(result, 31) + hashCode(this.y6_1) | 0;
   return result;
 };
 protoOf(Month).equals = function (other) {
@@ -408,28 +411,28 @@ protoOf(Month).equals = function (other) {
     return true;
   if (!(other instanceof Month))
     return false;
-  if (!equalsLong(this.v6_1, other.v6_1))
-    return false;
-  if (!equals(this.w6_1, other.w6_1))
+  if (!equalsLong(this.w6_1, other.w6_1))
     return false;
   if (!equals(this.x6_1, other.x6_1))
+    return false;
+  if (!equals(this.y6_1, other.y6_1))
     return false;
   return true;
 };
 function Tx(id, date, amount, catId) {
-  this.y6_1 = id;
-  this.z6_1 = date;
-  this.a7_1 = amount;
-  this.b7_1 = catId;
+  this.z6_1 = id;
+  this.a7_1 = date;
+  this.b7_1 = amount;
+  this.c7_1 = catId;
 }
 protoOf(Tx).toString = function () {
-  return 'Tx(id=' + this.y6_1 + ', date=' + this.z6_1 + ', amount=' + this.a7_1.toString() + ', catId=' + this.b7_1 + ')';
+  return 'Tx(id=' + this.z6_1 + ', date=' + this.a7_1 + ', amount=' + this.b7_1.toString() + ', catId=' + this.c7_1 + ')';
 };
 protoOf(Tx).hashCode = function () {
-  var result = getStringHashCode(this.y6_1);
-  result = imul(result, 31) + getStringHashCode(this.z6_1) | 0;
-  result = imul(result, 31) + this.a7_1.hashCode() | 0;
-  result = imul(result, 31) + getStringHashCode(this.b7_1) | 0;
+  var result = getStringHashCode(this.z6_1);
+  result = imul(result, 31) + getStringHashCode(this.a7_1) | 0;
+  result = imul(result, 31) + this.b7_1.hashCode() | 0;
+  result = imul(result, 31) + getStringHashCode(this.c7_1) | 0;
   return result;
 };
 protoOf(Tx).equals = function (other) {
@@ -437,31 +440,31 @@ protoOf(Tx).equals = function (other) {
     return true;
   if (!(other instanceof Tx))
     return false;
-  if (!(this.y6_1 === other.y6_1))
-    return false;
   if (!(this.z6_1 === other.z6_1))
     return false;
-  if (!equalsLong(this.a7_1, other.a7_1))
+  if (!(this.a7_1 === other.a7_1))
     return false;
-  if (!(this.b7_1 === other.b7_1))
+  if (!equalsLong(this.b7_1, other.b7_1))
+    return false;
+  if (!(this.c7_1 === other.c7_1))
     return false;
   return true;
 };
 function GoalMove(amount) {
-  this.c7_1 = amount;
+  this.d7_1 = amount;
 }
 protoOf(GoalMove).toString = function () {
-  return 'GoalMove(amount=' + this.c7_1.toString() + ')';
+  return 'GoalMove(amount=' + this.d7_1.toString() + ')';
 };
 protoOf(GoalMove).hashCode = function () {
-  return this.c7_1.hashCode();
+  return this.d7_1.hashCode();
 };
 protoOf(GoalMove).equals = function (other) {
   if (this === other)
     return true;
   if (!(other instanceof GoalMove))
     return false;
-  if (!equalsLong(this.c7_1, other.c7_1))
+  if (!equalsLong(this.d7_1, other.d7_1))
     return false;
   return true;
 };
@@ -469,21 +472,21 @@ function Goal(id, target, start, by, moves) {
   start = start === VOID ? new Long(0, 0) : start;
   by = by === VOID ? null : by;
   moves = moves === VOID ? emptyList() : moves;
-  this.d7_1 = id;
-  this.e7_1 = target;
-  this.f7_1 = start;
-  this.g7_1 = by;
-  this.h7_1 = moves;
+  this.e7_1 = id;
+  this.f7_1 = target;
+  this.g7_1 = start;
+  this.h7_1 = by;
+  this.i7_1 = moves;
 }
 protoOf(Goal).toString = function () {
-  return 'Goal(id=' + this.d7_1 + ', target=' + this.e7_1.toString() + ', start=' + this.f7_1.toString() + ', by=' + this.g7_1 + ', moves=' + toString_0(this.h7_1) + ')';
+  return 'Goal(id=' + this.e7_1 + ', target=' + this.f7_1.toString() + ', start=' + this.g7_1.toString() + ', by=' + this.h7_1 + ', moves=' + toString_0(this.i7_1) + ')';
 };
 protoOf(Goal).hashCode = function () {
-  var result = getStringHashCode(this.d7_1);
-  result = imul(result, 31) + this.e7_1.hashCode() | 0;
+  var result = getStringHashCode(this.e7_1);
   result = imul(result, 31) + this.f7_1.hashCode() | 0;
-  result = imul(result, 31) + (this.g7_1 == null ? 0 : getStringHashCode(this.g7_1)) | 0;
-  result = imul(result, 31) + hashCode(this.h7_1) | 0;
+  result = imul(result, 31) + this.g7_1.hashCode() | 0;
+  result = imul(result, 31) + (this.h7_1 == null ? 0 : getStringHashCode(this.h7_1)) | 0;
+  result = imul(result, 31) + hashCode(this.i7_1) | 0;
   return result;
 };
 protoOf(Goal).equals = function (other) {
@@ -491,15 +494,15 @@ protoOf(Goal).equals = function (other) {
     return true;
   if (!(other instanceof Goal))
     return false;
-  if (!(this.d7_1 === other.d7_1))
-    return false;
-  if (!equalsLong(this.e7_1, other.e7_1))
+  if (!(this.e7_1 === other.e7_1))
     return false;
   if (!equalsLong(this.f7_1, other.f7_1))
     return false;
-  if (!(this.g7_1 == other.g7_1))
+  if (!equalsLong(this.g7_1, other.g7_1))
     return false;
-  if (!equals(this.h7_1, other.h7_1))
+  if (!(this.h7_1 == other.h7_1))
+    return false;
+  if (!equals(this.i7_1, other.i7_1))
     return false;
   return true;
 };
@@ -509,21 +512,21 @@ function Budget(cats, months, tx, goals, startDay) {
   tx = tx === VOID ? emptyList() : tx;
   goals = goals === VOID ? emptyList() : goals;
   startDay = startDay === VOID ? 1 : startDay;
-  this.i7_1 = cats;
-  this.j7_1 = months;
-  this.k7_1 = tx;
-  this.l7_1 = goals;
-  this.m7_1 = startDay;
+  this.j7_1 = cats;
+  this.k7_1 = months;
+  this.l7_1 = tx;
+  this.m7_1 = goals;
+  this.n7_1 = startDay;
 }
 protoOf(Budget).toString = function () {
-  return 'Budget(cats=' + toString_0(this.i7_1) + ', months=' + toString_0(this.j7_1) + ', tx=' + toString_0(this.k7_1) + ', goals=' + toString_0(this.l7_1) + ', startDay=' + this.m7_1 + ')';
+  return 'Budget(cats=' + toString_0(this.j7_1) + ', months=' + toString_0(this.k7_1) + ', tx=' + toString_0(this.l7_1) + ', goals=' + toString_0(this.m7_1) + ', startDay=' + this.n7_1 + ')';
 };
 protoOf(Budget).hashCode = function () {
-  var result = hashCode(this.i7_1);
-  result = imul(result, 31) + hashCode(this.j7_1) | 0;
+  var result = hashCode(this.j7_1);
   result = imul(result, 31) + hashCode(this.k7_1) | 0;
   result = imul(result, 31) + hashCode(this.l7_1) | 0;
-  result = imul(result, 31) + this.m7_1 | 0;
+  result = imul(result, 31) + hashCode(this.m7_1) | 0;
+  result = imul(result, 31) + this.n7_1 | 0;
   return result;
 };
 protoOf(Budget).equals = function (other) {
@@ -531,26 +534,26 @@ protoOf(Budget).equals = function (other) {
     return true;
   if (!(other instanceof Budget))
     return false;
-  if (!equals(this.i7_1, other.i7_1))
-    return false;
   if (!equals(this.j7_1, other.j7_1))
     return false;
   if (!equals(this.k7_1, other.k7_1))
     return false;
   if (!equals(this.l7_1, other.l7_1))
     return false;
-  if (!(this.m7_1 === other.m7_1))
+  if (!equals(this.m7_1, other.m7_1))
+    return false;
+  if (!(this.n7_1 === other.n7_1))
     return false;
   return true;
 };
 function billCost(_this__u8e3s4) {
   var tmp;
-  if (_this__u8e3s4.p6_1) {
-    var tmp0_elvis_lhs = _this__u8e3s4.q6_1;
-    tmp = tmp0_elvis_lhs == null ? _this__u8e3s4.m6_1 : tmp0_elvis_lhs;
+  if (_this__u8e3s4.q6_1) {
+    var tmp0_elvis_lhs = _this__u8e3s4.r6_1;
+    tmp = tmp0_elvis_lhs == null ? _this__u8e3s4.n6_1 : tmp0_elvis_lhs;
   } else {
-    var tmp0 = _this__u8e3s4.m6_1;
-    var tmp1_elvis_lhs = _this__u8e3s4.q6_1;
+    var tmp0 = _this__u8e3s4.n6_1;
+    var tmp1_elvis_lhs = _this__u8e3s4.r6_1;
     // Inline function 'kotlin.comparisons.maxOf' call
     var b = tmp1_elvis_lhs == null ? new Long(0, 0) : tmp1_elvis_lhs;
     tmp = compare(tmp0, b) >= 0 ? tmp0 : b;
@@ -559,10 +562,10 @@ function billCost(_this__u8e3s4) {
 }
 function billPaidSoFar(_this__u8e3s4) {
   var tmp;
-  if (_this__u8e3s4.p6_1) {
+  if (_this__u8e3s4.q6_1) {
     tmp = billCost(_this__u8e3s4);
   } else {
-    var tmp0_elvis_lhs = _this__u8e3s4.q6_1;
+    var tmp0_elvis_lhs = _this__u8e3s4.r6_1;
     tmp = tmp0_elvis_lhs == null ? new Long(0, 0) : tmp0_elvis_lhs;
   }
   return tmp;
@@ -580,30 +583,30 @@ function LineType_SPEND_getInstance() {
   return LineType_SPEND_instance;
 }
 function CategoryLimit(lineId, catId, spent, limit, planned, carried, left, pct) {
-  this.n7_1 = lineId;
-  this.o7_1 = catId;
-  this.p7_1 = spent;
-  this.q7_1 = limit;
-  this.r7_1 = planned;
-  this.s7_1 = carried;
-  this.t7_1 = left;
-  this.u7_1 = pct;
+  this.o7_1 = lineId;
+  this.p7_1 = catId;
+  this.q7_1 = spent;
+  this.r7_1 = limit;
+  this.s7_1 = planned;
+  this.t7_1 = carried;
+  this.u7_1 = left;
+  this.v7_1 = pct;
 }
-protoOf(CategoryLimit).v7 = function () {
-  return Companion_instance.w7(this.u7_1);
+protoOf(CategoryLimit).w7 = function () {
+  return Companion_instance.x7(this.v7_1);
 };
 protoOf(CategoryLimit).toString = function () {
-  return 'CategoryLimit(lineId=' + this.n7_1 + ', catId=' + this.o7_1 + ', spent=' + this.p7_1.toString() + ', limit=' + this.q7_1.toString() + ', planned=' + this.r7_1.toString() + ', carried=' + this.s7_1.toString() + ', left=' + this.t7_1.toString() + ', pct=' + this.u7_1 + ')';
+  return 'CategoryLimit(lineId=' + this.o7_1 + ', catId=' + this.p7_1 + ', spent=' + this.q7_1.toString() + ', limit=' + this.r7_1.toString() + ', planned=' + this.s7_1.toString() + ', carried=' + this.t7_1.toString() + ', left=' + this.u7_1.toString() + ', pct=' + this.v7_1 + ')';
 };
 protoOf(CategoryLimit).hashCode = function () {
-  var result = getStringHashCode(this.n7_1);
-  result = imul(result, 31) + getStringHashCode(this.o7_1) | 0;
-  result = imul(result, 31) + this.p7_1.hashCode() | 0;
+  var result = getStringHashCode(this.o7_1);
+  result = imul(result, 31) + getStringHashCode(this.p7_1) | 0;
   result = imul(result, 31) + this.q7_1.hashCode() | 0;
   result = imul(result, 31) + this.r7_1.hashCode() | 0;
   result = imul(result, 31) + this.s7_1.hashCode() | 0;
   result = imul(result, 31) + this.t7_1.hashCode() | 0;
-  result = imul(result, 31) + getNumberHashCode(this.u7_1) | 0;
+  result = imul(result, 31) + this.u7_1.hashCode() | 0;
+  result = imul(result, 31) + getNumberHashCode(this.v7_1) | 0;
   return result;
 };
 protoOf(CategoryLimit).equals = function (other) {
@@ -611,11 +614,9 @@ protoOf(CategoryLimit).equals = function (other) {
     return true;
   if (!(other instanceof CategoryLimit))
     return false;
-  if (!(this.n7_1 === other.n7_1))
-    return false;
   if (!(this.o7_1 === other.o7_1))
     return false;
-  if (!equalsLong(this.p7_1, other.p7_1))
+  if (!(this.p7_1 === other.p7_1))
     return false;
   if (!equalsLong(this.q7_1, other.q7_1))
     return false;
@@ -625,7 +626,9 @@ protoOf(CategoryLimit).equals = function (other) {
     return false;
   if (!equalsLong(this.t7_1, other.t7_1))
     return false;
-  if (!equals(this.u7_1, other.u7_1))
+  if (!equalsLong(this.u7_1, other.u7_1))
+    return false;
+  if (!equals(this.v7_1, other.v7_1))
     return false;
   return true;
 };
@@ -635,7 +638,7 @@ var CategoryTone_LIMIT_REACHED_instance;
 var CategoryTone_OVER_instance;
 function Companion() {
 }
-protoOf(Companion).w7 = function (pct) {
+protoOf(Companion).x7 = function (pct) {
   return pct > 100 ? CategoryTone_OVER_getInstance() : pct >= 100 ? CategoryTone_LIMIT_REACHED_getInstance() : pct >= 80 ? CategoryTone_AMBER_getInstance() : CategoryTone_OK_getInstance();
 };
 var Companion_instance;
@@ -656,43 +659,42 @@ function CategoryTone(name, ordinal) {
   Enum.call(this, name, ordinal);
 }
 function MonthSummary(ym, hasPlan, income, extra, fixedTotal, paidFixed, unpaidFixed, loanTotal, unpaidLoans, billsTotal, unpaidBills, unpaidCount, saveTotal, limitTotal, tx, spent, unplanned, spendable, unallocated, daysLeft, spentToday, dailyGuide, safeToday, byCat, cats, budgeted) {
-  this.x7_1 = ym;
-  this.y7_1 = hasPlan;
-  this.z7_1 = income;
-  this.a8_1 = extra;
-  this.b8_1 = fixedTotal;
-  this.c8_1 = paidFixed;
-  this.d8_1 = unpaidFixed;
-  this.e8_1 = loanTotal;
-  this.f8_1 = unpaidLoans;
-  this.g8_1 = billsTotal;
-  this.h8_1 = unpaidBills;
-  this.i8_1 = unpaidCount;
-  this.j8_1 = saveTotal;
-  this.k8_1 = limitTotal;
-  this.l8_1 = tx;
-  this.m8_1 = spent;
-  this.n8_1 = unplanned;
-  this.o8_1 = spendable;
-  this.p8_1 = unallocated;
-  this.q8_1 = daysLeft;
-  this.r8_1 = spentToday;
-  this.s8_1 = dailyGuide;
-  this.t8_1 = safeToday;
-  this.u8_1 = byCat;
-  this.v8_1 = cats;
-  this.w8_1 = budgeted;
+  this.y7_1 = ym;
+  this.z7_1 = hasPlan;
+  this.a8_1 = income;
+  this.b8_1 = extra;
+  this.c8_1 = fixedTotal;
+  this.d8_1 = paidFixed;
+  this.e8_1 = unpaidFixed;
+  this.f8_1 = loanTotal;
+  this.g8_1 = unpaidLoans;
+  this.h8_1 = billsTotal;
+  this.i8_1 = unpaidBills;
+  this.j8_1 = unpaidCount;
+  this.k8_1 = saveTotal;
+  this.l8_1 = limitTotal;
+  this.m8_1 = tx;
+  this.n8_1 = spent;
+  this.o8_1 = unplanned;
+  this.p8_1 = spendable;
+  this.q8_1 = unallocated;
+  this.r8_1 = daysLeft;
+  this.s8_1 = spentToday;
+  this.t8_1 = dailyGuide;
+  this.u8_1 = safeToday;
+  this.v8_1 = byCat;
+  this.w8_1 = cats;
+  this.x8_1 = budgeted;
 }
-protoOf(MonthSummary).x8 = function (t) {
-  return this.y7_1 && !this.w8_1.p(t.b7_1);
+protoOf(MonthSummary).y8 = function (t) {
+  return this.z7_1 && !this.x8_1.p(t.c7_1);
 };
 protoOf(MonthSummary).toString = function () {
-  return 'MonthSummary(ym=' + this.x7_1 + ', hasPlan=' + this.y7_1 + ', income=' + this.z7_1.toString() + ', extra=' + this.a8_1.toString() + ', fixedTotal=' + this.b8_1.toString() + ', paidFixed=' + this.c8_1.toString() + ', unpaidFixed=' + this.d8_1.toString() + ', loanTotal=' + this.e8_1.toString() + ', unpaidLoans=' + this.f8_1.toString() + ', billsTotal=' + this.g8_1.toString() + ', unpaidBills=' + this.h8_1.toString() + ', unpaidCount=' + this.i8_1 + ', saveTotal=' + this.j8_1.toString() + ', limitTotal=' + this.k8_1.toString() + ', tx=' + toString_0(this.l8_1) + ', spent=' + this.m8_1.toString() + ', unplanned=' + this.n8_1.toString() + ', spendable=' + this.o8_1.toString() + ', unallocated=' + this.p8_1.toString() + ', daysLeft=' + this.q8_1 + ', spentToday=' + this.r8_1.toString() + ', dailyGuide=' + this.s8_1 + ', safeToday=' + this.t8_1 + ', byCat=' + toString_0(this.u8_1) + ', cats=' + toString_0(this.v8_1) + ', budgeted=' + toString_0(this.w8_1) + ')';
+  return 'MonthSummary(ym=' + this.y7_1 + ', hasPlan=' + this.z7_1 + ', income=' + this.a8_1.toString() + ', extra=' + this.b8_1.toString() + ', fixedTotal=' + this.c8_1.toString() + ', paidFixed=' + this.d8_1.toString() + ', unpaidFixed=' + this.e8_1.toString() + ', loanTotal=' + this.f8_1.toString() + ', unpaidLoans=' + this.g8_1.toString() + ', billsTotal=' + this.h8_1.toString() + ', unpaidBills=' + this.i8_1.toString() + ', unpaidCount=' + this.j8_1 + ', saveTotal=' + this.k8_1.toString() + ', limitTotal=' + this.l8_1.toString() + ', tx=' + toString_0(this.m8_1) + ', spent=' + this.n8_1.toString() + ', unplanned=' + this.o8_1.toString() + ', spendable=' + this.p8_1.toString() + ', unallocated=' + this.q8_1.toString() + ', daysLeft=' + this.r8_1 + ', spentToday=' + this.s8_1.toString() + ', dailyGuide=' + this.t8_1 + ', safeToday=' + this.u8_1 + ', byCat=' + toString_0(this.v8_1) + ', cats=' + toString_0(this.w8_1) + ', budgeted=' + toString_0(this.x8_1) + ')';
 };
 protoOf(MonthSummary).hashCode = function () {
-  var result = getStringHashCode(this.x7_1);
-  result = imul(result, 31) + getBooleanHashCode(this.y7_1) | 0;
-  result = imul(result, 31) + this.z7_1.hashCode() | 0;
+  var result = getStringHashCode(this.y7_1);
+  result = imul(result, 31) + getBooleanHashCode(this.z7_1) | 0;
   result = imul(result, 31) + this.a8_1.hashCode() | 0;
   result = imul(result, 31) + this.b8_1.hashCode() | 0;
   result = imul(result, 31) + this.c8_1.hashCode() | 0;
@@ -701,21 +703,22 @@ protoOf(MonthSummary).hashCode = function () {
   result = imul(result, 31) + this.f8_1.hashCode() | 0;
   result = imul(result, 31) + this.g8_1.hashCode() | 0;
   result = imul(result, 31) + this.h8_1.hashCode() | 0;
-  result = imul(result, 31) + this.i8_1 | 0;
-  result = imul(result, 31) + this.j8_1.hashCode() | 0;
+  result = imul(result, 31) + this.i8_1.hashCode() | 0;
+  result = imul(result, 31) + this.j8_1 | 0;
   result = imul(result, 31) + this.k8_1.hashCode() | 0;
-  result = imul(result, 31) + hashCode(this.l8_1) | 0;
-  result = imul(result, 31) + this.m8_1.hashCode() | 0;
+  result = imul(result, 31) + this.l8_1.hashCode() | 0;
+  result = imul(result, 31) + hashCode(this.m8_1) | 0;
   result = imul(result, 31) + this.n8_1.hashCode() | 0;
   result = imul(result, 31) + this.o8_1.hashCode() | 0;
   result = imul(result, 31) + this.p8_1.hashCode() | 0;
-  result = imul(result, 31) + this.q8_1 | 0;
-  result = imul(result, 31) + this.r8_1.hashCode() | 0;
-  result = imul(result, 31) + getNumberHashCode(this.s8_1) | 0;
+  result = imul(result, 31) + this.q8_1.hashCode() | 0;
+  result = imul(result, 31) + this.r8_1 | 0;
+  result = imul(result, 31) + this.s8_1.hashCode() | 0;
   result = imul(result, 31) + getNumberHashCode(this.t8_1) | 0;
-  result = imul(result, 31) + hashCode(this.u8_1) | 0;
+  result = imul(result, 31) + getNumberHashCode(this.u8_1) | 0;
   result = imul(result, 31) + hashCode(this.v8_1) | 0;
   result = imul(result, 31) + hashCode(this.w8_1) | 0;
+  result = imul(result, 31) + hashCode(this.x8_1) | 0;
   return result;
 };
 protoOf(MonthSummary).equals = function (other) {
@@ -723,11 +726,9 @@ protoOf(MonthSummary).equals = function (other) {
     return true;
   if (!(other instanceof MonthSummary))
     return false;
-  if (!(this.x7_1 === other.x7_1))
-    return false;
   if (!(this.y7_1 === other.y7_1))
     return false;
-  if (!equalsLong(this.z7_1, other.z7_1))
+  if (!(this.z7_1 === other.z7_1))
     return false;
   if (!equalsLong(this.a8_1, other.a8_1))
     return false;
@@ -745,15 +746,15 @@ protoOf(MonthSummary).equals = function (other) {
     return false;
   if (!equalsLong(this.h8_1, other.h8_1))
     return false;
-  if (!(this.i8_1 === other.i8_1))
+  if (!equalsLong(this.i8_1, other.i8_1))
     return false;
-  if (!equalsLong(this.j8_1, other.j8_1))
+  if (!(this.j8_1 === other.j8_1))
     return false;
   if (!equalsLong(this.k8_1, other.k8_1))
     return false;
-  if (!equals(this.l8_1, other.l8_1))
+  if (!equalsLong(this.l8_1, other.l8_1))
     return false;
-  if (!equalsLong(this.m8_1, other.m8_1))
+  if (!equals(this.m8_1, other.m8_1))
     return false;
   if (!equalsLong(this.n8_1, other.n8_1))
     return false;
@@ -761,11 +762,11 @@ protoOf(MonthSummary).equals = function (other) {
     return false;
   if (!equalsLong(this.p8_1, other.p8_1))
     return false;
-  if (!(this.q8_1 === other.q8_1))
+  if (!equalsLong(this.q8_1, other.q8_1))
     return false;
-  if (!equalsLong(this.r8_1, other.r8_1))
+  if (!(this.r8_1 === other.r8_1))
     return false;
-  if (!equals(this.s8_1, other.s8_1))
+  if (!equalsLong(this.s8_1, other.s8_1))
     return false;
   if (!equals(this.t8_1, other.t8_1))
     return false;
@@ -775,19 +776,21 @@ protoOf(MonthSummary).equals = function (other) {
     return false;
   if (!equals(this.w8_1, other.w8_1))
     return false;
+  if (!equals(this.x8_1, other.x8_1))
+    return false;
   return true;
 };
 function TooEarly(payday, needDays) {
   Forecast.call(this);
-  this.y8_1 = payday;
-  this.z8_1 = needDays;
+  this.z8_1 = payday;
+  this.a9_1 = needDays;
 }
 protoOf(TooEarly).toString = function () {
-  return 'TooEarly(payday=' + this.y8_1 + ', needDays=' + this.z8_1 + ')';
+  return 'TooEarly(payday=' + this.z8_1 + ', needDays=' + this.a9_1 + ')';
 };
 protoOf(TooEarly).hashCode = function () {
-  var result = getStringHashCode(this.y8_1);
-  result = imul(result, 31) + this.z8_1 | 0;
+  var result = getStringHashCode(this.z8_1);
+  result = imul(result, 31) + this.a9_1 | 0;
   return result;
 };
 protoOf(TooEarly).equals = function (other) {
@@ -795,37 +798,37 @@ protoOf(TooEarly).equals = function (other) {
     return true;
   if (!(other instanceof TooEarly))
     return false;
-  if (!(this.y8_1 === other.y8_1))
-    return false;
   if (!(this.z8_1 === other.z8_1))
+    return false;
+  if (!(this.a9_1 === other.a9_1))
     return false;
   return true;
 };
 function Ready(pace, payday, lastDay, end, guide, ok, over, runOut, daysShort) {
   Forecast.call(this);
-  this.a9_1 = pace;
-  this.b9_1 = payday;
-  this.c9_1 = lastDay;
-  this.d9_1 = end;
-  this.e9_1 = guide;
-  this.f9_1 = ok;
-  this.g9_1 = over;
-  this.h9_1 = runOut;
-  this.i9_1 = daysShort;
+  this.b9_1 = pace;
+  this.c9_1 = payday;
+  this.d9_1 = lastDay;
+  this.e9_1 = end;
+  this.f9_1 = guide;
+  this.g9_1 = ok;
+  this.h9_1 = over;
+  this.i9_1 = runOut;
+  this.j9_1 = daysShort;
 }
 protoOf(Ready).toString = function () {
-  return 'Ready(pace=' + this.a9_1 + ', payday=' + this.b9_1 + ', lastDay=' + this.c9_1 + ', end=' + this.d9_1 + ', guide=' + this.e9_1 + ', ok=' + this.f9_1 + ', over=' + this.g9_1 + ', runOut=' + this.h9_1 + ', daysShort=' + this.i9_1 + ')';
+  return 'Ready(pace=' + this.b9_1 + ', payday=' + this.c9_1 + ', lastDay=' + this.d9_1 + ', end=' + this.e9_1 + ', guide=' + this.f9_1 + ', ok=' + this.g9_1 + ', over=' + this.h9_1 + ', runOut=' + this.i9_1 + ', daysShort=' + this.j9_1 + ')';
 };
 protoOf(Ready).hashCode = function () {
-  var result = getNumberHashCode(this.a9_1);
-  result = imul(result, 31) + getStringHashCode(this.b9_1) | 0;
+  var result = getNumberHashCode(this.b9_1);
   result = imul(result, 31) + getStringHashCode(this.c9_1) | 0;
-  result = imul(result, 31) + getNumberHashCode(this.d9_1) | 0;
+  result = imul(result, 31) + getStringHashCode(this.d9_1) | 0;
   result = imul(result, 31) + getNumberHashCode(this.e9_1) | 0;
-  result = imul(result, 31) + getBooleanHashCode(this.f9_1) | 0;
+  result = imul(result, 31) + getNumberHashCode(this.f9_1) | 0;
   result = imul(result, 31) + getBooleanHashCode(this.g9_1) | 0;
-  result = imul(result, 31) + (this.h9_1 == null ? 0 : getStringHashCode(this.h9_1)) | 0;
-  result = imul(result, 31) + (this.i9_1 == null ? 0 : this.i9_1) | 0;
+  result = imul(result, 31) + getBooleanHashCode(this.h9_1) | 0;
+  result = imul(result, 31) + (this.i9_1 == null ? 0 : getStringHashCode(this.i9_1)) | 0;
+  result = imul(result, 31) + (this.j9_1 == null ? 0 : this.j9_1) | 0;
   return result;
 };
 protoOf(Ready).equals = function (other) {
@@ -833,23 +836,23 @@ protoOf(Ready).equals = function (other) {
     return true;
   if (!(other instanceof Ready))
     return false;
-  if (!equals(this.a9_1, other.a9_1))
-    return false;
-  if (!(this.b9_1 === other.b9_1))
+  if (!equals(this.b9_1, other.b9_1))
     return false;
   if (!(this.c9_1 === other.c9_1))
     return false;
-  if (!equals(this.d9_1, other.d9_1))
+  if (!(this.d9_1 === other.d9_1))
     return false;
   if (!equals(this.e9_1, other.e9_1))
     return false;
-  if (!(this.f9_1 === other.f9_1))
+  if (!equals(this.f9_1, other.f9_1))
     return false;
   if (!(this.g9_1 === other.g9_1))
     return false;
-  if (!(this.h9_1 == other.h9_1))
+  if (!(this.h9_1 === other.h9_1))
     return false;
   if (!(this.i9_1 == other.i9_1))
+    return false;
+  if (!(this.j9_1 == other.j9_1))
     return false;
   return true;
 };
@@ -877,27 +880,27 @@ function GoalState(name, ordinal) {
   Enum.call(this, name, ordinal);
 }
 function GoalProgress(saved, left, pct, monthly, monthsLeft, need, eta, state) {
-  this.j9_1 = saved;
-  this.k9_1 = left;
-  this.l9_1 = pct;
-  this.m9_1 = monthly;
-  this.n9_1 = monthsLeft;
-  this.o9_1 = need;
-  this.p9_1 = eta;
-  this.q9_1 = state;
+  this.k9_1 = saved;
+  this.l9_1 = left;
+  this.m9_1 = pct;
+  this.n9_1 = monthly;
+  this.o9_1 = monthsLeft;
+  this.p9_1 = need;
+  this.q9_1 = eta;
+  this.r9_1 = state;
 }
 protoOf(GoalProgress).toString = function () {
-  return 'GoalProgress(saved=' + this.j9_1.toString() + ', left=' + this.k9_1.toString() + ', pct=' + this.l9_1 + ', monthly=' + this.m9_1.toString() + ', monthsLeft=' + this.n9_1 + ', need=' + this.o9_1.toString() + ', eta=' + this.p9_1 + ', state=' + this.q9_1.toString() + ')';
+  return 'GoalProgress(saved=' + this.k9_1.toString() + ', left=' + this.l9_1.toString() + ', pct=' + this.m9_1 + ', monthly=' + this.n9_1.toString() + ', monthsLeft=' + this.o9_1 + ', need=' + this.p9_1.toString() + ', eta=' + this.q9_1 + ', state=' + this.r9_1.toString() + ')';
 };
 protoOf(GoalProgress).hashCode = function () {
-  var result = this.j9_1.hashCode();
-  result = imul(result, 31) + this.k9_1.hashCode() | 0;
-  result = imul(result, 31) + getNumberHashCode(this.l9_1) | 0;
-  result = imul(result, 31) + this.m9_1.hashCode() | 0;
-  result = imul(result, 31) + (this.n9_1 == null ? 0 : this.n9_1) | 0;
-  result = imul(result, 31) + this.o9_1.hashCode() | 0;
-  result = imul(result, 31) + (this.p9_1 == null ? 0 : getStringHashCode(this.p9_1)) | 0;
-  result = imul(result, 31) + this.q9_1.hashCode() | 0;
+  var result = this.k9_1.hashCode();
+  result = imul(result, 31) + this.l9_1.hashCode() | 0;
+  result = imul(result, 31) + getNumberHashCode(this.m9_1) | 0;
+  result = imul(result, 31) + this.n9_1.hashCode() | 0;
+  result = imul(result, 31) + (this.o9_1 == null ? 0 : this.o9_1) | 0;
+  result = imul(result, 31) + this.p9_1.hashCode() | 0;
+  result = imul(result, 31) + (this.q9_1 == null ? 0 : getStringHashCode(this.q9_1)) | 0;
+  result = imul(result, 31) + this.r9_1.hashCode() | 0;
   return result;
 };
 protoOf(GoalProgress).equals = function (other) {
@@ -905,27 +908,27 @@ protoOf(GoalProgress).equals = function (other) {
     return true;
   if (!(other instanceof GoalProgress))
     return false;
-  if (!equalsLong(this.j9_1, other.j9_1))
-    return false;
   if (!equalsLong(this.k9_1, other.k9_1))
     return false;
-  if (!equals(this.l9_1, other.l9_1))
+  if (!equalsLong(this.l9_1, other.l9_1))
     return false;
-  if (!equalsLong(this.m9_1, other.m9_1))
+  if (!equals(this.m9_1, other.m9_1))
     return false;
-  if (!(this.n9_1 == other.n9_1))
+  if (!equalsLong(this.n9_1, other.n9_1))
     return false;
-  if (!equalsLong(this.o9_1, other.o9_1))
+  if (!(this.o9_1 == other.o9_1))
     return false;
-  if (!(this.p9_1 == other.p9_1))
+  if (!equalsLong(this.p9_1, other.p9_1))
     return false;
-  if (!this.q9_1.equals(other.q9_1))
+  if (!(this.q9_1 == other.q9_1))
+    return false;
+  if (!this.r9_1.equals(other.r9_1))
     return false;
   return true;
 };
 function compute($this, ym) {
-  var m = $this.r9_1.j7_1.u(ym);
-  var tmp1_elvis_lhs = m == null ? null : m.x6_1;
+  var m = $this.s9_1.k7_1.u(ym);
+  var tmp1_elvis_lhs = m == null ? null : m.y6_1;
   var lines = tmp1_elvis_lhs == null ? emptyList() : tmp1_elvis_lhs;
   // Inline function 'kotlin.collections.filter' call
   // Inline function 'kotlin.collections.filterTo' call
@@ -933,7 +936,7 @@ function compute($this, ym) {
   var _iterator__ex2g4s = lines.f();
   while (_iterator__ex2g4s.g()) {
     var element = _iterator__ex2g4s.h();
-    if (element.l6_1.equals(LineType_FIXED_getInstance())) {
+    if (element.m6_1.equals(LineType_FIXED_getInstance())) {
       destination.d(element);
     }
   }
@@ -944,7 +947,7 @@ function compute($this, ym) {
   var _iterator__ex2g4s_0 = lines.f();
   while (_iterator__ex2g4s_0.g()) {
     var element_0 = _iterator__ex2g4s_0.h();
-    if (element_0.l6_1.equals(LineType_SAVE_getInstance())) {
+    if (element_0.m6_1.equals(LineType_SAVE_getInstance())) {
       destination_0.d(element_0);
     }
   }
@@ -955,12 +958,12 @@ function compute($this, ym) {
   var _iterator__ex2g4s_1 = lines.f();
   while (_iterator__ex2g4s_1.g()) {
     var element_1 = _iterator__ex2g4s_1.h();
-    if (element_1.l6_1.equals(LineType_SPEND_getInstance())) {
+    if (element_1.m6_1.equals(LineType_SPEND_getInstance())) {
       destination_1.d(element_1);
     }
   }
   var spends = destination_1;
-  var tmp3_safe_receiver = m == null ? null : m.w6_1;
+  var tmp3_safe_receiver = m == null ? null : m.x6_1;
   var tmp;
   if (tmp3_safe_receiver == null) {
     tmp = null;
@@ -971,14 +974,14 @@ function compute($this, ym) {
     while (_iterator__ex2g4s_2.g()) {
       var element_2 = _iterator__ex2g4s_2.h();
       var tmp_0 = sum;
-      var tmp$ret$10 = element_2.t6_1;
+      var tmp$ret$10 = element_2.u6_1;
       sum = add(tmp_0, tmp$ret$10);
     }
     tmp = sum;
   }
   var tmp4_elvis_lhs = tmp;
   var extra = tmp4_elvis_lhs == null ? new Long(0, 0) : tmp4_elvis_lhs;
-  var tmp6_elvis_lhs = m == null ? null : m.v6_1;
+  var tmp6_elvis_lhs = m == null ? null : m.w6_1;
   var income = add(tmp6_elvis_lhs == null ? new Long(0, 0) : tmp6_elvis_lhs, extra);
   // Inline function 'kotlin.collections.sumOf' call
   var sum_0 = new Long(0, 0);
@@ -1007,7 +1010,7 @@ function compute($this, ym) {
   var _iterator__ex2g4s_5 = fixed.f();
   while (_iterator__ex2g4s_5.g()) {
     var element_5 = _iterator__ex2g4s_5.h();
-    if (element_5.o6_1) {
+    if (element_5.p6_1) {
       destination_2.d(element_5);
     }
   }
@@ -1039,7 +1042,7 @@ function compute($this, ym) {
   while (_iterator__ex2g4s_8.g()) {
     var element_8 = _iterator__ex2g4s_8.h();
     var tmp_5 = sum_4;
-    var tmp$ret$23 = element_8.m6_1;
+    var tmp$ret$23 = element_8.n6_1;
     sum_4 = add(tmp_5, tmp$ret$23);
   }
   var saveTotal = sum_4;
@@ -1049,18 +1052,18 @@ function compute($this, ym) {
   while (_iterator__ex2g4s_9.g()) {
     var element_9 = _iterator__ex2g4s_9.h();
     var tmp_6 = sum_5;
-    var tmp$ret$25 = element_9.m6_1;
+    var tmp$ret$25 = element_9.n6_1;
     sum_5 = add(tmp_6, tmp$ret$25);
   }
   var limitTotal = sum_5;
   // Inline function 'kotlin.collections.filter' call
-  var tmp0 = $this.r9_1.k7_1;
+  var tmp0 = $this.s9_1.l7_1;
   // Inline function 'kotlin.collections.filterTo' call
   var destination_3 = ArrayList_init_$Create$();
   var _iterator__ex2g4s_10 = tmp0.f();
   while (_iterator__ex2g4s_10.g()) {
     var element_10 = _iterator__ex2g4s_10.h();
-    if ($this.t9_1.f6(element_10.z6_1) === ym) {
+    if ($this.u9_1.f6(element_10.a7_1) === ym) {
       destination_3.d(element_10);
     }
   }
@@ -1071,7 +1074,7 @@ function compute($this, ym) {
   while (_iterator__ex2g4s_11.g()) {
     var element_11 = _iterator__ex2g4s_11.h();
     var tmp_7 = sum_6;
-    var tmp$ret$30 = element_11.a7_1;
+    var tmp$ret$30 = element_11.b7_1;
     sum_6 = add(tmp_7, tmp$ret$30);
   }
   var spent = sum_6;
@@ -1082,7 +1085,7 @@ function compute($this, ym) {
   var _iterator__ex2g4s_12 = spends.f();
   while (_iterator__ex2g4s_12.g()) {
     var element_12 = _iterator__ex2g4s_12.h();
-    var tmp0_safe_receiver = element_12.n6_1;
+    var tmp0_safe_receiver = element_12.o6_1;
     if (tmp0_safe_receiver == null)
       null;
     else {
@@ -1101,7 +1104,7 @@ function compute($this, ym) {
     var _iterator__ex2g4s_13 = tx.f();
     while (_iterator__ex2g4s_13.g()) {
       var element_13 = _iterator__ex2g4s_13.h();
-      if (!budgeted.p(element_13.b7_1)) {
+      if (!budgeted.p(element_13.c7_1)) {
         destination_5.d(element_13);
       }
     }
@@ -1111,7 +1114,7 @@ function compute($this, ym) {
     while (_iterator__ex2g4s_14.g()) {
       var element_14 = _iterator__ex2g4s_14.h();
       var tmp_9 = sum_7;
-      var tmp$ret$42 = element_14.a7_1;
+      var tmp$ret$42 = element_14.b7_1;
       sum_7 = add(tmp_9, tmp$ret$42);
     }
     tmp_8 = sum_7;
@@ -1119,17 +1122,17 @@ function compute($this, ym) {
   var unplanned = tmp_8;
   var spendable = subtract(subtract(subtract(subtract(income, paidFixed), unpaidFixed), saveTotal), spent);
   var unallocated = subtract(subtract(subtract(income, fixedTotal), saveTotal), limitTotal);
-  var days = $this.t9_1.h6(ym);
-  var daysLeft = ym === $this.u9_1 ? (days - $this.t9_1.g6(ym, $this.s9_1) | 0) + 1 | 0 : compareTo(ym, $this.u9_1) > 0 ? days : 0;
+  var days = $this.u9_1.i6(ym);
+  var daysLeft = ym === $this.v9_1 ? (days - $this.u9_1.g6(ym, $this.t9_1) | 0) + 1 | 0 : compareTo(ym, $this.v9_1) > 0 ? days : 0;
   var tmp_10;
-  if (ym === $this.u9_1) {
+  if (ym === $this.v9_1) {
     // Inline function 'kotlin.collections.filter' call
     // Inline function 'kotlin.collections.filterTo' call
     var destination_6 = ArrayList_init_$Create$();
     var _iterator__ex2g4s_15 = tx.f();
     while (_iterator__ex2g4s_15.g()) {
       var element_15 = _iterator__ex2g4s_15.h();
-      if (element_15.z6_1 === $this.s9_1) {
+      if (element_15.a7_1 === $this.t9_1) {
         destination_6.d(element_15);
       }
     }
@@ -1139,7 +1142,7 @@ function compute($this, ym) {
     while (_iterator__ex2g4s_16.g()) {
       var element_16 = _iterator__ex2g4s_16.h();
       var tmp_11 = sum_8;
-      var tmp$ret$47 = element_16.a7_1;
+      var tmp$ret$47 = element_16.b7_1;
       sum_8 = add(tmp_11, tmp$ret$47);
     }
     tmp_10 = sum_8;
@@ -1164,10 +1167,10 @@ function compute($this, ym) {
   var _iterator__ex2g4s_17 = tx.f();
   while (_iterator__ex2g4s_17.g()) {
     var element_17 = _iterator__ex2g4s_17.h();
-    var tmp2 = element_17.b7_1;
-    var tmp0_elvis_lhs = byCat.u(element_17.b7_1);
+    var tmp2 = element_17.c7_1;
+    var tmp0_elvis_lhs = byCat.u(element_17.c7_1);
     // Inline function 'kotlin.collections.set' call
-    var value = add(tmp0_elvis_lhs == null ? new Long(0, 0) : tmp0_elvis_lhs, element_17.a7_1);
+    var value = add(tmp0_elvis_lhs == null ? new Long(0, 0) : tmp0_elvis_lhs, element_17.b7_1);
     byCat.z1(tmp2, value);
   }
   // Inline function 'kotlin.collections.map' call
@@ -1176,14 +1179,14 @@ function compute($this, ym) {
   var _iterator__ex2g4s_18 = spends.f();
   while (_iterator__ex2g4s_18.g()) {
     var item = _iterator__ex2g4s_18.h();
-    var tmp0_elvis_lhs_0 = item.n6_1;
+    var tmp0_elvis_lhs_0 = item.o6_1;
     var catId = tmp0_elvis_lhs_0 == null ? '' : tmp0_elvis_lhs_0;
     var tmp1_elvis_lhs_0 = byCat.u(catId);
     var s = tmp1_elvis_lhs_0 == null ? new Long(0, 0) : tmp1_elvis_lhs_0;
-    var carried = $this.x9(ym, catId);
-    var limit = add(item.m6_1, carried);
+    var carried = $this.y9(ym, catId);
+    var limit = add(item.n6_1, carried);
     var pct = compare(limit, new Long(0, 0)) > 0 ? toNumber(s) / toNumber(limit) * 100 : compare(s, new Long(0, 0)) > 0 ? 101.0 : 0.0;
-    var tmp$ret$54 = new CategoryLimit(item.k6_1, catId, s, limit, item.m6_1, carried, subtract(limit, s), pct);
+    var tmp$ret$54 = new CategoryLimit(item.l6_1, catId, s, limit, item.n6_1, carried, subtract(limit, s), pct);
     destination_7.d(tmp$ret$54);
   }
   var cats = destination_7;
@@ -1207,7 +1210,7 @@ function compute($this, ym) {
     var _iterator__ex2g4s_19 = fixed.f();
     while (_iterator__ex2g4s_19.g()) {
       var element_18 = _iterator__ex2g4s_19.h();
-      if (!element_18.p6_1) {
+      if (!element_18.q6_1) {
         count = count + 1 | 0;
         checkCountOverflow(count);
       }
@@ -1217,36 +1220,36 @@ function compute($this, ym) {
   return new MonthSummary(ym, tmp_13, income, extra, fixedTotal, paidFixed, unpaidFixed, loanTotal, unpaidLoans, tmp_14, tmp_15, tmp$ret$55, saveTotal, limitTotal, tx, spent, unplanned, spendable, unallocated, daysLeft, spentToday, dailyGuide, safeToday, byCat, cats, budgeted);
 }
 function MySalioCore(budget, today) {
-  this.r9_1 = budget;
-  this.s9_1 = today;
-  this.t9_1 = new BudgetCalendar(this.r9_1.m7_1);
-  this.u9_1 = this.t9_1.f6(this.s9_1);
-  this.v9_1 = HashMap_init_$Create$();
+  this.s9_1 = budget;
+  this.t9_1 = today;
+  this.u9_1 = new BudgetCalendar(this.s9_1.n7_1);
+  this.v9_1 = this.u9_1.f6(this.t9_1);
   this.w9_1 = HashMap_init_$Create$();
+  this.x9_1 = HashMap_init_$Create$();
 }
-protoOf(MySalioCore).y9 = function (ym) {
-  var tmp0_elvis_lhs = this.v9_1.u(ym);
+protoOf(MySalioCore).z9 = function (ym) {
+  var tmp0_elvis_lhs = this.w9_1.u(ym);
   var tmp;
   if (tmp0_elvis_lhs == null) {
     // Inline function 'kotlin.also' call
     var this_0 = compute(this, ym);
     // Inline function 'kotlin.collections.set' call
-    this.v9_1.z1(ym, this_0);
+    this.w9_1.z1(ym, this_0);
     tmp = this_0;
   } else {
     tmp = tmp0_elvis_lhs;
   }
   return tmp;
 };
-protoOf(MySalioCore).x9 = function (ym, catId) {
-  var tmp0 = this.r9_1.i7_1;
+protoOf(MySalioCore).y9 = function (ym, catId) {
+  var tmp0 = this.s9_1.j7_1;
   var tmp$ret$0;
   $l$block: {
     // Inline function 'kotlin.collections.firstOrNull' call
     var _iterator__ex2g4s = tmp0.f();
     while (_iterator__ex2g4s.g()) {
       var element = _iterator__ex2g4s.h();
-      if (element.i6_1 === catId) {
+      if (element.j6_1 === catId) {
         tmp$ret$0 = element;
         break $l$block;
       }
@@ -1254,10 +1257,10 @@ protoOf(MySalioCore).x9 = function (ym, catId) {
     tmp$ret$0 = null;
   }
   var cat = tmp$ret$0;
-  if (cat == null || !cat.j6_1)
+  if (cat == null || !cat.k6_1)
     return new Long(0, 0);
   var prev = Dates_instance.a6(ym, -1);
-  var tmp0_elvis_lhs = this.r9_1.j7_1.u(prev);
+  var tmp0_elvis_lhs = this.s9_1.k7_1.u(prev);
   var tmp;
   if (tmp0_elvis_lhs == null) {
     return new Long(0, 0);
@@ -1265,7 +1268,7 @@ protoOf(MySalioCore).x9 = function (ym, catId) {
     tmp = tmp0_elvis_lhs;
   }
   var pm = tmp;
-  var tmp0_0 = pm.x6_1;
+  var tmp0_0 = pm.y6_1;
   var tmp$ret$2;
   $l$block_1: {
     // Inline function 'kotlin.collections.none' call
@@ -1282,7 +1285,7 @@ protoOf(MySalioCore).x9 = function (ym, catId) {
     var _iterator__ex2g4s_0 = tmp0_0.f();
     while (_iterator__ex2g4s_0.g()) {
       var element_0 = _iterator__ex2g4s_0.h();
-      if (element_0.l6_1.equals(LineType_SPEND_getInstance()) && element_0.n6_1 === catId) {
+      if (element_0.m6_1.equals(LineType_SPEND_getInstance()) && element_0.o6_1 === catId) {
         tmp$ret$2 = false;
         break $l$block_1;
       }
@@ -1292,25 +1295,25 @@ protoOf(MySalioCore).x9 = function (ym, catId) {
   if (tmp$ret$2)
     return new Long(0, 0);
   var key = prev + '|' + catId;
-  var tmp1_safe_receiver = this.w9_1.u(key);
+  var tmp1_safe_receiver = this.x9_1.u(key);
   if (tmp1_safe_receiver == null)
     null;
   else {
     // Inline function 'kotlin.let' call
     return tmp1_safe_receiver;
   }
-  var tmp0_1 = this.w9_1;
+  var tmp0_1 = this.x9_1;
   // Inline function 'kotlin.collections.set' call
   var value = new Long(0, 0);
   tmp0_1.z1(key, value);
-  var tmp0_2 = this.y9(prev).v8_1;
+  var tmp0_2 = this.z9(prev).w8_1;
   var tmp$ret$7;
   $l$block_2: {
     // Inline function 'kotlin.collections.firstOrNull' call
     var _iterator__ex2g4s_1 = tmp0_2.f();
     while (_iterator__ex2g4s_1.g()) {
       var element_1 = _iterator__ex2g4s_1.h();
-      if (element_1.o7_1 === catId) {
+      if (element_1.p7_1 === catId) {
         tmp$ret$7 = element_1;
         break $l$block_2;
       }
@@ -1322,18 +1325,57 @@ protoOf(MySalioCore).x9 = function (ym, catId) {
   if (!(x == null)) {
     var tmp0_3 = new Long(0, 0);
     // Inline function 'kotlin.math.max' call
-    var b = x.t7_1;
+    var b = x.u7_1;
     tmp_1 = compare(tmp0_3, b) >= 0 ? tmp0_3 : b;
   } else {
     tmp_1 = new Long(0, 0);
   }
   var v = tmp_1;
   // Inline function 'kotlin.collections.set' call
-  this.w9_1.z1(key, v);
+  this.x9_1.z1(key, v);
   return v;
 };
-protoOf(MySalioCore).z9 = function (line, ym) {
-  var tmp0_elvis_lhs = line.r6_1;
+protoOf(MySalioCore).aa = function (ym) {
+  var c = this.z9(ym);
+  var out = LinkedHashMap_init_$Create$();
+  if (!c.z7_1)
+    return out;
+  var days = this.u9_1.i6(ym);
+  var pool = subtract(subtract(c.a8_1, c.c8_1), c.k8_1);
+  var byDay = HashMap_init_$Create$();
+  // Inline function 'kotlin.collections.forEach' call
+  var _iterator__ex2g4s = c.m8_1.f();
+  while (_iterator__ex2g4s.g()) {
+    var element = _iterator__ex2g4s.h();
+    var tmp2 = element.a7_1;
+    var tmp0_elvis_lhs = byDay.u(element.a7_1);
+    // Inline function 'kotlin.collections.set' call
+    var value = add(tmp0_elvis_lhs == null ? new Long(0, 0) : tmp0_elvis_lhs, element.b7_1);
+    byDay.z1(tmp2, value);
+  }
+  var before = new Long(0, 0);
+  var inductionVariable = 1;
+  if (inductionVariable <= days)
+    do {
+      var d = inductionVariable;
+      inductionVariable = inductionVariable + 1 | 0;
+      var ds = this.u9_1.h6(ym, d);
+      var tmp0 = new Long(0, 0);
+      // Inline function 'kotlin.math.max' call
+      var b = subtract(pool, before);
+      var tmp$ret$3 = compare(tmp0, b) >= 0 ? tmp0 : b;
+      // Inline function 'kotlin.collections.set' call
+      var value_0 = toNumber(tmp$ret$3) / ((days - d | 0) + 1 | 0);
+      out.z1(ds, value_0);
+      var tmp = before;
+      var tmp0_elvis_lhs_0 = byDay.u(ds);
+      before = add(tmp, tmp0_elvis_lhs_0 == null ? new Long(0, 0) : tmp0_elvis_lhs_0);
+    }
+     while (!(d === days));
+  return out;
+};
+protoOf(MySalioCore).ba = function (line, ym) {
+  var tmp0_elvis_lhs = line.s6_1;
   var tmp;
   if (tmp0_elvis_lhs == null) {
     return null;
@@ -1343,8 +1385,8 @@ protoOf(MySalioCore).z9 = function (line, ym) {
   var due = tmp;
   if (due === 0)
     return null;
-  var s = this.t9_1.d6(ym);
-  var e = this.t9_1.e6(ym);
+  var s = this.u9_1.d6(ym);
+  var e = this.u9_1.e6(ym);
   var b0 = substring(s, 0, 7);
   var _iterator__ex2g4s = listOf([b0, Dates_instance.a6(b0, 1)]).f();
   while (_iterator__ex2g4s.g()) {
@@ -1360,27 +1402,27 @@ protoOf(MySalioCore).z9 = function (line, ym) {
   }
   return null;
 };
-protoOf(MySalioCore).aa = function () {
-  var ym = this.u9_1;
-  var c = this.y9(ym);
-  if (!c.y7_1 || compare(c.z7_1, new Long(0, 0)) <= 0)
+protoOf(MySalioCore).ca = function () {
+  var ym = this.v9_1;
+  var c = this.z9(ym);
+  if (!c.z7_1 || compare(c.a8_1, new Long(0, 0)) <= 0)
     return null;
-  var past = this.t9_1.g6(ym, this.s9_1) - 1 | 0;
-  var payday = this.t9_1.d6(Dates_instance.a6(ym, 1));
+  var past = this.u9_1.g6(ym, this.t9_1) - 1 | 0;
+  var payday = this.u9_1.d6(Dates_instance.a6(ym, 1));
   var lastDay = Dates_instance.x5(payday, -1);
   if (past < 3)
     return new TooEarly(payday, 3 - past | 0);
   // Inline function 'kotlin.math.max' call
-  var b = toNumber(subtract(c.m8_1, c.r8_1)) / past;
+  var b = toNumber(subtract(c.n8_1, c.s8_1)) / past;
   var pace = Math.max(0.0, b);
   // Inline function 'kotlin.math.max' call
-  var b_0 = pace - toNumber(c.r8_1);
+  var b_0 = pace - toNumber(c.s8_1);
   var todayRest = Math.max(0.0, b_0);
   // Inline function 'kotlin.Long.minus' call
-  var this_0 = c.o8_1;
+  var this_0 = c.p8_1;
   var afterToday = toNumber(this_0) - todayRest;
   // Inline function 'kotlin.math.max' call
-  var b_1 = c.q8_1 - 1 | 0;
+  var b_1 = c.r8_1 - 1 | 0;
   var rest = Math.max(0, b_1);
   var end = afterToday - pace * rest;
   var ok = end >= 0;
@@ -1397,17 +1439,17 @@ protoOf(MySalioCore).aa = function () {
       tmp = numberToInt(tmp$ret$4);
     }
     var days = tmp;
-    runOut = Dates_instance.x5(this.s9_1, afterToday <= 0 ? 0 : days + 1 | 0);
+    runOut = Dates_instance.x5(this.t9_1, afterToday <= 0 ? 0 : days + 1 | 0);
     // Inline function 'kotlin.math.max' call
     var b_2 = convertToInt(Dates_instance.y5(runOut, payday));
     short = Math.max(1, b_2);
   }
-  return new Ready(pace, payday, lastDay, end, c.s8_1, ok, compare(c.o8_1, new Long(0, 0)) < 0, runOut, short);
+  return new Ready(pace, payday, lastDay, end, c.t8_1, ok, compare(c.p8_1, new Long(0, 0)) < 0, runOut, short);
 };
-protoOf(MySalioCore).ba = function (g) {
-  var cur = this.u9_1;
+protoOf(MySalioCore).da = function (g) {
+  var cur = this.v9_1;
   // Inline function 'kotlin.collections.filter' call
-  var tmp0 = sorted(this.r9_1.j7_1.v());
+  var tmp0 = sorted(this.s9_1.k7_1.v());
   // Inline function 'kotlin.collections.filterTo' call
   var destination = ArrayList_init_$Create$();
   var _iterator__ex2g4s = tmp0.f();
@@ -1423,7 +1465,7 @@ protoOf(MySalioCore).ba = function (g) {
   var _iterator__ex2g4s_0 = destination.f();
   while (_iterator__ex2g4s_0.g()) {
     var element_0 = _iterator__ex2g4s_0.h();
-    var list = getValue(this.r9_1.j7_1, element_0).x6_1;
+    var list = getValue(this.s9_1.k7_1, element_0).y6_1;
     addAll(destination_0, list);
   }
   // Inline function 'kotlin.collections.filter' call
@@ -1432,7 +1474,7 @@ protoOf(MySalioCore).ba = function (g) {
   var _iterator__ex2g4s_1 = destination_0.f();
   while (_iterator__ex2g4s_1.g()) {
     var element_1 = _iterator__ex2g4s_1.h();
-    if (element_1.l6_1.equals(LineType_SAVE_getInstance()) && element_1.s6_1 === g.d7_1 && !equalsLong(element_1.m6_1, new Long(0, 0))) {
+    if (element_1.m6_1.equals(LineType_SAVE_getInstance()) && element_1.t6_1 === g.e7_1 && !equalsLong(element_1.n6_1, new Long(0, 0))) {
       destination_1.d(element_1);
     }
   }
@@ -1442,40 +1484,40 @@ protoOf(MySalioCore).ba = function (g) {
   while (_iterator__ex2g4s_2.g()) {
     var element_2 = _iterator__ex2g4s_2.h();
     var tmp = sum;
-    var tmp$ret$10 = element_2.m6_1;
+    var tmp$ret$10 = element_2.n6_1;
     sum = add(tmp, tmp$ret$10);
   }
   var fromLines = sum;
   // Inline function 'kotlin.collections.sumOf' call
-  var this_0 = g.h7_1;
+  var this_0 = g.i7_1;
   var sum_0 = new Long(0, 0);
   var _iterator__ex2g4s_3 = this_0.f();
   while (_iterator__ex2g4s_3.g()) {
     var element_3 = _iterator__ex2g4s_3.h();
     var tmp_0 = sum_0;
-    var tmp$ret$12 = element_3.c7_1;
+    var tmp$ret$12 = element_3.d7_1;
     sum_0 = add(tmp_0, tmp$ret$12);
   }
   var fromMoves = sum_0;
   var tmp0_0 = new Long(0, 0);
   // Inline function 'kotlin.math.max' call
-  var b = add(add(g.f7_1, fromLines), fromMoves);
+  var b = add(add(g.g7_1, fromLines), fromMoves);
   var saved = compare(tmp0_0, b) >= 0 ? tmp0_0 : b;
   var tmp0_1 = new Long(0, 0);
   // Inline function 'kotlin.math.max' call
-  var b_0 = subtract(g.e7_1, saved);
+  var b_0 = subtract(g.f7_1, saved);
   var left = compare(tmp0_1, b_0) >= 0 ? tmp0_1 : b_0;
   var tmp_1;
-  if (!equalsLong(g.e7_1, new Long(0, 0))) {
+  if (!equalsLong(g.f7_1, new Long(0, 0))) {
     // Inline function 'kotlin.math.min' call
-    var b_1 = toNumber(saved) / toNumber(g.e7_1) * 100;
+    var b_1 = toNumber(saved) / toNumber(g.f7_1) * 100;
     tmp_1 = Math.min(100.0, b_1);
   } else {
     tmp_1 = 0.0;
   }
   var pct = tmp_1;
-  var tmp0_safe_receiver = this.r9_1.j7_1.u(cur);
-  var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.x6_1;
+  var tmp0_safe_receiver = this.s9_1.k7_1.u(cur);
+  var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.y6_1;
   // Inline function 'kotlin.collections.filter' call
   var tmp0_2 = tmp1_elvis_lhs == null ? emptyList() : tmp1_elvis_lhs;
   // Inline function 'kotlin.collections.filterTo' call
@@ -1483,7 +1525,7 @@ protoOf(MySalioCore).ba = function (g) {
   var _iterator__ex2g4s_4 = tmp0_2.f();
   while (_iterator__ex2g4s_4.g()) {
     var element_4 = _iterator__ex2g4s_4.h();
-    if (element_4.l6_1.equals(LineType_SAVE_getInstance()) && element_4.s6_1 === g.d7_1) {
+    if (element_4.m6_1.equals(LineType_SAVE_getInstance()) && element_4.t6_1 === g.e7_1) {
       destination_2.d(element_4);
     }
   }
@@ -1493,11 +1535,11 @@ protoOf(MySalioCore).ba = function (g) {
   while (_iterator__ex2g4s_5.g()) {
     var element_5 = _iterator__ex2g4s_5.h();
     var tmp_2 = sum_1;
-    var tmp$ret$20 = element_5.m6_1;
+    var tmp$ret$20 = element_5.n6_1;
     sum_1 = add(tmp_2, tmp$ret$20);
   }
   var monthly = sum_1;
-  var tmp2_safe_receiver = g.g7_1;
+  var tmp2_safe_receiver = g.h7_1;
   var tmp_3;
   if (tmp2_safe_receiver == null) {
     tmp_3 = null;
@@ -1530,14 +1572,14 @@ protoOf(MySalioCore).ba = function (g) {
   }
   var eta = tmp_5;
   var tmp_7;
-  if (!equalsLong(g.e7_1, new Long(0, 0)) && equalsLong(left, new Long(0, 0))) {
+  if (!equalsLong(g.f7_1, new Long(0, 0)) && equalsLong(left, new Long(0, 0))) {
     tmp_7 = GoalState_REACHED_getInstance();
   } else {
-    if (!(g.g7_1 == null) && monthsLeft === 0) {
+    if (!(g.h7_1 == null) && monthsLeft === 0) {
       tmp_7 = GoalState_SHORT_getInstance();
     } else {
       var tmp_8;
-      if (!(g.g7_1 == null)) {
+      if (!(g.h7_1 == null)) {
         var tmp_9 = toNumber(monthly);
         // Inline function 'kotlin.Long.minus' call
         tmp_8 = tmp_9 >= toNumber(need) - 0.5;
@@ -1547,7 +1589,7 @@ protoOf(MySalioCore).ba = function (g) {
       if (tmp_8) {
         tmp_7 = GoalState_ON_TRACK_getInstance();
       } else {
-        if (!(g.g7_1 == null)) {
+        if (!(g.h7_1 == null)) {
           tmp_7 = GoalState_BEHIND_getInstance();
         } else {
           if (!(eta == null)) {
@@ -1607,31 +1649,31 @@ function mysalio(records, today, months) {
   var core = new MySalioCore(budget, today);
   var o = obj();
   o.today = today;
-  o.startDay = budget.m7_1;
-  o.currentMonth = core.u9_1;
+  o.startDay = budget.n7_1;
+  o.currentMonth = core.v9_1;
   var ms = obj();
-  var _iterator__ex2g4s = distinct(plus(toList(months), core.u9_1)).f();
+  var _iterator__ex2g4s = distinct(plus(toList(months), core.v9_1)).f();
   while (_iterator__ex2g4s.g()) {
     var ym = _iterator__ex2g4s.h();
     ms[ym] = monthJs(core, ym);
   }
   o.months = ms;
-  o.forecast = forecastJs(core.aa());
+  o.forecast = forecastJs(core.ca());
   var goals = obj();
-  var _iterator__ex2g4s_0 = budget.l7_1.f();
+  var _iterator__ex2g4s_0 = budget.m7_1.f();
   while (_iterator__ex2g4s_0.g()) {
     var g = _iterator__ex2g4s_0.h();
-    var p = core.ba(g);
+    var p = core.da(g);
     var x = obj();
-    x.saved = toNumber(p.j9_1);
-    x.left = toNumber(p.k9_1);
-    x.pct = p.l9_1;
-    x.monthly = toNumber(p.m9_1);
-    x.monthsLeft = p.n9_1;
-    x.need = toNumber(p.o9_1);
-    x.eta = p.p9_1;
-    x.state = p.q9_1.x_1;
-    goals[g.d7_1] = x;
+    x.saved = toNumber(p.k9_1);
+    x.left = toNumber(p.l9_1);
+    x.pct = p.m9_1;
+    x.monthly = toNumber(p.n9_1);
+    x.monthsLeft = p.o9_1;
+    x.need = toNumber(p.p9_1);
+    x.eta = p.q9_1;
+    x.state = p.r9_1.x_1;
+    goals[g.e7_1] = x;
   }
   o.goals = goals;
   return o;
@@ -1966,37 +2008,37 @@ function budgetOf(records) {
   return new Budget(cats, months, tx, goals, coerceIn(startDay, 1, 28));
 }
 function monthJs(core, ym) {
-  var c = core.y9(ym);
-  var cal = core.t9_1;
+  var c = core.z9(ym);
+  var cal = core.u9_1;
   var o = obj();
   o.ym = ym;
   o.start = cal.d6(ym);
   o.end = cal.e6(ym);
-  o.days = cal.h6(ym);
-  o.hasPlan = c.y7_1;
-  o.income = toNumber(c.z7_1);
-  o.extra = toNumber(c.a8_1);
-  o.fixedTotal = toNumber(c.b8_1);
-  o.paidFixed = toNumber(c.c8_1);
-  o.unpaidFixed = toNumber(c.d8_1);
-  o.loanTotal = toNumber(c.e8_1);
-  o.unpaidLoans = toNumber(c.f8_1);
-  o.billsTotal = toNumber(c.g8_1);
-  o.unpaidBills = toNumber(c.h8_1);
-  o.unpaidCount = c.i8_1;
-  o.saveTotal = toNumber(c.j8_1);
-  o.limitTotal = toNumber(c.k8_1);
-  o.spent = toNumber(c.m8_1);
-  o.unplanned = toNumber(c.n8_1);
-  o.spendable = toNumber(c.o8_1);
-  o.unallocated = toNumber(c.p8_1);
-  o.daysLeft = c.q8_1;
-  o.spentToday = toNumber(c.r8_1);
-  o.dailyGuide = c.s8_1;
-  o.safeToday = c.t8_1;
+  o.days = cal.i6(ym);
+  o.hasPlan = c.z7_1;
+  o.income = toNumber(c.a8_1);
+  o.extra = toNumber(c.b8_1);
+  o.fixedTotal = toNumber(c.c8_1);
+  o.paidFixed = toNumber(c.d8_1);
+  o.unpaidFixed = toNumber(c.e8_1);
+  o.loanTotal = toNumber(c.f8_1);
+  o.unpaidLoans = toNumber(c.g8_1);
+  o.billsTotal = toNumber(c.h8_1);
+  o.unpaidBills = toNumber(c.i8_1);
+  o.unpaidCount = c.j8_1;
+  o.saveTotal = toNumber(c.k8_1);
+  o.limitTotal = toNumber(c.l8_1);
+  o.spent = toNumber(c.n8_1);
+  o.unplanned = toNumber(c.o8_1);
+  o.spendable = toNumber(c.p8_1);
+  o.unallocated = toNumber(c.q8_1);
+  o.daysLeft = c.r8_1;
+  o.spentToday = toNumber(c.s8_1);
+  o.dailyGuide = c.t8_1;
+  o.safeToday = c.u8_1;
   var byCat = obj();
   // Inline function 'kotlin.collections.iterator' call
-  var _iterator__ex2g4s = c.u8_1.w().f();
+  var _iterator__ex2g4s = c.v8_1.w().f();
   while (_iterator__ex2g4s.g()) {
     var _destruct__k2r9zo = _iterator__ex2g4s.h();
     // Inline function 'kotlin.collections.component1' call
@@ -2007,34 +2049,34 @@ function monthJs(core, ym) {
   }
   o.byCat = byCat;
   // Inline function 'kotlin.collections.map' call
-  var this_0 = c.v8_1;
+  var this_0 = c.w8_1;
   // Inline function 'kotlin.collections.mapTo' call
   var destination = ArrayList_init_$Create$_0(collectionSizeOrDefault(this_0, 10));
   var _iterator__ex2g4s_0 = this_0.f();
   while (_iterator__ex2g4s_0.g()) {
     var item = _iterator__ex2g4s_0.h();
     var x = obj();
-    x.lineId = item.n7_1;
-    x.catId = item.o7_1;
-    x.spent = toNumber(item.p7_1);
-    x.limit = toNumber(item.q7_1);
-    x.planned = toNumber(item.r7_1);
-    x.carried = toNumber(item.s7_1);
-    x.left = toNumber(item.t7_1);
-    x.pct = item.u7_1;
-    x.tone = item.v7().x_1;
+    x.lineId = item.o7_1;
+    x.catId = item.p7_1;
+    x.spent = toNumber(item.q7_1);
+    x.limit = toNumber(item.r7_1);
+    x.planned = toNumber(item.s7_1);
+    x.carried = toNumber(item.t7_1);
+    x.left = toNumber(item.u7_1);
+    x.pct = item.v7_1;
+    x.tone = item.w7().x_1;
     destination.d(x);
   }
   // Inline function 'kotlin.collections.toTypedArray' call
   o.cats = copyToArray(destination);
   // Inline function 'kotlin.collections.filter' call
-  var tmp0 = c.l8_1;
+  var tmp0 = c.m8_1;
   // Inline function 'kotlin.collections.filterTo' call
   var destination_0 = ArrayList_init_$Create$();
   var _iterator__ex2g4s_1 = tmp0.f();
   while (_iterator__ex2g4s_1.g()) {
     var element = _iterator__ex2g4s_1.h();
-    if (c.x8(element)) {
+    if (c.y8(element)) {
       destination_0.d(element);
     }
   }
@@ -2044,27 +2086,39 @@ function monthJs(core, ym) {
   var _iterator__ex2g4s_2 = destination_0.f();
   while (_iterator__ex2g4s_2.g()) {
     var item_0 = _iterator__ex2g4s_2.h();
-    var tmp$ret$12 = item_0.y6_1;
+    var tmp$ret$12 = item_0.z6_1;
     destination_1.d(tmp$ret$12);
   }
   // Inline function 'kotlin.collections.toTypedArray' call
   o.unplannedTx = copyToArray(destination_1);
   var due = obj();
-  var tmp0_safe_receiver = core.r9_1.j7_1.u(ym);
+  var tmp0_safe_receiver = core.s9_1.k7_1.u(ym);
   // Inline function 'kotlin.collections.orEmpty' call
-  var tmp0_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.x6_1;
+  var tmp0_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.y6_1;
   var _iterator__ex2g4s_3 = (tmp0_elvis_lhs == null ? emptyList() : tmp0_elvis_lhs).f();
   while (_iterator__ex2g4s_3.g()) {
     var line = _iterator__ex2g4s_3.h();
-    var tmp1_safe_receiver = core.z9(line, ym);
+    var tmp1_safe_receiver = core.ba(line, ym);
     if (tmp1_safe_receiver == null)
       null;
     else {
       // Inline function 'kotlin.let' call
-      due[line.k6_1] = tmp1_safe_receiver;
+      due[line.l6_1] = tmp1_safe_receiver;
     }
   }
   o.dueDates = due;
+  var guides = obj();
+  // Inline function 'kotlin.collections.iterator' call
+  var _iterator__ex2g4s_4 = core.aa(ym).w().f();
+  while (_iterator__ex2g4s_4.g()) {
+    var _destruct__k2r9zo_0 = _iterator__ex2g4s_4.h();
+    // Inline function 'kotlin.collections.component1' call
+    var d = _destruct__k2r9zo_0.r();
+    // Inline function 'kotlin.collections.component2' call
+    var g = _destruct__k2r9zo_0.s();
+    guides[d] = g;
+  }
+  o.guides = guides;
   return o;
 }
 function forecastJs(f) {
@@ -2074,20 +2128,20 @@ function forecastJs(f) {
   else {
     if (f instanceof TooEarly) {
       o.kind = 'too_early';
-      o.payday = f.y8_1;
-      o.needDays = f.z8_1;
+      o.payday = f.z8_1;
+      o.needDays = f.a9_1;
     } else {
       if (f instanceof Ready) {
         o.kind = 'ready';
-        o.pace = f.a9_1;
-        o.payday = f.b9_1;
-        o.lastDay = f.c9_1;
-        o.end = f.d9_1;
-        o.guide = f.e9_1;
-        o.ok = f.f9_1;
-        o.over = f.g9_1;
-        o.runOut = f.h9_1;
-        o.daysShort = f.i9_1;
+        o.pace = f.b9_1;
+        o.payday = f.c9_1;
+        o.lastDay = f.d9_1;
+        o.end = f.e9_1;
+        o.guide = f.f9_1;
+        o.ok = f.g9_1;
+        o.over = f.h9_1;
+        o.runOut = f.i9_1;
+        o.daysShort = f.j9_1;
       } else {
         noWhenBranchMatchedException();
       }
@@ -2096,16 +2150,16 @@ function forecastJs(f) {
   return o;
 }
 function sam$kotlin_Comparator$0(function_0) {
-  this.ca_1 = function_0;
+  this.ea_1 = function_0;
 }
 protoOf(sam$kotlin_Comparator$0).g5 = function (a, b) {
-  return this.ca_1(a, b);
+  return this.ea_1(a, b);
 };
 protoOf(sam$kotlin_Comparator$0).compare = function (a, b) {
   return this.g5(a, b);
 };
 protoOf(sam$kotlin_Comparator$0).h1 = function () {
-  return this.ca_1;
+  return this.ea_1;
 };
 protoOf(sam$kotlin_Comparator$0).equals = function (other) {
   var tmp;
@@ -2145,10 +2199,10 @@ function budgetOf$lambda_2(it) {
   return tmp0_elvis_lhs == null ? new Long(0, 0) : tmp0_elvis_lhs;
 }
 function budgetOf$lambda_3(it) {
-  return it.z6_1;
+  return it.a7_1;
 }
 function budgetOf$lambda_4(it) {
-  return it.y6_1;
+  return it.z6_1;
 }
 //region block: init
 Dates_instance = new Dates();

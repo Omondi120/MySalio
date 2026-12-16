@@ -51,6 +51,8 @@ export interface MonthView {
   cats: CatLimit[]
   unplannedTx: string[]
   dueDates: Record<string, string>
+  /** Each day's guide by date, as Home shows it ("a day"); empty without a plan. */
+  guides: Record<string, number>
 }
 
 export type Forecast =

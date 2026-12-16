@@ -115,6 +115,10 @@ private fun monthJs(core: MySalioCore, ym: String): dynamic {
     val due = obj()
     for (line in core.budget.months[ym]?.lines.orEmpty()) core.dueDate(line, ym)?.let { due[line.id] = it }
     o.dueDates = due
+    // Each day's guide (date → KES), the same number Home shows as "a day"; empty without a plan
+    val guides = obj()
+    for ((d, g) in core.dailyGuides(ym)) guides[d] = g
+    o.guides = guides
     return o
 }
 

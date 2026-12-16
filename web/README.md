@@ -12,6 +12,10 @@ browser storage key (`mysalio.v2`) and never reads the old one.
   "Will I make it to payday?", and each spending limit.
 - **Add spending**: amount, category, M-Pesa/Cash/Bank, today or yesterday, an optional note.
 - **Records**: each budget month's purchases by day; tap one to delete it.
+- **Insights**: where the money went, for this month, any past month, today, yesterday, this week or your own dates:
+  a headline finding, the payday forecast, the spending trend (running total against plan pace, or each day against
+  that day's guide, with a table), spending by category, unplanned spending and payment methods. Tapping opens the
+  month summary (worth a look / going well / worth knowing), all spending, a category, a day, or the method details.
 - **Budget**: income, bills/loans/contributions (with due days and paid ticks), savings, spending limits, and
   "copy last month's plan".
 - **Account**: sign in with a phone number and SMS code, sync, sign out, delete the account; first name and the day

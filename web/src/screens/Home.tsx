@@ -88,7 +88,7 @@ export function Home({ snap, today, onPlan }: { snap: Snapshot; today: string; o
 
 const toneClass = (t: Tone): 'ok' | 'amber' | 'over' => (t === 'OK' ? 'ok' : t === 'AMBER' ? 'amber' : 'over')
 
-function ForecastCard({ f }: { f: Forecast | null }) {
+export function ForecastCard({ f }: { f: Forecast | null }) {
   if (!f) return null
   return (
     <Card>

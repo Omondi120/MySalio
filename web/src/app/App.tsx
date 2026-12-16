@@ -3,15 +3,17 @@ import { AddSpending } from '../screens/AddSpending'
 import { Account } from '../screens/Account'
 import { Budget } from '../screens/Budget'
 import { Home } from '../screens/Home'
+import { Insights } from '../screens/Insights'
 import { Records } from '../screens/Records'
 import { engine, useSnapshot, useToday } from './services'
 
-type Tab = 'home' | 'records' | 'budget' | 'account'
+type Tab = 'home' | 'records' | 'insights' | 'budget' | 'account'
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'home', label: 'Home', icon: 'M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
   { id: 'records', label: 'Records', icon: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5' },
-  { id: 'budget', label: 'Budget', icon: 'M4 20V10M10 20V4M16 20v-7M21 20H3' },
+  { id: 'insights', label: 'Insights', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
+  { id: 'budget', label: 'Budget', icon: 'M3 7h18v13H3zM3 7l2.5-3h13L21 7M16 13.5h2' },
   { id: 'account', label: 'Account', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
 ]
 
@@ -56,6 +58,7 @@ export function App() {
       <main>
         {tab === 'home' && <Home snap={snap} today={today} onPlan={() => setTab('budget')} />}
         {tab === 'records' && <Records snap={snap} today={today} yesterday={yesterday} />}
+        {tab === 'insights' && <Insights snap={snap} today={today} yesterday={yesterday} onGo={setTab} />}
         {tab === 'budget' && <Budget snap={snap} today={today} />}
         {tab === 'account' && <Account snap={snap} onMessage={setToast} />}
       </main>
