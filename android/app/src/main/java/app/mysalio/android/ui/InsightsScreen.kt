@@ -372,7 +372,8 @@ private fun TableRow(cells: List<String>, head: Boolean = false) {
 @Composable
 fun ThinBar(fraction: Float, color: Color, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
-        if (fraction > 0f) Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp).clip(CircleShape).background(color))
+        val g = growTo(fraction.coerceIn(0f, 1f))
+        if (g > 0f) Box(Modifier.fillMaxWidth(g).height(6.dp).clip(CircleShape).background(color))
     }
 }
 

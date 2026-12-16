@@ -270,7 +270,7 @@ fun Money(v: Long, size: Int, color: Color, modifier: Modifier = Modifier) {
             modifier = Modifier.padding(top = (size * 0.12f).dp, end = (size * 0.12f).dp))
         // Shrinks to fit rather than breaking a big amount across lines (large text, millions)
         BasicText(
-            num(v), style = BigMoney.copy(fontSize = size.sp, lineHeight = size.sp, color = color), maxLines = 1, softWrap = false,
+            num(v), Modifier.bump(v), style = BigMoney.copy(fontSize = size.sp, lineHeight = size.sp, color = color), maxLines = 1, softWrap = false,
             autoSize = TextAutoSize.StepBased(minFontSize = (size * 0.45f).sp, maxFontSize = size.sp),
         )
     }
@@ -280,7 +280,8 @@ fun Money(v: Long, size: Int, color: Color, modifier: Modifier = Modifier) {
 @Composable
 fun Bar(frac: Float, fill: Color, track: Color, height: Int = 6) {
     Box(Modifier.fillMaxWidth().height(height.dp).clip(RoundedCornerShape(50)).background(track)) {
-        if (frac > 0f) Box(Modifier.fillMaxWidth(frac).height(height.dp).clip(RoundedCornerShape(50)).background(fill))
+        val g = growTo(frac.coerceIn(0f, 1f))
+        if (g > 0f) Box(Modifier.fillMaxWidth(g).height(height.dp).clip(RoundedCornerShape(50)).background(fill))
     }
 }
 

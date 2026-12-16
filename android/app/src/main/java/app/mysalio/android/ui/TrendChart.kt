@@ -1,5 +1,6 @@
 package app.mysalio.android.ui
 
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -97,6 +98,8 @@ fun TrendChart(t: Trend, mode: TrendMode, today: String, onDay: (String) -> Unit
     val lineCol = if (over) P.amber else P.ok
     val danger = MaterialTheme.colorScheme.error
     val okCol = P.ok
+    // The line draws itself left to right when the chart first shows ("draw")
+    val reveal = growTo(1f, delayMs = 100, durationMs = 900)
     val small = TextStyle(fontSize = 10.sp, color = muted)
     val label = TextStyle(fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
 
@@ -145,6 +148,7 @@ fun TrendChart(t: Trend, mode: TrendMode, today: String, onDay: (String) -> Unit
                 text(tick(ymax * f), (l - 6) * k, y, align = 1)
             }
             val dash = PathEffect.dashPathEffect(floatArrayOf(4f * k, 4f * k))
+            clipRect(right = l * k + (size.width - l * k) * reveal) {
 
             if (cum) {
                 if (t.hasPlan) drawLine(muted, Offset(X(0.0), Y(0.0)), Offset(X(t.days.toDouble()), Y(t.pot.toDouble())), 1.5f * k, pathEffect = dash)
@@ -191,6 +195,7 @@ fun TrendChart(t: Trend, mode: TrendMode, today: String, onDay: (String) -> Unit
                     text(L("Guide", "Mwongozo"), gx, Y(t.guide[dayN]) - 6 * k, label)
                     text(tick(t.guide[dayN]), gx, Y(t.guide[dayN]) + 6 * k)
                 }
+            }
             }
 
             for (d in listOf(1, 8, 15, 22, t.days)) text(t.dates[d].substring(8).toInt().toString(), X(d.toDouble()), (vh - 8) * k, align = 0)

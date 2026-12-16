@@ -97,7 +97,7 @@ private fun PlanBar(label: String, v: Long, plan: Double, max: Double, over: Boo
         var w by remember { mutableIntStateOf(0) }
         val density = LocalDensity.current
         Box(Modifier.weight(1f).height(14.dp).clip(RoundedCornerShape(50)).background(P.track).onSizeChanged { w = it.width }) {
-            val f = if (max > 0) (v / max).toFloat().coerceIn(0f, 1f) else 0f
+            val f = growTo(if (max > 0) (v / max).toFloat().coerceIn(0f, 1f) else 0f)
             if (f > 0f) Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(RoundedCornerShape(50)).background(if (over) P.red else P.ok))
             if (plan > 0 && w > 0) {
                 val x = with(density) { (w * (plan / max).toFloat().coerceIn(0f, 1f)).toDp() }

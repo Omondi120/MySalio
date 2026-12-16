@@ -309,7 +309,7 @@ fun GoalRow(g: Rec, p: GoalProgress, onClick: () -> Unit) {
             Text(g.str("name") ?: "", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
             Text("${p.pct.toInt()}%")
         }
-        LinearProgressIndicator(progress = { (p.pct / 100).toFloat() }, Modifier.fillMaxWidth(), color = if (p.state == GoalState.SHORT) P.red else P.ok)
+        val grown = growTo((p.pct / 100).toFloat().coerceIn(0f, 1f)); LinearProgressIndicator(progress = { grown }, Modifier.fillMaxWidth(), color = if (p.state == GoalState.SHORT) P.red else P.ok)
         Muted("${kes(p.saved)} " + L("of", "kati ya") + " ${kes(g.long("target") ?: 0)}" + (g.str("by_ym")?.let { " · " + L("by", "kufikia") + " ${monthLabel(it)}" } ?: ""))
         Text(goalStatus(p, g.str("by_ym")), color = tone(p), style = MaterialTheme.typography.bodyMedium)
     }
@@ -350,7 +350,7 @@ fun GoalSheet(
             Text(kes(p.saved), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
             Text("${p.pct.toInt()}%", fontWeight = FontWeight.SemiBold)
         }
-        LinearProgressIndicator(progress = { (p.pct / 100).toFloat() }, Modifier.fillMaxWidth(), color = if (p.state == GoalState.SHORT) P.red else P.ok)
+        val grown = growTo((p.pct / 100).toFloat().coerceIn(0f, 1f)); LinearProgressIndicator(progress = { grown }, Modifier.fillMaxWidth(), color = if (p.state == GoalState.SHORT) P.red else P.ok)
         Muted((if (p.left > 0) L("${kes(p.left)} to go of ${kes(target)}", "${kes(p.left)} zimebaki kati ya ${kes(target)}") else L("You reached ${kes(target)}", "Umefikia ${kes(target)}")) +
             (by?.let { " · " + L("target", "lengo") + " ${monthLabel(it)}" } ?: ""))
         Text(goalStatus(p, by), color = tone(p), fontWeight = FontWeight.Medium)

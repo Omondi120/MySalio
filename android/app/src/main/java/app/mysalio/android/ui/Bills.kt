@@ -88,7 +88,7 @@ fun BillSheet(store: Store, b: Rec, ym: String, bills: List<Rec>, notify: Notify
                     color = if (b.bool("paid")) P.okInk else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium,
                 )
             }
-            if (part) LinearProgressIndicator(progress = { (paidAmt.toFloat() / (amt.takeIf { it > 0 } ?: 1)).coerceIn(0f, 1f) }, Modifier.fillMaxWidth())
+            if (part) { val grown = growTo((paidAmt.toFloat() / (amt.takeIf { it > 0 } ?: 1)).coerceIn(0f, 1f)); LinearProgressIndicator(progress = { grown }, Modifier.fillMaxWidth()) }
             Muted(
                 when {
                     part -> L("${kes(paidAmt)} paid so far, ${kes(amt - paidAmt)} still to pay. The full ${kes(amt)} stays set aside until it's settled.",

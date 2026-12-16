@@ -395,7 +395,7 @@ private fun WeekChart(ctx: Ctx) {
                             val trackH = (maxOf(d.spent.toDouble(), d.guide) / max * h).toFloat() + 4f
                             // Faint, so a day with no spending never reads as a bar
                             androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(trackH.dp).background(P.track.copy(alpha = 0.45f), MaterialTheme.shapes.small))
-                            val barH = (d.spent / max * h).toFloat()
+                            val barH = (d.spent / max * h).toFloat() * growTo(1f, delayMs = 60 * week.indexOfFirst { it.first.date == d.date })
                             if (barH > 0) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(barH.dp).background(if (isOver) P.red else P.ok, MaterialTheme.shapes.small))
                             if (d.guide > 0) androidx.compose.foundation.layout.Box(
                                 Modifier.fillMaxWidth().padding(bottom = (d.guide / max * h).toFloat().dp).height(2.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)))

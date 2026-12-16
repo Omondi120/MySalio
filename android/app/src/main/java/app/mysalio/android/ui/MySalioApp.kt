@@ -1,5 +1,6 @@
 package app.mysalio.android.ui
 
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -115,13 +116,22 @@ fun MySalioApp(app: MySalioApplication) {
         bottomBar = {
             NavigationBar {
                 for (t in Tab.entries) {
-                    NavigationBarItem(selected = tab == t, onClick = { tab = t }, icon = { Icon(t.icon, null) }, label = { Text(t.label) })
+                    NavigationBarItem(selected = tab == t, onClick = { tab = t }, icon = { Icon(t.icon, null, Modifier.popWhen(tab == t)) }, label = { Text(t.label) })
                 }
             }
         },
     ) { padding ->
         val m = Modifier.padding(padding)
-        when (tab) {
+        // Each tab fades in and rises a little, as the one-file app's screens do
+        androidx.compose.animation.AnimatedContent(
+            tab, label = "tab",
+            transitionSpec = {
+                (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260, easing = EaseOut)) +
+                    androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(320, easing = EaseOut)) { it / 40 }) togetherWith
+                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
+            },
+        ) { shown ->
+        when (shown) {
             Tab.Home -> HomeScreen(snap, app.store, core, today, notify, onPlan = { tab = Tab.Budget }, onSample = {
                 app.store.loadSample(today)
                 message(L("December test data loaded", "Data ya majaribio ya Desemba imepakiwa"))
@@ -135,6 +145,7 @@ fun MySalioApp(app: MySalioApplication) {
             Tab.Budget -> BudgetScreen(snap, app.store, core, today, notify, showGoals = showGoals, onGoalsShown = { showGoals = false },
                 onPremium = { premium = it }, modifier = m)
             Tab.Account -> AccountScreen(snap, app, message, today, onPremium = { premium = Perk.PLAN }, onYear = openYear, modifier = m)
+        }
         }
     }
 
