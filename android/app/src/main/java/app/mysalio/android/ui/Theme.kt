@@ -17,7 +17,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import app.mysalio.android.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -98,19 +102,32 @@ private val AppShapes = Shapes(
     large = RoundedCornerShape(20.dp), extraLarge = RoundedCornerShape(24.dp),
 )
 
-// Bold, tight numbers and headings; the body stays the phone's own font
+// The one-file app's two faces, bundled (SIL Open Font Licence, in assets/licenses): Inter for text,
+// Space Grotesk for headings and money. Both are variable fonts, so each weight is a setting of one file.
+private fun weights(res: Int) = FontFamily(
+    listOf(400, 500, 600, 700).map { w -> Font(res, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w))) },
+)
+val Inter = weights(R.font.inter)
+val Grotesk = weights(R.font.space_grotesk)
+
+// Inter everywhere; bold, tight Space Grotesk for headings
 private val AppType = Typography().let { t ->
-    t.copy(
-        displaySmall = t.displaySmall.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.035).em),
-        headlineMedium = t.headlineMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em),
-        headlineSmall = t.headlineSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em),
-        titleLarge = t.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em),
-        titleMedium = t.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+    fun TextStyle.inter() = copy(fontFamily = Inter)
+    fun TextStyle.head(w: FontWeight, ls: Double) = copy(fontFamily = Grotesk, fontWeight = w, letterSpacing = ls.em)
+    Typography(
+        displayLarge = t.displayLarge.head(FontWeight.Bold, -0.035), displayMedium = t.displayMedium.head(FontWeight.Bold, -0.035),
+        displaySmall = t.displaySmall.head(FontWeight.Bold, -0.035),
+        headlineLarge = t.headlineLarge.head(FontWeight.Bold, -0.02), headlineMedium = t.headlineMedium.head(FontWeight.Bold, -0.02),
+        headlineSmall = t.headlineSmall.head(FontWeight.Bold, -0.02),
+        titleLarge = t.titleLarge.head(FontWeight.Bold, -0.01), titleMedium = t.titleMedium.inter().copy(fontWeight = FontWeight.SemiBold),
+        titleSmall = t.titleSmall.inter(),
+        bodyLarge = t.bodyLarge.inter(), bodyMedium = t.bodyMedium.inter(), bodySmall = t.bodySmall.inter(),
+        labelLarge = t.labelLarge.inter(), labelMedium = t.labelMedium.inter(), labelSmall = t.labelSmall.inter(),
     )
 }
 
-/** Big money: bold with tight letter spacing (the hero and the detail views). */
-val BigMoney = TextStyle(fontWeight = FontWeight.Bold, fontSize = 32.sp, letterSpacing = (-0.02).em)
+/** Big money: bold Space Grotesk with tight letter spacing (the hero, tiles, keypad and the detail views). */
+val BigMoney = TextStyle(fontFamily = Grotesk, fontWeight = FontWeight.Bold, fontSize = 32.sp, letterSpacing = (-0.02).em)
 
 /** Appearance: follow the phone, or always light or dark. Kept on this phone only, like the one-file app. */
 object Appearance {

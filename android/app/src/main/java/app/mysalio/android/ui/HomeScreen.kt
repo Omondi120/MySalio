@@ -224,7 +224,7 @@ private fun Hero(spendable: Long, safeToday: Double, spentToday: Long, guide: Do
 @Composable
 fun Money(v: Long, size: Int, color: Color, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.Top) {
-        Text("KES", color = color.copy(alpha = 0.62f), fontWeight = FontWeight.SemiBold, fontSize = (size * 0.38f).coerceAtLeast(11f).sp,
+        Text("KES", color = color.copy(alpha = 0.62f), fontWeight = FontWeight.SemiBold, fontFamily = Inter, fontSize = (size * 0.38f).coerceAtLeast(11f).sp,
             modifier = Modifier.padding(top = (size * 0.12f).dp, end = (size * 0.12f).dp))
         Text(num(v), style = BigMoney.copy(fontSize = size.sp, lineHeight = size.sp), color = color)
     }

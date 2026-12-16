@@ -34,8 +34,10 @@ Native Android app (Kotlin + Jetpack Compose). The budget maths comes from the s
   so test data is never synced to an account.
 - Works offline. Everything is saved on the phone first and synced when there is a connection.
 
-Not yet (compared with the one-file app in `../index.html`): its two typefaces (Inter and Space Grotesk; the phone's
-own font is used), category colours, the month calendar and this-week chart, backup / export / import, week and year
+Fonts: the one-file app's Inter (text) and Space Grotesk (headings and money), bundled in `res/font` from
+Google Fonts under the SIL Open Font Licence (texts in `assets/licenses`).
+
+Not yet (compared with the one-file app in `../index.html`): category colours, the month calendar and this-week chart, backup / export / import, week and year
 summaries, Premium, notifications.
 
 ## Build

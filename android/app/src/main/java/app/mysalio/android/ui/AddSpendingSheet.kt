@@ -256,7 +256,7 @@ private fun Keypad(amount: String, onChange: (String) -> Unit) {
                     contentAlignment = Alignment.Center,
                 ) {
                     if (k == "⌫") Icon(LineIcons.Left, L("Delete a digit", "Futa tarakimu"))
-                    else Text(k, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                    else Text(k, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, fontFamily = Grotesk)
                 }
             }
         }
