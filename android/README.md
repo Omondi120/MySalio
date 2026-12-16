@@ -12,6 +12,8 @@ Native Android app (Kotlin + Jetpack Compose). The budget maths comes from the s
   the payday forecast, the spending trend (running total or daily, with a table), categories, unplanned spending
   and payment methods; tap through to the month summary, a category, a day or the method details.
 - **Budget**: income, bills (tick when paid), savings, spending limits; copy last month's plan.
+- **Kiswahili**: every screen in English or Kiswahili (Account › Settings › Language). The choice syncs with the
+  budget; dates, month names and the built-in category names follow it, while names the person typed stay as typed.
 - **Account**: sign in with a phone number and SMS code to back up and sync; sign out; delete the account;
   your name and the day your month starts.
 - Works offline. Everything is saved on the phone first and synced when there is a connection.

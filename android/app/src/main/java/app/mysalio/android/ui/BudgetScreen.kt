@@ -30,7 +30,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.mysalio.android.data.BudgetMapper
 import app.mysalio.android.data.Col
+import app.mysalio.android.data.L
 import app.mysalio.android.data.Rec
+import app.mysalio.android.data.catLabel
 import app.mysalio.android.data.Snapshot
 import app.mysalio.android.data.Store
 import app.mysalio.core.Dates
@@ -58,15 +60,15 @@ fun BudgetScreen(snap: Snapshot, store: Store, core: MySalioCore, modifier: Modi
     }
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Budget · ${monthLabel(ym)}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        Muted("${shortDate(cal.ymStart(ym))} – ${shortDate(cal.ymEnd(ym))} · Month starts on the ${ordinal(cal.startDay)}")
+        Text(L("Budget", "Bajeti") + " · ${monthLabel(ym)}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Muted("${shortDate(cal.ymStart(ym))} – ${shortDate(cal.ymEnd(ym))} · ${monthStarts(cal.startDay)}")
 
         val prev = Dates.ymAdd(ym, -1)
         val prevLines = BudgetMapper.linesOf(snap, prev)
         if (!c.hasPlan && (prevLines.isNotEmpty() || snap.get(Col.MONTHS, prev) != null)) {
             SectionCard {
-                Text("Start from ${monthLabel(prev)}'s plan?", fontWeight = FontWeight.SemiBold)
-                Muted("Copies its income, bills, savings and limits. Bills start unpaid.")
+                Text(L("Start from ${monthLabel(prev)}'s plan?", "Anza na mpango wa ${monthLabel(prev)}?"), fontWeight = FontWeight.SemiBold)
+                Muted(L("Copies its income, bills, savings and limits. Bills start unpaid.", "Inanakili mapato, bili, akiba na vikomo vyake. Bili zinaanza kama hazijalipwa."))
                 Button(onClick = {
                     store.put(Col.MONTHS, ym, mapOf("ym" to ym, "income" to (snap.get(Col.MONTHS, prev)?.long("income") ?: 0L)))
                     prevLines.forEachIndexed { i, l ->
@@ -74,24 +76,24 @@ fun BudgetScreen(snap: Snapshot, store: Store, core: MySalioCore, modifier: Modi
                             "ym" to ym, "paid" to false, "paid_amt" to null, "position" to i.toLong(),
                         ))
                     }
-                }) { Text("Copy the plan") }
+                }) { Text(L("Copy the plan", "Nakili mpango")) }
             }
         }
 
         SectionCard {
             Row(Modifier.fillMaxWidth().clickable { editing = Editing.Income }, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Income", fontWeight = FontWeight.SemiBold)
-                    Muted(if (c.extra > 0) "Includes ${kes(c.extra)} extra" else "Tap to change")
+                    Text(L("Income", "Mapato"), fontWeight = FontWeight.SemiBold)
+                    Muted(if (c.extra > 0) L("Includes ${kes(c.extra)} extra", "Pamoja na ${kes(c.extra)} ya ziada") else L("Tap to change", "Gusa kubadilisha"))
                 }
                 Text(kes(c.income), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
             if (c.hasPlan) {
                 Muted(
                     when {
-                        c.unallocated > 0 -> "${kes(c.unallocated)} not given a job yet: it still counts towards Safe to spend."
-                        c.unallocated < 0 -> "Your plan is ${kes(-c.unallocated)} more than your income."
-                        else -> "Every shilling has a job."
+                        c.unallocated > 0 -> L("${kes(c.unallocated)} not given a job yet: it still counts towards Safe to spend.", "${kes(c.unallocated)} bado haijagawiwa: bado inahesabiwa kwenye Salama kutumia.")
+                        c.unallocated < 0 -> L("Your plan is ${kes(-c.unallocated)} more than your income.", "Mpango wako umezidi mapato kwa ${kes(-c.unallocated)}.")
+                        else -> L("Every shilling has a job.", "Kila shilingi imepangwa.")
                     },
                 )
             }
@@ -99,36 +101,36 @@ fun BudgetScreen(snap: Snapshot, store: Store, core: MySalioCore, modifier: Modi
 
         // Bills and loans
         SectionCard {
-            SectionTitle("Bills, loans & contributions", "Add") { editing = Editing.Bill(null) }
+            SectionTitle(L("Bills, loans & contributions", "Bili, mikopo na michango"), L("Add", "Ongeza")) { editing = Editing.Bill(null) }
             val bills = lines.filter { it.str("type") == "fixed" }
-            if (bills.isEmpty()) Muted("Rent, electricity, Fuliza, SACCO, chama…")
+            if (bills.isEmpty()) Muted(L("Rent, electricity, Fuliza, SACCO, chama…", "Kodi, stima, Fuliza, SACCO, chama…"))
             for (b in bills) {
                 Row(Modifier.fillMaxWidth().clickable { editing = Editing.Bill(b) }, verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = b.bool("paid"), onCheckedChange = { store.patch(Col.LINES, b.id, mapOf("paid" to it)) })
                     Column(Modifier.weight(1f)) {
-                        Text(b.str("name") ?: "Bill")
+                        Text(b.str("name") ?: L("Bill", "Bili"))
                         val due = b.long("due")?.toInt()
                         val parts = listOfNotNull(
-                            if (b.str("kind") == "loan") "Loan/contribution" else null,
-                            due?.let { "Due the ${ordinal(it)}" },
-                            if (b.bool("paid")) "Paid" else null,
+                            if (b.str("kind") == "loan") L("Loan/contribution", "Mkopo/mchango") else null,
+                            due?.let { L("Due the ${ordinal(it)}", "Tarehe $it") },
+                            if (b.bool("paid")) L("Paid", "Imelipwa") else null,
                         )
                         if (parts.isNotEmpty()) Muted(parts.joinToString(" · "))
                     }
                     Text(kes(b.long("amount") ?: 0))
                 }
             }
-            if (bills.isNotEmpty()) AmountRow("Total", kes(c.fixedTotal), strong = true)
+            if (bills.isNotEmpty()) AmountRow(L("Total", "Jumla"), kes(c.fixedTotal), strong = true)
         }
 
         // Savings
         SectionCard {
-            SectionTitle("Savings", "Add") { editing = Editing.Save(null) }
+            SectionTitle(L("Savings", "Akiba"), L("Add", "Ongeza")) { editing = Editing.Save(null) }
             val saves = lines.filter { it.str("type") == "save" }
-            if (saves.isEmpty()) Muted("Money you set aside first, before spending.")
+            if (saves.isEmpty()) Muted(L("Money you set aside first, before spending.", "Pesa unayotenga kwanza, kabla ya matumizi."))
             for (s in saves) {
                 Row(Modifier.fillMaxWidth().clickable { editing = Editing.Save(s) }.padding(vertical = 6.dp)) {
-                    Text(s.str("name") ?: "Savings", Modifier.weight(1f))
+                    Text(s.str("name") ?: L("Savings", "Akiba"), Modifier.weight(1f))
                     Text(kes(s.long("amount") ?: 0))
                 }
             }
@@ -136,13 +138,13 @@ fun BudgetScreen(snap: Snapshot, store: Store, core: MySalioCore, modifier: Modi
 
         // Spending limits
         SectionCard {
-            SectionTitle("Spending limits", "Add") { editing = Editing.Limit(null) }
+            SectionTitle(L("Spending limits", "Vikomo vya matumizi"), L("Add", "Ongeza")) { editing = Editing.Limit(null) }
             val limits = c.cats
-            if (limits.isEmpty()) Muted("How much for food, transport, airtime… in this month.")
+            if (limits.isEmpty()) Muted(L("How much for food, transport, airtime… in this month.", "Kiasi gani kwa chakula, usafiri, vocha… mwezi huu."))
             for (x in limits) {
                 val cat = snap.get(Col.CATEGORIES, x.catId)
                 Row(Modifier.fillMaxWidth().clickable { editing = Editing.Limit(snap.get(Col.LINES, x.lineId)) }.padding(vertical = 6.dp)) {
-                    Text(listOfNotNull(cat?.str("icon"), cat?.str("name") ?: x.catId).joinToString(" "), Modifier.weight(1f))
+                    Text(listOfNotNull(cat?.str("icon"), catLabel(x.catId, cat?.str("name"))).joinToString(" "), Modifier.weight(1f))
                     Text(kes(x.planned))
                 }
             }
@@ -153,10 +155,10 @@ fun BudgetScreen(snap: Snapshot, store: Store, core: MySalioCore, modifier: Modi
         null -> {}
         Editing.Income -> {
             var v by rememberText(snap.get(Col.MONTHS, ym)?.long("income")?.toString() ?: "")
-            FormDialog("Income for ${monthLabel(ym)}", canSave = parseKes(v) != null,
+            FormDialog(L("Income for ${monthLabel(ym)}", "Mapato ya ${monthLabel(ym)}"), canSave = parseKes(v) != null,
                 onSave = { store.put(Col.MONTHS, ym, mapOf("ym" to ym, "income" to (parseKes(v) ?: 0L))) },
                 onDismiss = { editing = null }) {
-                KesField(v, { v = it }, "Salary and other money you expect")
+                KesField(v, { v = it }, L("Salary and other money you expect", "Mshahara na pesa nyingine unazotarajia"))
             }
         }
         is Editing.Bill -> BillDialog(e.rec, onSave = { fields ->
@@ -167,15 +169,15 @@ fun BudgetScreen(snap: Snapshot, store: Store, core: MySalioCore, modifier: Modi
         is Editing.Save -> {
             var name by rememberText(e.rec?.str("name") ?: "")
             var amount by rememberText(e.rec?.long("amount")?.toString() ?: "")
-            FormDialog(if (e.rec == null) "Add savings" else "Savings", canSave = name.isNotBlank() && parseKes(amount) != null,
+            FormDialog(if (e.rec == null) L("Add savings", "Ongeza akiba") else L("Savings", "Akiba"), canSave = name.isNotBlank() && parseKes(amount) != null,
                 onSave = {
                     ensureMonth()
                     val f = mapOf("name" to name.trim(), "amount" to parseKes(amount))
                     if (e.rec == null) store.put(Col.LINES, UUID.randomUUID().toString(), f + mapOf("ym" to ym, "type" to "save", "position" to lines.size.toLong()))
                     else store.patch(Col.LINES, e.rec.id, f)
                 }, onDismiss = { editing = null }) {
-                OutlinedTextField(name, { name = it.take(80) }, label = { Text("Name, e.g. Emergency fund") }, singleLine = true)
-                KesField(amount, { amount = it }, "Amount")
+                OutlinedTextField(name, { name = it.take(80) }, label = { Text(L("Name, e.g. Emergency fund", "Jina, mf. Akiba ya dharura")) }, singleLine = true)
+                KesField(amount, { amount = it }, L("Amount", "Kiasi"))
                 if (e.rec != null) DeleteButton { store.delete(Col.LINES, e.rec.id); editing = null }
             }
         }
@@ -190,7 +192,7 @@ fun BudgetScreen(snap: Snapshot, store: Store, core: MySalioCore, modifier: Modi
 
 @Composable
 private fun DeleteButton(onClick: () -> Unit) {
-    TextButton(onClick = onClick) { Text("Remove from plan", color = MaterialTheme.colorScheme.error) }
+    TextButton(onClick = onClick) { Text(L("Remove from plan", "Ondoa kwenye mpango"), color = MaterialTheme.colorScheme.error) }
 }
 
 @Composable
@@ -201,17 +203,17 @@ private fun BillDialog(rec: Rec?, onSave: (Map<String, Any?>) -> Unit, onDelete:
     var loan by remember { mutableStateOf(rec?.str("kind") == "loan") }
     val dueDay = due.toIntOrNull()
     val dueOk = due.isEmpty() || dueDay in 1..31
-    FormDialog(if (rec == null) "Add a bill" else "Bill", canSave = name.isNotBlank() && parseKes(amount) != null && dueOk,
+    FormDialog(if (rec == null) L("Add a bill", "Ongeza bili") else L("Bill", "Bili"), canSave = name.isNotBlank() && parseKes(amount) != null && dueOk,
         onSave = { onSave(mapOf("name" to name.trim(), "amount" to parseKes(amount), "due" to dueDay?.toLong(), "kind" to if (loan) "loan" else null)) },
         onDismiss = onDismiss) {
-        OutlinedTextField(name, { name = it.take(80) }, label = { Text("Name, e.g. Rent") }, singleLine = true)
-        KesField(amount, { amount = it }, "Amount")
-        OutlinedTextField(due, { due = it.filter(Char::isDigit).take(2) }, label = { Text("Due day (optional)") },
-            singleLine = true, isError = !dueOk, supportingText = { Text("Day of the month, 1–31") },
+        OutlinedTextField(name, { name = it.take(80) }, label = { Text(L("Name, e.g. Rent", "Jina, mf. Kodi")) }, singleLine = true)
+        KesField(amount, { amount = it }, L("Amount", "Kiasi"))
+        OutlinedTextField(due, { due = it.filter(Char::isDigit).take(2) }, label = { Text(L("Due day (optional)", "Tarehe ya kulipa (si lazima)")) },
+            singleLine = true, isError = !dueOk, supportingText = { Text(L("Day of the month, 1–31", "Siku ya mwezi, 1–31")) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { loan = !loan }) {
             Checkbox(loan, { loan = it })
-            Text("Loan or contribution (Fuliza, SACCO, chama…)")
+            Text(L("Loan or contribution (Fuliza, SACCO, chama…)", "Mkopo au mchango (Fuliza, SACCO, chama…)"))
         }
         if (rec != null) DeleteButton { onDelete(); onDismiss() }
     }
@@ -224,13 +226,13 @@ private fun LimitDialog(snap: Snapshot, rec: Rec?, taken: Set<String>, onSave: (
     var amount by rememberText(rec?.long("amount")?.toString() ?: "")
     val cats = snap.live(Col.CATEGORIES).filter { !it.bool("hidden") && (it.id !in taken || it.id == rec?.str("cat_id")) }
         .sortedBy { it.long("position") ?: Long.MAX_VALUE }
-    FormDialog(if (rec == null) "Add a spending limit" else "Spending limit", canSave = catId != null && parseKes(amount) != null,
+    FormDialog(if (rec == null) L("Add a spending limit", "Weka kikomo cha matumizi") else L("Spending limit", "Kikomo cha matumizi"), canSave = catId != null && parseKes(amount) != null,
         onSave = { onSave(catId!!, parseKes(amount)!!) }, onDismiss = onDismiss) {
-        if (cats.isEmpty()) Muted("Every category already has a limit this month.")
+        if (cats.isEmpty()) Muted(L("Every category already has a limit this month.", "Kila kategoria tayari ina kikomo mwezi huu."))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (cat in cats) FilterChip(catId == cat.id, { catId = cat.id }, label = { Text(listOfNotNull(cat.str("icon"), cat.str("name")).joinToString(" ")) })
+            for (cat in cats) FilterChip(catId == cat.id, { catId = cat.id }, label = { Text(listOfNotNull(cat.str("icon"), catLabel(cat.id, cat.str("name"))).joinToString(" ")) })
         }
-        KesField(amount, { amount = it }, "Limit for the month")
+        KesField(amount, { amount = it }, L("Limit for the month", "Kikomo cha mwezi"))
         if (rec != null) DeleteButton { onDelete(); onDismiss() }
     }
 }

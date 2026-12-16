@@ -32,6 +32,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
 import app.mysalio.android.data.Insights
+import app.mysalio.android.data.L
+import app.mysalio.android.data.days
 import app.mysalio.android.data.Trend
 import java.util.Locale
 import kotlin.math.abs
@@ -57,18 +59,25 @@ private fun tick(v: Double): String =
 
 /** One sentence that says what the chart shows (also its screen-reader label). */
 fun trendSummary(t: Trend, mode: TrendMode): String {
-    if (t.dayN == 0) return "No spending yet in ${monthLabel(t.ym)}."
+    if (t.dayN == 0) return L("No spending yet in ${monthLabel(t.ym)}.", "Bado hakuna matumizi ${monthLabel(t.ym)}.")
     val end = t.cum[t.dayN]
-    val whenText = if (t.dayN == t.days) "in ${monthLabel(t.ym)}" else "by ${shortDate(t.dates[t.dayN])}"
+    val whenText = if (t.dayN == t.days) L("in ${monthLabel(t.ym)}", "katika ${monthLabel(t.ym)}")
+    else L("by ${shortDate(t.dates[t.dayN])}", "kufikia ${shortDate(t.dates[t.dayN])}")
     if (mode == TrendMode.CUM) {
-        if (!t.hasPlan) return "${kes(end)} spent $whenText. No budget to compare against."
+        if (!t.hasPlan) return L("${kes(end)} spent $whenText. No budget to compare against.", "Umetumia ${kes(end)} $whenText. Hakuna bajeti ya kulinganisha.")
         val pace = t.paceBy(t.dayN)
         val gap = end - pace
-        return "${kes(end)} spent $whenText. Plan pace by now: ${kes(pace)}, so you’re ${kes(abs(gap))} ${if (gap > 0) "over" else "under"} plan pace."
+        return L(
+            "${kes(end)} spent $whenText. Plan pace by now: ${kes(pace)}, so you’re ${kes(abs(gap))} ${if (gap > 0) "over" else "under"} plan pace.",
+            "Umetumia ${kes(end)} $whenText. Kasi ya mpango hadi sasa: ${kes(pace)}, kwa hiyo uko ${kes(abs(gap))} ${if (gap > 0) "juu ya" else "chini ya"} kasi ya mpango.",
+        )
     }
     val g = Insights.guideDays(t)
-    if (!t.hasPlan) return "You spent on ${g.spentDays} of ${plural(t.dayN, "day")}."
-    return "${g.within} of ${plural(t.dayN, "day")} within that day’s guide; ${plural(g.over, "day")} went over."
+    if (!t.hasPlan) return L("You spent on ${g.spentDays} of ${days(t.dayN)}.", "Ulitumia siku ${g.spentDays} kati ya ${t.dayN}.")
+    return L(
+        "${g.within} of ${days(t.dayN)} within that day’s guide; ${days(g.over)} went over.",
+        "Siku ${g.within} kati ya ${t.dayN} ndani ya mwongozo wa siku hiyo; siku ${g.over} zilizidi.",
+    )
 }
 
 /**
@@ -150,7 +159,7 @@ fun TrendChart(t: Trend, mode: TrendMode, today: String, onDay: (String) -> Unit
                     drawCircle(lineCol, 4.5f * k, Offset(X(dayN.toDouble()), Y(t.cum[dayN].toDouble())))
                 }
                 if (t.hasPlan) {
-                    text("Plan", X(t.days.toDouble()) + 5 * k, Y(t.pot.toDouble()), label)
+                    text(L("Plan", "Mpango"), X(t.days.toDouble()) + 5 * k, Y(t.pot.toDouble()), label)
                     text(tick(t.pot.toDouble()), X(t.days.toDouble()) + 5 * k, Y(t.pot.toDouble()) + 12 * k)
                 }
             } else {
@@ -178,7 +187,7 @@ fun TrendChart(t: Trend, mode: TrendMode, today: String, onDay: (String) -> Unit
                     }
                     drawPath(g, muted, style = Stroke(1.5f * k, pathEffect = dash))
                     val gx = min(l + dayN * slot + 5, vw - r + 5) * k
-                    text("Guide", gx, Y(t.guide[dayN]) - 6 * k, label)
+                    text(L("Guide", "Mwongozo"), gx, Y(t.guide[dayN]) - 6 * k, label)
                     text(tick(t.guide[dayN]), gx, Y(t.guide[dayN]) + 6 * k)
                 }
             }
@@ -195,14 +204,14 @@ fun TrendChart(t: Trend, mode: TrendMode, today: String, onDay: (String) -> Unit
         }
         val h = hover
         if (h == null) {
-            Muted("Drag across the chart to read each day, or tap a day to open it.")
+            Muted(L("Drag across the chart to read each day, or tap a day to open it.", "Buruta kwenye chati kusoma kila siku, au gusa siku kuifungua."))
         } else {
             Text(
                 buildAnnotatedString {
                     withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(dayLabel(t.dates[h], today)) }
-                    append(" · spent ${kes(t.byDay[h])}")
-                    if (cum) append(" · ${kes(t.cum[h])} so far" + if (t.hasPlan) " (plan ${kes(t.paceBy(h))})" else "")
-                    else if (t.hasPlan) append(" · guide ${kes(t.guide[h])}")
+                    append(L(" · spent ", " · umetumia ") + kes(t.byDay[h]))
+                    if (cum) append(" · ${kes(t.cum[h])}" + L(" so far", " hadi sasa") + if (t.hasPlan) L(" (plan ", " (mpango ") + kes(t.paceBy(h)) + ")" else "")
+                    else if (t.hasPlan) append(L(" · guide ", " · mwongozo ") + kes(t.guide[h]))
                 },
                 style = MaterialTheme.typography.bodyMedium,
             )

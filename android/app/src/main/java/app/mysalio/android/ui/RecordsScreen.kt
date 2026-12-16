@@ -24,7 +24,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.mysalio.android.data.Col
 import app.mysalio.android.data.Rec
+import app.mysalio.android.data.L
 import app.mysalio.android.data.Snapshot
+import app.mysalio.android.data.catLabel
+import app.mysalio.android.data.methodLabel
+import app.mysalio.android.data.purchases
 import app.mysalio.android.data.Store
 import app.mysalio.core.BudgetCalendar
 import app.mysalio.core.Dates
@@ -42,15 +46,15 @@ fun RecordsScreen(snap: Snapshot, store: Store, today: String, modifier: Modifie
     LazyColumn(modifier, contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { ym = Dates.ymAdd(ym, -1) }) { Icon(LineIcons.Left, "Previous month") }
+                IconButton(onClick = { ym = Dates.ymAdd(ym, -1) }) { Icon(LineIcons.Left, L("Previous month", "Mwezi uliopita")) }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(monthLabel(ym), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Muted("${tx.size} purchase${if (tx.size == 1) "" else "s"} · ${kes(total)}")
+                    Muted("${purchases(tx.size)} · ${kes(total)}")
                 }
-                IconButton(onClick = { ym = Dates.ymAdd(ym, 1) }, enabled = ym < cal.ymOf(today)) { Icon(LineIcons.Right, "Next month") }
+                IconButton(onClick = { ym = Dates.ymAdd(ym, 1) }, enabled = ym < cal.ymOf(today)) { Icon(LineIcons.Right, L("Next month", "Mwezi ujao")) }
             }
         }
-        if (tx.isEmpty()) item { Muted("Nothing recorded in ${monthLabel(ym)}.", Modifier.padding(vertical = 24.dp)) }
+        if (tx.isEmpty()) item { Muted(L("Nothing recorded in ${monthLabel(ym)}.", "Hakuna kilichorekodiwa ${monthLabel(ym)}."), Modifier.padding(vertical = 24.dp)) }
         for ((day, list) in byDay) {
             item(key = "h$day") {
                 Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp)) {
@@ -60,7 +64,9 @@ fun RecordsScreen(snap: Snapshot, store: Store, today: String, modifier: Modifie
                 HorizontalDivider()
             }
             items(list.sortedByDescending { it.updatedAt }, key = { it.id }) { r ->
-                val cat = snap.get(Col.CATEGORIES, r.str("cat_id") ?: "")
+                val catId = r.str("cat_id") ?: ""
+                val cat = snap.get(Col.CATEGORIES, catId)
+                val catName = catLabel(catId, cat?.str("name"))
                 Row(
                     Modifier.fillMaxWidth().clickable { confirm = r }.padding(vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -68,8 +74,8 @@ fun RecordsScreen(snap: Snapshot, store: Store, today: String, modifier: Modifie
                 ) {
                     Text(cat?.str("icon") ?: "•")
                     Column(Modifier.weight(1f)) {
-                        Text(r.str("note") ?: cat?.str("name") ?: "Spending")
-                        Muted(listOfNotNull(cat?.str("name").takeIf { r.str("note") != null }, r.str("method")).joinToString(" · "))
+                        Text(r.str("note") ?: catName)
+                        Muted(listOfNotNull(catName.takeIf { r.str("note") != null }, methodLabel(r.str("method"))).joinToString(" · "))
                     }
                     Text(kes(r.long("amount") ?: 0), fontWeight = FontWeight.Medium)
                 }
@@ -79,9 +85,9 @@ fun RecordsScreen(snap: Snapshot, store: Store, today: String, modifier: Modifie
 
     confirm?.let { r ->
         ConfirmDialog(
-            title = "Delete this purchase?",
-            text = "${kes(r.long("amount") ?: 0)} on ${dayLabel(r.str("date")!!, today)}. Your other devices will remove it too.",
-            confirm = "Delete",
+            title = L("Delete this purchase?", "Futa ununuzi huu?"),
+            text = L("${kes(r.long("amount") ?: 0)} on ${dayLabel(r.str("date")!!, today)}. Your other devices will remove it too.", "${kes(r.long("amount") ?: 0)}, ${dayLabel(r.str("date")!!, today)}. Vifaa vyako vingine vitauondoa pia."),
+            confirm = L("Delete", "Futa"),
             onConfirm = { store.delete(Col.TX, r.id) },
             onDismiss = { confirm = null },
         )

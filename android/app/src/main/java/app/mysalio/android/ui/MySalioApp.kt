@@ -22,22 +22,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.mysalio.android.MySalioApplication
 import app.mysalio.android.data.BudgetMapper
+import app.mysalio.android.data.L
+import app.mysalio.android.data.Lang
 import app.mysalio.core.MySalioCore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-private enum class Tab(val label: String, val icon: ImageVector) {
-    Home("Home", LineIcons.Home),
-    Records("Records", LineIcons.Records),
-    Insights("Insights", LineIcons.Insights),
-    Budget("Budget", LineIcons.Budget),
-    Account("Account", LineIcons.Account),
+private enum class Tab(private val en: String, private val sw: String, val icon: ImageVector) {
+    Home("Home", "Nyumbani", LineIcons.Home),
+    Records("Records", "Rekodi", LineIcons.Records),
+    Insights("Insights", "Uchambuzi", LineIcons.Insights),
+    Budget("Budget", "Bajeti", LineIcons.Budget),
+    Account("Account", "Akaunti", LineIcons.Account);
+
+    val label: String get() = L(en, sw)
 }
 
 @Composable
 fun MySalioApp(app: MySalioApplication) {
     val snap by app.store.state.collectAsState()
+    // The language setting, before anything is drawn, so no screen shows a flash of the other language
+    Lang.set(snap.setting("lang") == "sw")
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     var adding by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
@@ -61,7 +67,7 @@ fun MySalioApp(app: MySalioApplication) {
         floatingActionButton = {
             if (tab == Tab.Home || tab == Tab.Records) {
                 FloatingActionButton(onClick = { adding = true }, containerColor = Mint, contentColor = DeepGreen) {
-                    Icon(LineIcons.Plus, "Add spending")
+                    Icon(LineIcons.Plus, L("Add spending", "Ongeza matumizi"))
                 }
             }
         },

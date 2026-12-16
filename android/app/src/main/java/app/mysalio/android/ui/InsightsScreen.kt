@@ -45,6 +45,10 @@ import app.mysalio.android.data.Col
 import app.mysalio.android.data.DateRange
 import app.mysalio.android.data.ITx
 import app.mysalio.android.data.Insights
+import app.mysalio.android.data.L
+import app.mysalio.android.data.catLabel
+import app.mysalio.android.data.days
+import app.mysalio.android.data.methodLabel
 import app.mysalio.android.data.Period
 import app.mysalio.android.data.Scope
 import app.mysalio.android.data.Snapshot
@@ -81,7 +85,7 @@ class InsightsCtx(
     val open: (InsightsSheetState) -> Unit,
     val onBudget: () -> Unit,
 ) {
-    fun catName(id: String): String = snap.get(Col.CATEGORIES, id)?.str("name") ?: id
+    fun catName(id: String): String = catLabel(id, snap.get(Col.CATEGORIES, id)?.str("name"))
     fun catIcon(id: String): String = snap.get(Col.CATEGORIES, id)?.str("icon") ?: "•"
 }
 
@@ -107,9 +111,10 @@ fun InsightsScreen(snap: Snapshot, core: MySalioCore, today: String, onBudget: (
     val t = Insights.trendOf(core, ym, all)
     val c = core.month(ym)
     val short = when {
-        p.monthly -> if (ym == cur) "this month" else "in ${monthLabel(ym)}"
+        p.monthly -> if (ym == cur) L("this month", "mwezi huu") else L("in ${monthLabel(ym)}", "katika ${monthLabel(ym)}")
         period == Period.CUSTOM && range != null ->
-            if (range.from == range.to) "on ${shortDate(range.from)}" else "from ${shortDate(range.from)} to ${shortDate(range.to)}"
+            if (range.from == range.to) L("on ${shortDate(range.from)}", "tarehe ${shortDate(range.from)}")
+            else L("from ${shortDate(range.from)} to ${shortDate(range.to)}", "kuanzia ${shortDate(range.from)} hadi ${shortDate(range.to)}")
         else -> period.full.lowercase()
     }
     val ctx = InsightsCtx(snap, core, ym, today, all, p, t, short, { sheet = it }, onBudget)
@@ -125,12 +130,12 @@ fun InsightsScreen(snap: Snapshot, core: MySalioCore, today: String, onBudget: (
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { goMonth(-1) }) { Icon(LineIcons.Left, "Previous month") }
+            IconButton(onClick = { goMonth(-1) }) { Icon(LineIcons.Left, L("Previous month", "Mwezi uliopita")) }
             Text(
-                "Insights · ${monthLabel(ym)}", Modifier.weight(1f), textAlign = TextAlign.Center,
+                L("Insights", "Uchambuzi") + " · ${monthLabel(ym)}",Modifier.weight(1f), textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
             )
-            IconButton(onClick = { goMonth(1) }, enabled = ym < cur) { Icon(LineIcons.Right, "Next month") }
+            IconButton(onClick = { goMonth(1) }, enabled = ym < cur) { Icon(LineIcons.Right, L("Next month", "Mwezi ujao")) }
         }
 
         val list = if (ym == cur) Period.entries else listOf(Period.MONTH, Period.CUSTOM)
@@ -145,18 +150,21 @@ fun InsightsScreen(snap: Snapshot, core: MySalioCore, today: String, onBudget: (
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val dates = if (range.from == range.to) shortDate(range.from) else "${shortDate(range.from)} – ${shortDate(range.to)}"
                 Muted(
-                    if (period == Period.CUSTOM) "$dates · ${plural(Insights.daysBetween(range.from, range.to), "day")}" else "${period.full} · $dates",
+                    if (period == Period.CUSTOM) "$dates · ${days(Insights.daysBetween(range.from, range.to))}" else "${period.full} · $dates",
                     Modifier.weight(1f, fill = false),
                 )
-                if (period == Period.CUSTOM) TextButton(onClick = { sheet = InsightsSheetState.Range }) { Text("Change") }
+                if (period == Period.CUSTOM) TextButton(onClick = { sheet = InsightsSheetState.Range }) { Text(L("Change", "Badilisha")) }
             }
         }
 
         if (!c.hasPlan && p.monthly && p.tx.isEmpty()) {
             SectionCard {
-                SectionTitle("Nothing to show for ${monthLabel(ym)} yet")
-                Muted("Plan the month and add some spending, and Insights shows where your money goes.")
-                Button(onClick = onBudget) { Text("Plan ${monthLabel(ym)}") }
+                SectionTitle(L("Nothing to show for ${monthLabel(ym)} yet", "Bado hakuna cha kuonyesha kwa ${monthLabel(ym)}"))
+                Muted(L(
+                    "Plan the month and add some spending, and Insights shows where your money goes.",
+                    "Panga mwezi na uongeze matumizi, na Uchambuzi utaonyesha pesa zako zinakoenda.",
+                ))
+                Button(onClick = onBudget) { Text(L("Plan ${monthLabel(ym)}", "Panga ${monthLabel(ym)}")) }
             }
         } else {
             Hero(ctx)
@@ -179,8 +187,6 @@ fun InsightsScreen(snap: Snapshot, core: MySalioCore, today: String, onBudget: (
         )
     }
 }
-
-fun plural(n: Int, one: String, many: String = one + "s") = "$n ${if (n == 1) one else many}"
 
 /** A row of equal buttons where one is chosen, like the web app's segmented control. */
 @Composable
@@ -231,23 +237,35 @@ private fun Hero(ctx: InsightsCtx) {
         val perDay = p.spent.toDouble() / p.days
         val gAvg = Insights.averageGuide(ctx.core, range)
         finding = when {
-            p.spent == 0L -> "Nothing spent ${ctx.short}"
-            gAvg == 0.0 -> "${kes(p.spent)} spent ${ctx.short}"
-            p.days > 1 -> "${kes(perDay)} a day ${ctx.short}, ${if (perDay > gAvg) "above" else "within"} your daily guide"
-            else -> "${kes(p.spent)} spent ${ctx.short}, ${if (p.spent > gAvg) "above" else "within"} the day’s guide"
+            p.spent == 0L -> L("Nothing spent ${ctx.short}", "Hakuna matumizi ${ctx.short}")
+            gAvg == 0.0 -> L("${kes(p.spent)} spent ${ctx.short}", "Umetumia ${kes(p.spent)} ${ctx.short}")
+            p.days > 1 -> L(
+                "${kes(perDay)} a day ${ctx.short}, ${if (perDay > gAvg) "above" else "within"} your daily guide",
+                "${kes(perDay)} kwa siku ${ctx.short}, ${if (perDay > gAvg) "juu ya" else "ndani ya"} mwongozo wako wa kila siku",
+            )
+            else -> L(
+                "${kes(p.spent)} spent ${ctx.short}, ${if (p.spent > gAvg) "above" else "within"} the day’s guide",
+                "Umetumia ${kes(p.spent)} ${ctx.short}, ${if (p.spent > gAvg) "juu ya" else "ndani ya"} mwongozo wa siku",
+            )
         }
-        third = (if (p.days > 1) "Guide a day" else "Daily guide") to (if (gAvg > 0) kes(gAvg) else "–")
+        third = (if (p.days > 1) L("Guide a day", "Mwongozo kwa siku") else L("Daily guide", "Mwongozo wa siku")) to (if (gAvg > 0) kes(gAvg) else "–")
     } else {
-        val name = monthLabel(ctx.ym).substringBefore(' ')
+        val name = monthName(ctx.ym)
+        val month = monthLabel(ctx.ym)
         finding = when {
-            !c.hasPlan -> "${monthLabel(ctx.ym)} has no budget yet. Set one up in Budget to track limits"
-            c.spent == 0L -> "No spending logged in ${monthLabel(ctx.ym)} yet"
-            share >= 25 -> "$share% of $name’s spending was unplanned"
-            overs.size == 1 -> "${ctx.catName(overs[0].catId)} went ${kes(overs[0].spent - overs[0].limit)} past its limit"
-            overs.size > 1 -> "${overs.size} categories went past their limits"
-            else -> "Every category is within its limit so far"
+            !c.hasPlan -> L(
+                "$month has no budget yet. Set one up in Budget to track limits",
+                "$month bado haina bajeti. Weka moja kwenye Bajeti kufuatilia vikomo",
+            )
+            c.spent == 0L -> L("No spending logged in $month yet", "Bado hakuna matumizi yaliyorekodiwa $month")
+            share >= 25 -> L("$share% of $name’s spending was unplanned", "$share% ya matumizi ya $name hayakupangwa")
+            overs.size == 1 -> (ctx.catName(overs[0].catId) to kes(overs[0].spent - overs[0].limit)).let { (n, v) ->
+                L("$n went $v past its limit", "$n imezidi kikomo kwa $v")
+            }
+            overs.size > 1 -> L("${overs.size} categories went past their limits", "Kategoria ${overs.size} zimezidi vikomo vyao")
+            else -> L("Every category is within its limit so far", "Kila kategoria iko ndani ya kikomo hadi sasa")
         }
-        third = "Spendable left" to kes(c.spendable)
+        third = L("Spendable left", "Kilichobaki") to kes(c.spendable)
     }
     val unplN = p.tx.count(p.isUnplanned)
     val shareInHead = p.monthly && c.hasPlan && c.spent > 0 && share >= 25
@@ -261,15 +279,15 @@ private fun Hero(ctx: InsightsCtx) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(finding, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Figure("Spent", kes(p.spent), Modifier.weight(1f), labelColor = soft)
+                Figure(L("Spent", "Umetumia"), kes(p.spent), Modifier.weight(1f), labelColor = soft)
                 Figure(
-                    if (shareInHead) "$unplN unplanned" else "Unplanned",
+                    if (shareInHead) L("$unplN unplanned", "$unplN bila mpango") else L("Unplanned", "Bila mpango"),
                     if (shareInHead || p.unplanned == 0L) kes(p.unplanned) else "${kes(p.unplanned)} · $share%",
                     Modifier.weight(1f), color = if (p.unplanned > 0) AmberSoft else Color.Unspecified, labelColor = soft,
                 )
                 Figure(third.first, third.second, Modifier.weight(1f), color = if (third.second.startsWith("−")) AmberSoft else Color.Unspecified, labelColor = soft)
             }
-            Text(if (p.monthly) "Month summary ›" else "Details ›", color = soft, fontSize = 13.sp)
+            Text(if (p.monthly) L("Month summary ›", "Muhtasari wa mwezi ›") else L("Details ›", "Maelezo ›"), color = soft, fontSize = 13.sp)
         }
     }
 }
@@ -278,39 +296,50 @@ private fun Hero(ctx: InsightsCtx) {
 private fun TrendCard(ctx: InsightsCtx, mode: TrendMode, setMode: (TrendMode) -> Unit, table: Boolean, setTable: (Boolean) -> Unit) {
     val t = ctx.t
     SectionCard {
-        SectionTitle("Spending trend${if (ctx.p.monthly) "" else " · this month"}")
+        SectionTitle(L("Spending trend", "Mwenendo wa matumizi") + if (ctx.p.monthly) "" else L(" · this month", " · mwezi huu"))
         if (t.dayN == 0) {
-            Muted("The trend starts once ${monthLabel(ctx.ym)} begins.")
+            Muted(L("The trend starts once ${monthLabel(ctx.ym)} begins.", "Mwenendo unaanza ${monthName(ctx.ym)} ikianza."))
             return@SectionCard
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Segmented(listOf("Running total", "Daily"), if (mode == TrendMode.CUM) 0 else 1, { setMode(if (it == 0) TrendMode.CUM else TrendMode.DAILY) }, small = true)
+            Segmented(
+                listOf(L("Running total", "Jumla"), L("Daily", "Kila siku")), if (mode == TrendMode.CUM) 0 else 1,
+                { setMode(if (it == 0) TrendMode.CUM else TrendMode.DAILY) }, small = true,
+            )
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = { setTable(!table) }) { Text(if (table) "Hide table" else "Table") }
+            TextButton(onClick = { setTable(!table) }) { Text(if (table) L("Hide table", "Ficha jedwali") else L("Table", "Jedwali")) }
         }
         if (mode == TrendMode.CUM && t.hasPlan) {
             val end = t.cum[t.dayN]
             val pace = t.paceBy(t.dayN)
             val gap = end - pace
             Row {
-                Figure("Spent", kes(end), Modifier.weight(1f))
-                Figure("Plan pace", kes(pace), Modifier.weight(1f))
-                Figure(if (gap > 0) "Over by" else "Under by", kes(abs(gap)), Modifier.weight(1f), color = if (gap > 0) Amber else Mint)
+                Figure(L("Spent", "Umetumia"), kes(end), Modifier.weight(1f))
+                Figure(L("Plan pace", "Kasi ya mpango"), kes(pace), Modifier.weight(1f))
+                Figure(if (gap > 0) L("Over by", "Juu kwa") else L("Under by", "Chini kwa"), kes(abs(gap)), Modifier.weight(1f), color = if (gap > 0) Amber else Mint)
             }
-            Muted("${if (gap > 0) "Ease off a little and you’re back on pace." else "Nicely paced so far."} Figures to ${shortDate(t.dates[t.dayN])}.")
+            Muted(
+                (if (gap > 0) L("Ease off a little and you’re back on pace.", "Punguza kidogo na utarudi kwenye mpango.")
+                else L("Nicely paced so far.", "Uko sawa hadi sasa.")) +
+                    L(" Figures to ${shortDate(t.dates[t.dayN])}.", " Takwimu hadi ${shortDate(t.dates[t.dayN])}."),
+            )
         } else {
             Muted(trendSummary(t, mode))
         }
         TrendChart(t, mode, ctx.today) { ctx.open(InsightsSheetState.Day(it)) }
         Text(
-            (if (mode == TrendMode.CUM) "Line: spent so far. Dashed: where your plan says you should be"
-            else "Columns: spent each day. Dashed: that day’s guide, as shown on Home") +
-                (if (t.hasPlan) "" else " (set a budget to see the plan)") + ".",
+            (if (mode == TrendMode.CUM) L("Line: spent so far. Dashed: where your plan says you should be", "Mstari: ulichotumia hadi sasa. Vistari: mpango wako unasema uwe wapi")
+            else L("Columns: spent each day. Dashed: that day’s guide, as shown on Home", "Nguzo: matumizi ya kila siku. Vistari: mwongozo wa siku hiyo, kama ulivyoonyeshwa Nyumbani")) +
+                (if (t.hasPlan) "" else L(" (set a budget to see the plan)", " (weka bajeti uone mpango)")) + ".",
             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (table) {
             Column(Modifier.horizontalScroll(rememberScrollState())) {
-                TableRow(listOf("Day", "Spent", "Running total") + if (t.hasPlan) listOf("Plan by then") else emptyList(), head = true)
+                TableRow(
+                    listOf(L("Day", "Siku"), L("Spent", "Umetumia"), L("Running total", "Jumla")) +
+                        if (t.hasPlan) listOf(L("Plan by then", "Mpango hadi hapo")) else emptyList(),
+                    head = true,
+                )
                 for (d in t.dayN downTo 1) {
                     TableRow(listOf(shortDate(t.dates[d]), kes(t.byDay[d]), kes(t.cum[d])) + if (t.hasPlan) listOf(kes(t.paceBy(d))) else emptyList())
                 }
@@ -364,8 +393,8 @@ fun CategoryLine(ctx: InsightsCtx, id: String, amount: String, fraction: Float?,
                 Text("${ctx.catIcon(id)} ${ctx.catName(id)}", fontWeight = FontWeight.Medium, maxLines = 1)
                 if (unplanned || over) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (unplanned) Tag("Unplanned")
-                        if (over) Tag("Over limit", over = true)
+                        if (unplanned) Tag(L("Unplanned", "Bila mpango"))
+                        if (over) Tag(L("Over limit", "Imezidi"), over = true)
                     }
                 }
             }
@@ -386,12 +415,14 @@ private fun CategoriesCard(ctx: InsightsCtx) {
     val topV = maxOf(1L, ids.maxOfOrNull { p.byCat[it] ?: 0L } ?: 0L)
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Spending by category", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(L("Spending by category", "Matumizi kwa kategoria"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             if (p.monthly) {
-                Dot(Mint); Text(" Within  ", fontSize = 12.sp); Dot(MaterialTheme.colorScheme.error); Text(" Over", fontSize = 12.sp)
+                Dot(Mint); Text(L(" Within  ", " Ndani  "), fontSize = 12.sp); Dot(MaterialTheme.colorScheme.error); Text(L(" Over", " Zaidi"), fontSize = 12.sp)
             } else Muted(kes(p.spent))
         }
-        if (ids.isEmpty()) Muted(if (p.monthly) "No spending or limits yet this month." else "Nothing spent ${ctx.short}.")
+        if (ids.isEmpty()) {
+            Muted(if (p.monthly) L("No spending or limits yet this month.", "Bado hakuna matumizi wala vikomo mwezi huu.") else L("Nothing spent ${ctx.short}.", "Hakuna matumizi ${ctx.short}."))
+        }
         for (id in ids.take(show)) {
             val v = p.byCat[id] ?: 0L
             val lim = c.cats.firstOrNull { it.catId == id }
@@ -399,7 +430,7 @@ private fun CategoriesCard(ctx: InsightsCtx) {
             val unpl = p.tx.firstOrNull { it.catId == id }?.let(p.isUnplanned) ?: (lim == null)
             CategoryLine(
                 ctx, id,
-                amount = if (p.monthly && lim != null) "${kes(v)} of ${kes(lim.limit)}" else kes(v) + if (p.spent > 0) " · ${pct(v, p.spent)}%" else "",
+                amount = if (p.monthly && lim != null) L("${kes(v)} of ${kes(lim.limit)}", "${kes(v)} kati ya ${kes(lim.limit)}") else kes(v) + if (p.spent > 0) " · ${pct(v, p.spent)}%" else "",
                 fraction = if (p.monthly) lim?.let { (it.pct / 100).toFloat() } else v.toFloat() / topV,
                 barColor = if (over) MaterialTheme.colorScheme.error else if (p.monthly) Mint else DeepGreen.copy(alpha = 0.55f),
                 unplanned = unpl, over = over,
@@ -407,7 +438,10 @@ private fun CategoriesCard(ctx: InsightsCtx) {
         }
         if (ids.isNotEmpty()) {
             TextButton(onClick = { ctx.open(InsightsSheetState.All) }) {
-                Text(if (ids.size > show) "See all ${ids.size} categories ›" else "All spending details ›")
+                Text(
+                    if (ids.size > show) L("See all ${ids.size} categories ›", "Ona kategoria zote ${ids.size} ›")
+                    else L("All spending details ›", "Maelezo yote ya matumizi ›"),
+                )
             }
         }
     }
@@ -425,11 +459,11 @@ private fun UnplannedCard(ctx: InsightsCtx) {
         .entries.sortedByDescending { it.value }
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Unplanned, by category", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(L("Unplanned, by category", "Bila mpango, kwa kategoria"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Muted(kes(p.unplanned))
         }
         if (rows.isEmpty()) {
-            Muted("Nothing unplanned ${ctx.short}.")
+            Muted(L("Nothing unplanned ${ctx.short}.", "Hakuna yasiyopangwa ${ctx.short}."))
         } else {
             for ((id, v) in rows) {
                 Row(
@@ -441,7 +475,7 @@ private fun UnplannedCard(ctx: InsightsCtx) {
                     Text(kes(v), Modifier.width(88.dp), textAlign = TextAlign.End, fontSize = 14.sp)
                 }
             }
-            TextButton(onClick = { ctx.open(InsightsSheetState.Unplanned) }) { Text("See unplanned purchases ›") }
+            TextButton(onClick = { ctx.open(InsightsSheetState.Unplanned) }) { Text(L("See unplanned purchases ›", "Ona manunuzi yasiyopangwa ›")) }
         }
     }
 }
@@ -460,18 +494,18 @@ private fun MethodsCard(ctx: InsightsCtx) {
     val totals = METHOD_ORDER.map { m -> m to p.tx.filter { it.method == m }.sumOf { it.amount } }
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("By payment method", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(L("By payment method", "Kwa njia ya malipo"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Muted(kes(p.spent))
         }
         MethodStack(totals, p.spent)
         Row {
             for ((m, v) in totals) {
                 Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Dot(METHOD_COLORS.getValue(m)); Text(" $m", fontSize = 13.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Dot(METHOD_COLORS.getValue(m)); Text(" ${methodLabel(m)}", fontSize = 13.sp) }
                     Text(kes(v), fontWeight = FontWeight.Bold)
                 }
             }
         }
-        TextButton(onClick = { ctx.open(InsightsSheetState.Methods) }) { Text("Payment method details ›") }
+        TextButton(onClick = { ctx.open(InsightsSheetState.Methods) }) { Text(L("Payment method details ›", "Maelezo ya njia za malipo ›")) }
     }
 }

@@ -23,7 +23,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.mysalio.android.data.Col
+import app.mysalio.android.data.L
 import app.mysalio.android.data.Snapshot
+import app.mysalio.android.data.catLabel
+import app.mysalio.android.data.days
 import app.mysalio.core.CategoryTone
 import app.mysalio.core.Forecast
 import app.mysalio.core.MySalioCore
@@ -41,18 +44,18 @@ fun HomeScreen(snap: Snapshot, core: MySalioCore, onPlan: () -> Unit, modifier: 
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            if (name != null) "Hi $name" else "MySalio",
+            if (name != null) L("Hi $name", "Habari $name") else "MySalio",
             style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
         )
-        Muted("${shortDate(cal.ymStart(ym))} – ${shortDate(cal.ymEnd(ym))} · ${c.daysLeft} day${if (c.daysLeft == 1) "" else "s"} left")
+        Muted("${shortDate(cal.ymStart(ym))} – ${shortDate(cal.ymEnd(ym))} · " + L("${days(c.daysLeft)} left", "${days(c.daysLeft)} zimebaki"))
 
         if (!c.hasPlan) {
             SectionCard {
-                Text("Plan ${monthLabel(ym)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Muted("Add your income, bills and spending limits, and MySalio turns them into one number: what's safe to spend today.")
-                Button(onClick = onPlan) { Text("Set up this month") }
+                Text(L("Plan ${monthLabel(ym)}", "Panga ${monthLabel(ym)}"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Muted(L("Add your income, bills and spending limits, and MySalio turns them into one number: what's safe to spend today.", "Weka mapato, bili na vikomo vya matumizi, na MySalio itavigeuza kuwa namba moja: unachoweza kutumia leo kwa usalama."))
+                Button(onClick = onPlan) { Text(L("Set up this month", "Panga mwezi huu")) }
             }
-            if (c.spent > 0) SectionCard { AmountRow("Spent this month", kes(c.spent), strong = true) }
+            if (c.spent > 0) SectionCard { AmountRow(L("Spent this month", "Umetumia mwezi huu"), kes(c.spent), strong = true) }
             return@Column
         }
 
@@ -69,7 +72,7 @@ fun HomeScreen(snap: Snapshot, core: MySalioCore, onPlan: () -> Unit, modifier: 
         ) {
             Column(Modifier.padding(20.dp)) {
                 Text(
-                    when { monthOver -> "Over this month's budget by"; safe < 0 -> "Over today's guide by"; else -> "Safe to spend today" },
+                    when { monthOver -> L("Over this month's budget by", "Umezidi bajeti ya mwezi kwa"); safe < 0 -> L("Over today's guide by", "Umezidi mwongozo wa leo kwa"); else -> L("Safe to spend today", "Salama kutumia leo") },
                     color = if (over) AmberSoft else Color.White.copy(alpha = 0.8f),
                 )
                 Row(verticalAlignment = Alignment.Bottom) {
@@ -77,7 +80,7 @@ fun HomeScreen(snap: Snapshot, core: MySalioCore, onPlan: () -> Unit, modifier: 
                     Text(num(big), fontSize = 48.sp, fontWeight = FontWeight.Bold, color = if (over) AmberSoft else Color.White)
                 }
                 Text(
-                    "Spent ${kes(c.spentToday)} of ${kes(c.dailyGuide)} for today",
+                    L("Spent ${kes(c.spentToday)} of ${kes(c.dailyGuide)} for today", "Umetumia ${kes(c.spentToday)} kati ya ${kes(c.dailyGuide)} ya leo"),
                     color = Color.White.copy(alpha = 0.8f),
                 )
                 Spacer(Modifier.height(10.dp))
@@ -94,25 +97,25 @@ fun HomeScreen(snap: Snapshot, core: MySalioCore, onPlan: () -> Unit, modifier: 
         }
 
         SectionCard {
-            AmountRow("Left to spend this month", kes(c.spendable), strong = true)
-            AmountRow("Spent so far", kes(c.spent))
-            if (c.unpaidFixed > 0) AmountRow("Bills still to pay (${c.unpaidCount})", kes(c.unpaidFixed))
-            if (c.unplanned > 0) AmountRow("Spent outside your limits", kes(c.unplanned))
+            AmountRow(L("Left to spend this month", "Kilichobaki kutumia mwezi huu"), kes(c.spendable), strong = true)
+            AmountRow(L("Spent so far", "Umetumia hadi sasa"), kes(c.spent))
+            if (c.unpaidFixed > 0) AmountRow(L("Bills still to pay", "Bili ambazo hazijalipwa") + " (${c.unpaidCount})", kes(c.unpaidFixed))
+            if (c.unplanned > 0) AmountRow(L("Spent outside your limits", "Matumizi nje ya vikomo"), kes(c.unplanned))
         }
 
         ForecastCard(core.forecast())
 
         if (c.cats.isNotEmpty()) {
             SectionCard {
-                SectionTitle("Spending limits")
+                SectionTitle(L("Spending limits", "Vikomo vya matumizi"))
                 for (x in c.cats) {
                     val cat = snap.get(Col.CATEGORIES, x.catId)
-                    val label = listOfNotNull(cat?.str("icon"), cat?.str("name") ?: x.catId).joinToString(" ")
+                    val label = listOfNotNull(cat?.str("icon"), catLabel(x.catId, cat?.str("name"))).joinToString(" ")
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(Modifier.fillMaxWidth()) {
                             Text(label, Modifier.weight(1f))
                             Text(
-                                if (x.left >= 0) "${kes(x.left)} left" else "${kes(-x.left)} over",
+                                if (x.left >= 0) L("${kes(x.left)} left", "${kes(x.left)} imebaki") else L("${kes(-x.left)} over", "${kes(-x.left)} zaidi"),
                                 color = toneColor(x.tone),
                                 fontWeight = FontWeight.Medium,
                             )
@@ -125,7 +128,7 @@ fun HomeScreen(snap: Snapshot, core: MySalioCore, onPlan: () -> Unit, modifier: 
                             gapSize = 0.dp,
                             drawStopIndicator = {},
                         )
-                        Muted("${kes(x.spent)} of ${kes(x.limit)}" + if (x.carried > 0) " (incl. ${kes(x.carried)} carried over)" else "")
+                        Muted(L("${kes(x.spent)} of ${kes(x.limit)}", "${kes(x.spent)} kati ya ${kes(x.limit)}") + if (x.carried > 0) L(" (incl. ${kes(x.carried)} carried over)", " (pamoja na ${kes(x.carried)} iliyohamishwa)") else "")
                     }
                 }
             }
@@ -144,24 +147,24 @@ private fun toneColor(t: CategoryTone): Color = when (t) {
 fun ForecastCard(f: Forecast?) {
     if (f == null) return
     SectionCard {
-        SectionTitle("Will I make it to payday?")
+        SectionTitle(L("Will I make it to payday?", "Utafika siku ya mshahara?"))
         when (f) {
             is Forecast.TooEarly -> Muted(
-                "Ask again in ${f.needDays} day${if (f.needDays == 1) "" else "s"}: MySalio needs a few days of spending to see your pace.",
+                L("Ask again in ${days(f.needDays)}: MySalio needs a few days of spending to see your pace.", "Uliza tena baada ya ${days(f.needDays)}: MySalio inahitaji siku chache za matumizi kuona kasi yako."),
             )
             is Forecast.Ready -> {
                 Text(
-                    if (f.ok) "On track" else "Tight",
+                    if (f.ok) L("On track", "Uko sawa") else L("Tight", "Inabana"),
                     color = if (f.ok) Mint else Amber,
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                 )
-                AmountRow("Your pace", "${kes(f.pace)} a day")
+                AmountRow(L("Your pace", "Kasi yako"), L("${kes(f.pace)} a day", "${kes(f.pace)} kwa siku"))
                 if (f.ok) {
-                    AmountRow("Left on ${shortDate(f.lastDay)}", kes(f.end), strong = true)
+                    AmountRow(L("Left on ${shortDate(f.lastDay)}", "Itabaki ${shortDate(f.lastDay)}"), kes(f.end), strong = true)
                 } else {
-                    f.runOut?.let { AmountRow("Money runs out", shortDate(it), strong = true) }
-                    AmountRow("Short by ${shortDate(f.lastDay)}", kes(-f.end))
-                    Muted("Keep to ${kes(f.guide)} a day to last until payday (${shortDate(f.payday)}).")
+                    f.runOut?.let { AmountRow(L("Money runs out", "Pesa itaisha"), shortDate(it), strong = true) }
+                    AmountRow(L("Short by ${shortDate(f.lastDay)}", "Upungufu kufikia ${shortDate(f.lastDay)}"), kes(-f.end))
+                    Muted(L("Keep to ${kes(f.guide)} a day to last until payday (${shortDate(f.payday)}).", "Tumia ${kes(f.guide)} kwa siku ili pesa itoshe hadi mshahara (${shortDate(f.payday)})."))
                 }
             }
         }

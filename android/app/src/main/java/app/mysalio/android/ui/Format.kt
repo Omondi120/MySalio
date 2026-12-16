@@ -1,5 +1,7 @@
 package app.mysalio.android.ui
 
+import app.mysalio.android.data.L
+import app.mysalio.android.data.Lang
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -15,19 +17,21 @@ fun kes(v: Long): String = if (v < 0) "−KES ${num(-v)}" else "KES ${num(v)}"
 
 fun kes(v: Double): String = kes(roundKes(v))
 
-private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.UK)
-private val SHORT = DateTimeFormatter.ofPattern("d MMM", Locale.UK)
-private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.UK)
+// Day and month names follow the app's language ("Wed 16 Dec" / "Jumatano 16 Des")
+private fun fmt(pattern: String) = DateTimeFormatter.ofPattern(pattern, Lang.locale)
 
 fun dayLabel(iso: String, today: String): String = when (iso) {
-    today -> "Today"
-    LocalDate.parse(today).minusDays(1).toString() -> "Yesterday"
-    else -> LocalDate.parse(iso).format(DAY)
+    today -> L("Today", "Leo")
+    LocalDate.parse(today).minusDays(1).toString() -> L("Yesterday", "Jana")
+    else -> LocalDate.parse(iso).format(fmt("EEE d MMM"))
 }
 
-fun shortDate(iso: String): String = LocalDate.parse(iso).format(SHORT)
+fun shortDate(iso: String): String = LocalDate.parse(iso).format(fmt("d MMM"))
 
-fun monthLabel(ym: String): String = LocalDate.parse("$ym-01").format(MONTH)
+fun monthLabel(ym: String): String = LocalDate.parse("$ym-01").format(fmt("MMMM yyyy"))
+
+/** Just the month's name: "December" / "Desemba". */
+fun monthName(ym: String): String = LocalDate.parse("$ym-01").format(fmt("MMMM"))
 
 fun ordinal(n: Int): String = n.toString() + when {
     n % 100 in 11..13 -> "th"
@@ -36,6 +40,9 @@ fun ordinal(n: Int): String = n.toString() + when {
     n % 10 == 3 -> "rd"
     else -> "th"
 }
+
+/** "Months start on the 25th" / "Mwezi unaanza tarehe 25". */
+fun monthStarts(day: Int): String = L("Month starts on the ${ordinal(day)}", "Mwezi unaanza tarehe $day")
 
 /** Digits only, as a whole number of shillings (null when empty). */
 fun parseKes(text: String): Long? = text.filter { it.isDigit() }.take(12).toLongOrNull()

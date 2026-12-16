@@ -50,6 +50,10 @@ import app.mysalio.android.data.Finding
 import app.mysalio.android.data.Go
 import app.mysalio.android.data.ITx
 import app.mysalio.android.data.Insights
+import app.mysalio.android.data.L
+import app.mysalio.android.data.categories
+import app.mysalio.android.data.methodLabel
+import app.mysalio.android.data.purchases
 import app.mysalio.android.data.Tone
 import app.mysalio.core.CategoryTone
 import app.mysalio.core.Dates
@@ -63,11 +67,12 @@ fun InsightsSheet(ctx: InsightsCtx, sheet: InsightsSheetState, custom: DateRange
         InsightsSheetState.All -> AllSpendingSheet(ctx, onClose)
         is InsightsSheetState.Cat -> CategorySheet(ctx, sheet.catId, onClose)
         is InsightsSheetState.Day -> PurchasesSheet(
-            ctx, dayLabel(sheet.date, ctx.today), null, ctx.all.filter { it.date == sheet.date }, "Nothing spent this day.", onClose,
+            ctx, dayLabel(sheet.date, ctx.today), null, ctx.all.filter { it.date == sheet.date }, L("Nothing spent this day.", "Hakuna matumizi siku hii."), onClose,
         )
         InsightsSheetState.Unplanned -> PurchasesSheet(
-            ctx, "Unplanned purchases", "Spending in categories that had no limit in that month’s plan.",
-            ctx.p.tx.filter(ctx.p.isUnplanned), "Nothing unplanned ${ctx.short}.", onClose,
+            ctx, L("Unplanned purchases", "Manunuzi yasiyopangwa"),
+            L("Spending in categories that had no limit in that month’s plan.", "Matumizi kwenye kategoria zisizo na kikomo katika mpango wa mwezi huo."),
+            ctx.p.tx.filter(ctx.p.isUnplanned), L("Nothing unplanned ${ctx.short}.", "Hakuna yasiyopangwa ${ctx.short}."), onClose,
         )
         InsightsSheetState.Methods -> MethodsSheet(ctx, onClose)
         InsightsSheetState.Range -> RangeSheet(ctx.today, custom, onRange, onClose)
@@ -85,7 +90,7 @@ private fun InsightsBottomSheet(title: String, onClose: () -> Unit, content: @Co
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                IconButton(onClick = onClose) { Icon(LineIcons.Close, "Close") }
+                IconButton(onClick = onClose) { Icon(LineIcons.Close, L("Close", "Funga")) }
             }
             content()
         }
@@ -123,8 +128,8 @@ private val newestFirst = compareByDescending<ITx> { it.date }.thenByDescending 
 @Composable
 private fun TxRow(ctx: InsightsCtx, t: ITx, showCat: Boolean = true) {
     val sub = listOfNotNull(
-        if (t.note != null && showCat) ctx.catName(t.catId) else null, t.method, dayLabel(t.date, ctx.today),
-        if (ctx.p.isUnplanned(t)) "Unplanned" else null,
+        if (t.note != null && showCat) ctx.catName(t.catId) else null, methodLabel(t.method), dayLabel(t.date, ctx.today),
+        if (ctx.p.isUnplanned(t)) L("Unplanned", "Bila mpango") else null,
     ).joinToString(" · ")
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(ctx.catIcon(t.catId))
@@ -141,7 +146,7 @@ private fun PurchasesSheet(ctx: InsightsCtx, title: String, intro: String?, tx: 
     InsightsBottomSheet(title, onClose) {
         intro?.let { Muted(it) }
         BigNum(kes(tx.sumOf { it.amount }))
-        Muted(plural(tx.size, "purchase"))
+        Muted(purchases(tx.size))
         if (tx.isEmpty()) Muted(empty) else for (t in tx.sortedWith(newestFirst)) TxRow(ctx, t)
     }
 }
@@ -160,7 +165,7 @@ private fun toneColor(t: Tone): Color = when (t) {
 private fun SummarySheet(ctx: InsightsCtx, onClose: () -> Unit) {
     val c = ctx.core.month(ctx.ym)
     val findings = Insights.monthFindings(
-        ctx.core, ctx.ym, ctx.snap, ctx.all, ctx::catName, { monthLabel(it).substringBefore(' ') }, ::shortDate, { kes(it) },
+        ctx.core, ctx.ym, ctx.snap, ctx.all, ctx::catName, ::monthName, ::shortDate, { kes(it) },
     )
     val toBudget = { onClose(); ctx.onBudget() }
     fun follow(f: Finding) {
@@ -173,20 +178,20 @@ private fun SummarySheet(ctx: InsightsCtx, onClose: () -> Unit) {
             Go.Unplanned -> ctx.open(InsightsSheetState.Unplanned)
         }
     }
-    InsightsBottomSheet("${monthLabel(ctx.ym)} summary", onClose) {
+    InsightsBottomSheet(L("${monthLabel(ctx.ym)} summary", "Muhtasari wa ${monthLabel(ctx.ym)}"), onClose) {
         StatGrid(
             listOf(
-                Triple("Spent", kes(c.spent)) { ctx.open(InsightsSheetState.All) },
-                Triple("Unplanned", kes(c.unplanned)) { ctx.open(InsightsSheetState.Unplanned) },
-                Triple("Left", kes(c.spendable), toBudget),
+                Triple(L("Spent", "Umetumia"), kes(c.spent)) { ctx.open(InsightsSheetState.All) },
+                Triple(L("Unplanned", "Bila mpango"), kes(c.unplanned)) { ctx.open(InsightsSheetState.Unplanned) },
+                Triple(L("Left", "Kilichobaki"), kes(c.spendable), toBudget),
             ),
             overLast = c.spendable < 0,
         )
-        if (findings.isEmpty()) Muted("Nothing to report yet. Add some spending first.")
+        if (findings.isEmpty()) Muted(L("Nothing to report yet. Add some spending first.", "Bado hakuna cha kuripoti. Ongeza matumizi kwanza."))
         val groups = listOf(
-            "Worth a look" to findings.filter { it.tone == Tone.RED || it.tone == Tone.AMBER },
-            "Going well" to findings.filter { it.tone == Tone.GREEN },
-            "Worth knowing" to findings.filter { it.tone == Tone.INFO },
+            L("Worth a look", "Inahitaji umakini") to findings.filter { it.tone == Tone.RED || it.tone == Tone.AMBER },
+            L("Going well", "Inaenda vizuri") to findings.filter { it.tone == Tone.GREEN },
+            L("Worth knowing", "Vizuri kujua") to findings.filter { it.tone == Tone.INFO },
         )
         for ((title, list) in groups) {
             if (list.isEmpty()) continue
@@ -217,23 +222,23 @@ private fun AllSpendingSheet(ctx: InsightsCtx, onClose: () -> Unit) {
     val p = ctx.p
     val c = ctx.core.month(ctx.ym)
     val cats = p.byCat.entries.sortedByDescending { it.value }
-    InsightsBottomSheet(if (p.monthly) "All spending" else "Spending ${ctx.short}", onClose) {
+    InsightsBottomSheet(if (p.monthly) L("All spending", "Matumizi yote") else L("Spending ${ctx.short}", "Matumizi ${ctx.short}"), onClose) {
         BigNum(kes(p.spent))
         StatGrid(
             listOf(
-                Triple("Purchases", p.tx.size.toString(), null),
-                Triple("Average purchase", kes(if (p.tx.isNotEmpty()) p.spent.toDouble() / p.tx.size else 0.0), null),
-                Triple("Per day", kes(if (p.days > 0) p.spent.toDouble() / p.days else 0.0), null),
+                Triple(L("Purchases", "Manunuzi"), p.tx.size.toString(), null),
+                Triple(L("Average purchase", "Wastani wa ununuzi"), kes(if (p.tx.isNotEmpty()) p.spent.toDouble() / p.tx.size else 0.0), null),
+                Triple(L("Per day", "Kwa siku"), kes(if (p.days > 0) p.spent.toDouble() / p.days else 0.0), null),
             ),
         )
-        if (p.tx.isEmpty()) Muted("Nothing spent ${ctx.short} yet.")
+        if (p.tx.isEmpty()) Muted(L("Nothing spent ${ctx.short} yet.", "Bado hakuna matumizi ${ctx.short}."))
         val biggest = p.tx.sortedByDescending { it.amount }.take(5)
         if (biggest.isNotEmpty()) {
-            SheetSection("Biggest purchases")
+            SheetSection(L("Biggest purchases", "Manunuzi makubwa zaidi"))
             for (t in biggest) TxRow(ctx, t)
         }
         if (cats.isNotEmpty()) {
-            SheetSection("Every category · ${plural(cats.size, "category", "categories")}")
+            SheetSection(L("Every category", "Kila kategoria") + " · ${categories(cats.size)}")
             for ((id, v) in cats) {
                 val lim = c.cats.firstOrNull { it.catId == id }
                 CategoryLine(
@@ -254,7 +259,7 @@ private fun CategorySheet(ctx: InsightsCtx, catId: String, onClose: () -> Unit) 
     val lim = c.cats.firstOrNull { it.catId == catId }
     InsightsBottomSheet("${ctx.catIcon(catId)} ${ctx.catName(catId)}", onClose) {
         BigNum(kes(spent))
-        Muted("${plural(tx.size, "purchase")} ${ctx.short}" + if (p.spent > 0) " · ${pct(spent, p.spent)}% of all spending" else "")
+        Muted("${purchases(tx.size)} ${ctx.short}" + if (p.spent > 0) L(" · ${pct(spent, p.spent)}% of all spending", " · ${pct(spent, p.spent)}% ya matumizi yote") else "")
         if (lim != null) {
             val col = when (lim.tone) { CategoryTone.OK -> Mint; CategoryTone.AMBER -> Amber; else -> MaterialTheme.colorScheme.error }
             Column(
@@ -262,14 +267,25 @@ private fun CategorySheet(ctx: InsightsCtx, catId: String, onClose: () -> Unit) 
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row {
-                    Text("${monthLabel(ctx.ym)} limit: ${kes(lim.limit)}", Modifier.weight(1f))
-                    Text(if (lim.left >= 0) "${kes(lim.left)} left" else "${kes(-lim.left)} over", color = col, fontWeight = FontWeight.SemiBold)
+                    Text(L("${monthLabel(ctx.ym)} limit: ${kes(lim.limit)}", "Kikomo cha ${monthLabel(ctx.ym)}: ${kes(lim.limit)}"), Modifier.weight(1f))
+                    Text(
+                        if (lim.left >= 0) L("${kes(lim.left)} left", "${kes(lim.left)} imebaki") else L("${kes(-lim.left)} over", "${kes(-lim.left)} zaidi"),
+                        color = col, fontWeight = FontWeight.SemiBold,
+                    )
                 }
                 ThinBar((lim.pct / 100).toFloat(), col)
-                Muted("${kes(lim.spent)} spent this month" + if (lim.carried > 0) " · includes ${kes(lim.carried)} carried over" else "")
+                Muted(
+                    L("${kes(lim.spent)} spent this month", "Umetumia ${kes(lim.spent)} mwezi huu") +
+                        if (lim.carried > 0) L(" · includes ${kes(lim.carried)} carried over", " · pamoja na ${kes(lim.carried)} iliyohamishwa") else "",
+                )
             }
         } else {
-            Muted("There’s no limit for ${ctx.catName(catId)} in ${monthLabel(ctx.ym)}, so this spending counts as unplanned. Add a limit on Budget if it’s a regular cost.")
+            val name = ctx.catName(catId)
+            val month = monthLabel(ctx.ym)
+            Muted(L(
+                "There’s no limit for $name in $month, so this spending counts as unplanned. Add a limit on Budget if it’s a regular cost.",
+                "Hakuna kikomo cha $name katika $month, kwa hiyo matumizi haya ni bila mpango. Ongeza kikomo kwenye Bajeti kama ni gharama ya kawaida.",
+            ))
         }
         for (t in tx.sortedWith(newestFirst)) TxRow(ctx, t, showCat = false)
     }
@@ -285,19 +301,25 @@ private fun MethodsSheet(ctx: InsightsCtx, onClose: () -> Unit) {
         M(m, list.sumOf { it.amount }, list.size, top)
     }.sortedByDescending { it.v }
     val lead = rows[0]
-    InsightsBottomSheet("Payment methods", onClose) {
+    InsightsBottomSheet(L("Payment methods", "Njia za malipo"), onClose) {
         val any = p.spent > 0 && lead.v > 0
-        BigNum(if (any) "${lead.m} · ${pct(lead.v, p.spent)}%" else "No spending yet", small = true)
-        Muted(if (any) "Most of your spending ${ctx.short} went through ${lead.m}." else "Add a purchase to see how you pay.")
+        val leadName = methodLabel(lead.m)
+        BigNum(if (any) "$leadName · ${pct(lead.v, p.spent)}%" else L("No spending yet", "Bado hakuna matumizi"), small = true)
+        Muted(
+            if (any) L("Most of your spending ${ctx.short} went through $leadName.", "Matumizi yako mengi ${ctx.short} yalipitia $leadName.")
+            else L("Add a purchase to see how you pay.", "Ongeza ununuzi uone jinsi unavyolipa."),
+        )
         MethodStack(rows.map { it.m to it.v }, p.spent)
         for (r in rows) {
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Dot(METHOD_COLORS.getValue(r.m), 12)
                 Column(Modifier.weight(1f)) {
-                    Text(r.m)
+                    Text(methodLabel(r.m)!!)
                     Muted(
-                        if (r.n > 0) "${plural(r.n, "purchase")} · average ${kes(r.v.toDouble() / r.n)}" + (r.top?.let { " · mostly ${ctx.catName(it)}" } ?: "")
-                        else "Not used ${ctx.short}",
+                        if (r.n > 0) {
+                            "${purchases(r.n)} · " + L("average ", "wastani ") + kes(r.v.toDouble() / r.n) +
+                                (r.top?.let { L(" · mostly ", " · zaidi ") + ctx.catName(it) } ?: "")
+                        } else L("Not used ${ctx.short}", "Haikutumika ${ctx.short}"),
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
@@ -322,30 +344,38 @@ private fun RangeSheet(today: String, custom: DateRange?, onRange: (DateRange?) 
     val thisMonth = today.substring(0, 7)
     val prevMonth = Dates.ymAdd(thisMonth, -1)
     val picks = listOf(
-        Triple("Last 7 days", Dates.addDays(today, -6), today),
-        Triple("Last 30 days", Dates.addDays(today, -29), today),
-        Triple("Last week", lastWeek, Dates.addDays(lastWeek, 6)),
+        Triple(L("Last 7 days", "Siku 7 zilizopita"), Dates.addDays(today, -6), today),
+        Triple(L("Last 30 days", "Siku 30 zilizopita"), Dates.addDays(today, -29), today),
+        Triple(L("Last week", "Wiki iliyopita"), lastWeek, Dates.addDays(lastWeek, 6)),
         Triple(monthLabel(prevMonth), "$prevMonth-01", Dates.addDays("$thisMonth-01", -1)),
-        Triple("This year", "${today.substring(0, 4)}-01-01", today),
+        Triple(L("This year", "Mwaka huu"), "${today.substring(0, 4)}-01-01", today),
     )
-    InsightsBottomSheet("Custom range", onClose) {
-        Muted("Insights will show only spending between these dates.")
+    InsightsBottomSheet(L("Custom range", "Tarehe ulizochagua"), onClose) {
+        Muted(L("Insights will show only spending between these dates.", "Uchambuzi utaonyesha matumizi kati ya tarehe hizi tu."))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            for ((i, label, value) in listOf(Triple(0, "From", from), Triple(1, "To", to))) {
+            for ((i, label, value) in listOf(Triple(0, L("From", "Kuanzia"), from), Triple(1, L("To", "Hadi"), to))) {
                 Column(Modifier.weight(1f)) {
                     Text(label, style = MaterialTheme.typography.labelLarge)
                     OutlinedButton(onClick = { picking = i }, modifier = Modifier.fillMaxWidth()) { Text(shortDate(value) + " " + value.substring(0, 4)) }
                 }
             }
         }
-        if (!ok) Text(if (from > to) "“From” must be on or before “To”." else "Pick dates up to today.", color = MaterialTheme.colorScheme.error)
-        Text("Quick picks", style = MaterialTheme.typography.labelLarge)
+        if (!ok) {
+            Text(
+                if (from > to) L("“From” must be on or before “To”.", "“Kuanzia” lazima iwe kabla ya “Hadi” au siku hiyo hiyo.")
+                else L("Pick dates up to today.", "Chagua tarehe hadi leo."),
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        Text(L("Quick picks", "Chaguo za haraka"), style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((label, a, b) in picks) FilterChip(selected = from == a && to == b, onClick = { from = a; to = b }, label = { Text(label) })
         }
-        Button(onClick = { onRange(DateRange(from, to)); onClose() }, enabled = ok, modifier = Modifier.fillMaxWidth()) { Text("Show this range") }
+        Button(onClick = { onRange(DateRange(from, to)); onClose() }, enabled = ok, modifier = Modifier.fillMaxWidth()) { Text(L("Show this range", "Onyesha tarehe hizi")) }
         if (custom != null) {
-            TextButton(onClick = { onRange(null); onClose() }, modifier = Modifier.fillMaxWidth()) { Text("Clear custom range", textAlign = TextAlign.Center) }
+            TextButton(onClick = { onRange(null); onClose() }, modifier = Modifier.fillMaxWidth()) {
+                Text(L("Clear custom range", "Ondoa tarehe ulizochagua"), textAlign = TextAlign.Center)
+            }
         }
     }
 
@@ -367,9 +397,9 @@ private fun RangeSheet(today: String, custom: DateRange?, onRange: (DateRange?) 
                         if (which == 0) from = d else to = d
                     }
                     picking = null
-                }) { Text("OK") }
+                }) { Text(L("OK", "Sawa")) }
             },
-            dismissButton = { TextButton(onClick = { picking = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { picking = null }) { Text(L("Cancel", "Ghairi")) } },
         ) { DatePicker(state) }
     }
 }

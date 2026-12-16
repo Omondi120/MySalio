@@ -30,7 +30,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.mysalio.android.MySalioApplication
 import app.mysalio.android.data.Defaults
+import app.mysalio.android.data.L
+import app.mysalio.android.data.Lang
 import app.mysalio.android.data.Snapshot
+import app.mysalio.android.data.count
 import app.mysalio.android.sync.ApiException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -51,7 +54,7 @@ fun AccountScreen(snap: Snapshot, app: MySalioApplication, onMessage: (String) -
             try {
                 block()
             } catch (e: ApiException) {
-                onMessage(e.message ?: "Something went wrong.")
+                onMessage(e.message ?: L("Something went wrong.", "Kuna hitilafu."))
             } finally {
                 busy = false
             }
@@ -59,7 +62,7 @@ fun AccountScreen(snap: Snapshot, app: MySalioApplication, onMessage: (String) -
     }
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Account", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Text(L("Account", "Akaunti"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
 
         if (!snap.signedIn) SignInCard(app, busy, ::call, onMessage)
         else SignedInCard(snap, app, busy, ::call, onMessage)
@@ -68,6 +71,9 @@ fun AccountScreen(snap: Snapshot, app: MySalioApplication, onMessage: (String) -
     }
 }
 
+/** "1 change" / "mabadiliko 1". */
+private fun changes(n: Int) = count(n, "change", "changes", "mabadiliko")
+
 @Composable
 private fun SignInCard(app: MySalioApplication, busy: Boolean, call: (suspend () -> Unit) -> Unit, onMessage: (String) -> Unit) {
     var phone by rememberText()
@@ -75,24 +81,27 @@ private fun SignInCard(app: MySalioApplication, busy: Boolean, call: (suspend ()
     var sentTo by remember { mutableStateOf<String?>(null) }
 
     SectionCard {
-        Text("Back up and sync", fontWeight = FontWeight.SemiBold)
-        Muted("Sign in with your phone number to keep your budget safe and use it on more than one phone. No password: we send you a code by SMS.")
+        Text(L("Back up and sync", "Hifadhi nakala na usawazishe"), fontWeight = FontWeight.SemiBold)
+        Muted(L(
+            "Sign in with your phone number to keep your budget safe and use it on more than one phone. No password: we send you a code by SMS.",
+            "Ingia kwa namba yako ya simu ili bajeti yako iwe salama na uitumie kwenye simu zaidi ya moja. Hakuna nenosiri: tunakutumia msimbo kwa SMS.",
+        ))
         if (!app.api.configured) {
-            Muted("Cloud sync isn't set up in this version of the app.")
+            Muted(L("Cloud sync isn't set up in this version of the app.", "Usawazishaji haujawekwa kwenye toleo hili la programu."))
             return@SectionCard
         }
         if (sentTo == null) {
-            OutlinedTextField(phone, { phone = it.take(20) }, label = { Text("Phone number") }, placeholder = { Text("0712 345 678") },
+            OutlinedTextField(phone, { phone = it.take(20) }, label = { Text(L("Phone number", "Namba ya simu")) }, placeholder = { Text("0712 345 678") },
                 singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
             Button(enabled = !busy && phone.count(Char::isDigit) >= 9, onClick = {
                 call {
                     val res = withContext(Dispatchers.IO) { app.api.requestCode(phone) }
                     sentTo = res.optString("phone", phone)
                 }
-            }) { Text(if (busy) "Sending…" else "Send code") }
+            }) { Text(if (busy) L("Sending…", "Inatuma…") else L("Send code", "Tuma msimbo")) }
         } else {
-            Muted("We sent a 6-digit code to $sentTo.")
-            OutlinedTextField(code, { code = it.filter(Char::isDigit).take(6) }, label = { Text("Code") }, singleLine = true,
+            Muted(L("We sent a 6-digit code to $sentTo.", "Tumetuma msimbo wa tarakimu 6 kwa $sentTo."))
+            OutlinedTextField(code, { code = it.filter(Char::isDigit).take(6) }, label = { Text(L("Code", "Msimbo")) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(enabled = !busy && code.length == 6, onClick = {
@@ -100,10 +109,14 @@ private fun SignInCard(app: MySalioApplication, busy: Boolean, call: (suspend ()
                         val res = withContext(Dispatchers.IO) { app.api.verify(sentTo!!, code, app.deviceName) }
                         app.store.signedIn(res.getString("token"), res.getJSONObject("user").getString("phone"))
                         val r = app.sync.sync()
-                        onMessage(r.problem ?: if (res.optBoolean("new_account")) "Account created. Your budget is backed up." else "Signed in. Your budget is synced.")
+                        onMessage(r.problem ?: if (res.optBoolean("new_account")) {
+                            L("Account created. Your budget is backed up.", "Akaunti imefunguliwa. Bajeti yako imehifadhiwa.")
+                        } else {
+                            L("Signed in. Your budget is synced.", "Umeingia. Bajeti yako imesawazishwa.")
+                        })
                     }
-                }) { Text(if (busy) "Checking…" else "Sign in") }
-                TextButton(onClick = { sentTo = null; code = "" }) { Text("Change number") }
+                }) { Text(if (busy) L("Checking…", "Inakagua…") else L("Sign in", "Ingia")) }
+                TextButton(onClick = { sentTo = null; code = "" }) { Text(L("Change number", "Badilisha namba")) }
             }
         }
     }
@@ -115,32 +128,41 @@ private fun SignedInCard(snap: Snapshot, app: MySalioApplication, busy: Boolean,
     var deleting by remember { mutableStateOf(false) }
 
     SectionCard {
-        Text("Signed in as ${snap.meta.phone}", fontWeight = FontWeight.SemiBold)
-        val last = snap.meta.lastSyncAt?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)) }
+        Text(L("Signed in as ${snap.meta.phone}", "Umeingia kama ${snap.meta.phone}"), fontWeight = FontWeight.SemiBold)
+        val last = snap.meta.lastSyncAt?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Lang.locale).format(Date(it)) }
         Muted(listOfNotNull(
-            last?.let { "Last synced $it" } ?: "Not synced yet",
-            snap.unsynced.takeIf { it > 0 }?.let { "$it change${if (it == 1) "" else "s"} waiting" },
+            last?.let { L("Last synced $it", "Ilisawazishwa mwisho $it") } ?: L("Not synced yet", "Bado haijasawazishwa"),
+            snap.unsynced.takeIf { it > 0 }?.let { L("${changes(it)} waiting", "${changes(it)} yanasubiri") },
         ).joinToString(" · "))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(enabled = !busy, onClick = { call { onMessage(app.sync.sync().problem ?: "Up to date") } }) { Text(if (busy) "Syncing…" else "Sync now") }
-            OutlinedButton(enabled = !busy, onClick = { confirmSignOut = true }) { Text("Sign out") }
+            Button(enabled = !busy, onClick = { call { onMessage(app.sync.sync().problem ?: L("Up to date", "Iko sawa")) } }) {
+                Text(if (busy) L("Syncing…", "Inasawazisha…") else L("Sync now", "Sawazisha sasa"))
+            }
+            OutlinedButton(enabled = !busy, onClick = { confirmSignOut = true }) { Text(L("Sign out", "Toka")) }
         }
-        TextButton(onClick = { deleting = true }) { Text("Delete my account", color = MaterialTheme.colorScheme.error) }
+        TextButton(onClick = { deleting = true }) { Text(L("Delete my account", "Futa akaunti yangu"), color = MaterialTheme.colorScheme.error) }
     }
 
     if (confirmSignOut) {
         val waiting = snap.unsynced
         ConfirmDialog(
-            title = "Sign out?",
-            text = "Your budget will be removed from this phone. It stays in your account: sign in again to get it back." +
-                if (waiting > 0) " $waiting change${if (waiting == 1) " hasn't" else "s haven't"} synced yet and will be lost." else "",
-            confirm = "Sign out",
+            title = L("Sign out?", "Utoke?"),
+            text = L(
+                "Your budget will be removed from this phone. It stays in your account: sign in again to get it back.",
+                "Bajeti yako itaondolewa kwenye simu hii. Inabaki kwenye akaunti yako: ingia tena kuirudisha.",
+            ) + if (waiting > 0) {
+                L(
+                    " ${changes(waiting)} ${if (waiting == 1) "hasn't" else "haven't"} synced yet and will be lost.",
+                    " ${changes(waiting)} bado hayajasawazishwa na yatapotea.",
+                )
+            } else "",
+            confirm = L("Sign out", "Toka"),
             onConfirm = {
                 call {
                     val token = snap.meta.token
                     if (token != null) runCatching { withContext(Dispatchers.IO) { app.api.logout(token) } }
                     app.store.wipe(Defaults.seed())
-                    onMessage("Signed out")
+                    onMessage(L("Signed out", "Umetoka"))
                 }
             },
             onDismiss = { confirmSignOut = false },
@@ -151,12 +173,15 @@ private fun SignedInCard(snap: Snapshot, app: MySalioApplication, busy: Boolean,
         var typed by rememberText()
         AlertDialog(
             onDismissRequest = { deleting = false },
-            title = { Text("Delete your account?") },
+            title = { Text(L("Delete your account?", "Ufute akaunti yako?")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("This deletes your account and every budget, purchase and goal in it, on all your devices. It can't be undone.")
-                    OutlinedTextField(typed, { typed = it.take(20) }, label = { Text("Type your phone number to confirm") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
+                    Text(L(
+                        "This deletes your account and every budget, purchase and goal in it, on all your devices. It can't be undone.",
+                        "Hii inafuta akaunti yako na kila bajeti, ununuzi na lengo ndani yake, kwenye vifaa vyako vyote. Haiwezi kutenduliwa.",
+                    ))
+                    OutlinedTextField(typed, { typed = it.take(20) }, label = { Text(L("Type your phone number to confirm", "Andika namba yako ya simu kuthibitisha")) },
+                        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
                 }
             },
             confirmButton = {
@@ -165,11 +190,11 @@ private fun SignedInCard(snap: Snapshot, app: MySalioApplication, busy: Boolean,
                         withContext(Dispatchers.IO) { app.api.deleteAccount(snap.meta.token!!, typed) }
                         app.store.wipe(Defaults.seed())
                         deleting = false
-                        onMessage("Your account and its data have been deleted.")
+                        onMessage(L("Your account and its data have been deleted.", "Akaunti yako na data yake zimefutwa."))
                     }
-                }) { Text("Delete everything", color = MaterialTheme.colorScheme.error) }
+                }) { Text(L("Delete everything", "Futa kila kitu"), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { deleting = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { deleting = false }) { Text(L("Cancel", "Ghairi")) } },
         )
     }
 }
@@ -181,22 +206,29 @@ private fun SettingsCard(snap: Snapshot, app: MySalioApplication) {
     val startDay = (snap.setting("start_day") as? Number)?.toInt() ?: 1
 
     SectionCard {
-        Text("Settings", fontWeight = FontWeight.SemiBold)
+        Text(L("Settings", "Mipangilio"), fontWeight = FontWeight.SemiBold)
         OutlinedTextField(
             name,
             {
                 name = it.take(40)
                 store.setSetting("name", name.trim().ifEmpty { null })
             },
-            label = { Text("Your first name (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            label = { Text(L("Your first name (optional)", "Jina lako la kwanza (si lazima)")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Month starts on the ${ordinal(startDay)}")
-                Muted("Usually your payday")
+                Text(monthStarts(startDay))
+                Muted(L("Usually your payday", "Kwa kawaida siku ya mshahara"))
             }
-            IconButton(enabled = startDay > 1, onClick = { store.setSetting("start_day", (startDay - 1).toLong()) }) { Icon(LineIcons.Left, "Earlier") }
-            IconButton(enabled = startDay < 28, onClick = { store.setSetting("start_day", (startDay + 1).toLong()) }) { Icon(LineIcons.Right, "Later") }
+            IconButton(enabled = startDay > 1, onClick = { store.setSetting("start_day", (startDay - 1).toLong()) }) { Icon(LineIcons.Left, L("Earlier", "Mapema zaidi")) }
+            IconButton(enabled = startDay < 28, onClick = { store.setSetting("start_day", (startDay + 1).toLong()) }) { Icon(LineIcons.Right, L("Later", "Baadaye")) }
         }
+        // Language: every screen, in English or Kiswahili. Saved with the budget, so it follows you to your other phones.
+        Text(L("Language", "Lugha"))
+        Segmented(
+            listOf("English", "Kiswahili"),
+            selected = if (Lang.sw) 1 else 0,
+            onSelect = { store.setSetting("lang", if (it == 1) "sw" else "en") },
+        )
     }
 }
