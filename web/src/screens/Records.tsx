@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { budgetMonthOf, ymAdd } from '../data/budget'
 import { get, live, num, setting, str, type Rec, type Snapshot } from '../data/store'
-import { dayLabel, kes, monthLabel, plural } from '../app/format'
+import { dayLabel, kes, monthLabel } from '../app/format'
+import { L, catLabel, methodLabel, purchases } from '../app/lang'
 import { store } from '../app/services'
 import { Card, Confirm, Muted } from '../app/ui'
 
@@ -28,23 +29,23 @@ export function Records({ snap, today, yesterday }: { snap: Snapshot; today: str
   return (
     <div className="screen">
       <header className="month-nav">
-        <button type="button" className="icon" aria-label="Previous month" onClick={() => setYm(ymAdd(ym, -1))}>
+        <button type="button" className="icon" aria-label={L('Previous month', 'Mwezi uliopita')} onClick={() => setYm(ymAdd(ym, -1))}>
           ‹
         </button>
         <div>
           <h1>{monthLabel(ym)}</h1>
           <Muted>
-            {plural(tx.length, 'purchase')} · {kes(total)}
+            {purchases(tx.length)} · {kes(total)}
           </Muted>
         </div>
-        <button type="button" className="icon" aria-label="Next month" disabled={ym >= current} onClick={() => setYm(ymAdd(ym, 1))}>
+        <button type="button" className="icon" aria-label={L('Next month', 'Mwezi ujao')} disabled={ym >= current} onClick={() => setYm(ymAdd(ym, 1))}>
           ›
         </button>
       </header>
 
       {tx.length === 0 && (
         <Card>
-          <Muted>Nothing recorded in {monthLabel(ym)}.</Muted>
+          <Muted>{L(`Nothing recorded in ${monthLabel(ym)}.`, `Hakuna kilichorekodiwa ${monthLabel(ym)}.`)}</Muted>
         </Card>
       )}
 
@@ -58,17 +59,19 @@ export function Records({ snap, today, yesterday }: { snap: Snapshot; today: str
             {list
               .sort((a, b) => b.updatedAt - a.updatedAt)
               .map((r) => {
-                const cat = get(snap, 'categories', str(r, 'cat_id') ?? '')
+                const catId = str(r, 'cat_id') ?? ''
+                const cat = get(snap, 'categories', catId)
+                const catName = catLabel(catId, str(cat, 'name'))
                 const note = str(r, 'note')
                 return (
                   <li key={r.id}>
-                    <button type="button" className="tx" onClick={() => setConfirm(r)} aria-label={`${kes(num(r, 'amount') ?? 0)}, ${note ?? str(cat, 'name') ?? 'Spending'}. Tap to delete.`}>
+                    <button type="button" className="tx" onClick={() => setConfirm(r)} aria-label={`${kes(num(r, 'amount') ?? 0)}, ${note ?? catName}. ${L('Tap to delete.', 'Gusa kufuta.')}`}>
                       <span className="tx-icon" style={{ background: `${str(cat, 'color') ?? '#56655d'}1f` }}>
                         {str(cat, 'icon') ?? '•'}
                       </span>
                       <span className="tx-main">
-                        <span>{note ?? str(cat, 'name') ?? 'Spending'}</span>
-                        <small>{[note ? str(cat, 'name') : null, str(r, 'method')].filter(Boolean).join(' · ')}</small>
+                        <span>{note ?? catName}</span>
+                        <small>{[note ? catName : null, methodLabel(str(r, 'method'))].filter(Boolean).join(' · ')}</small>
                       </span>
                       <span className="tx-amount">{kes(num(r, 'amount') ?? 0)}</span>
                     </button>
@@ -81,9 +84,12 @@ export function Records({ snap, today, yesterday }: { snap: Snapshot; today: str
 
       {confirm && (
         <Confirm
-          title="Delete this purchase?"
-          text={`${kes(num(confirm, 'amount') ?? 0)} on ${dayLabel(str(confirm, 'date')!, today, yesterday)}. Your other devices will remove it too.`}
-          confirm="Delete"
+          title={L('Delete this purchase?', 'Futa ununuzi huu?')}
+          text={L(
+            `${kes(num(confirm, 'amount') ?? 0)} on ${dayLabel(str(confirm, 'date')!, today, yesterday)}. Your other devices will remove it too.`,
+            `${kes(num(confirm, 'amount') ?? 0)}, ${dayLabel(str(confirm, 'date')!, today, yesterday)}. Vifaa vyako vingine vitauondoa pia.`,
+          )}
+          confirm={L('Delete', 'Futa')}
           danger
           onConfirm={() => store.delete('transactions', confirm.id)}
           onClose={() => setConfirm(null)}

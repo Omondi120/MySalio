@@ -5,20 +5,24 @@ import { Budget } from '../screens/Budget'
 import { Home } from '../screens/Home'
 import { Insights } from '../screens/Insights'
 import { Records } from '../screens/Records'
+import { setting } from '../data/store'
+import { L, setLang } from './lang'
 import { engine, useSnapshot, useToday } from './services'
 
 type Tab = 'home' | 'records' | 'insights' | 'budget' | 'account'
 
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'home', label: 'Home', icon: 'M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
-  { id: 'records', label: 'Records', icon: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5' },
-  { id: 'insights', label: 'Insights', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
-  { id: 'budget', label: 'Budget', icon: 'M3 7h18v13H3zM3 7l2.5-3h13L21 7M16 13.5h2' },
-  { id: 'account', label: 'Account', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
+const TABS: { id: Tab; label: () => string; icon: string }[] = [
+  { id: 'home', label: () => L('Home', 'Nyumbani'), icon: 'M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
+  { id: 'records', label: () => L('Records', 'Rekodi'), icon: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5' },
+  { id: 'insights', label: () => L('Insights', 'Uchambuzi'), icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
+  { id: 'budget', label: () => L('Budget', 'Bajeti'), icon: 'M3 7h18v13H3zM3 7l2.5-3h13L21 7M16 13.5h2' },
+  { id: 'account', label: () => L('Account', 'Akaunti'), icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0' },
 ]
 
 export function App() {
   const snap = useSnapshot()
+  // The language setting, before any screen draws
+  setLang(setting(snap, 'lang') === 'sw')
   const { today, yesterday } = useToday()
   const [tab, setTab] = useState<Tab>('home')
   const [adding, setAdding] = useState(false)
@@ -64,11 +68,11 @@ export function App() {
       </main>
 
       {tab !== 'account' && (
-        <button type="button" className="fab" aria-label="Add spending" onClick={() => setAdding(true)}>
+        <button type="button" className="fab" aria-label={L('Add spending', 'Ongeza matumizi')} onClick={() => setAdding(true)}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 5v14M5 12h14" />
           </svg>
-          <span>Add</span>
+          <span>{L('Add', 'Ongeza')}</span>
         </button>
       )}
 
@@ -80,7 +84,7 @@ export function App() {
                 <path d={t.icon} />
               </svg>
             </span>
-            {t.label}
+            {t.label()}
           </button>
         ))}
       </nav>

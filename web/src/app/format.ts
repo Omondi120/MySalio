@@ -1,4 +1,5 @@
 /* Money and dates the way every MySalio app shows them (android/.../ui/Format.kt). */
+import { L, count, locale } from './lang'
 
 /** Rounds half up, like Android's roundKes, so the same budget shows the same shillings everywhere. */
 export const roundKes = (v: number): number => Math.floor(v + 0.5)
@@ -16,17 +17,25 @@ export const kes = (v: number): string => {
 }
 
 const utc = (iso: string) => new Date(`${iso}T00:00:00Z`)
-const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
-const SHORT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
-export const shortDate = (iso: string): string => SHORT.format(utc(iso))
-export const monthLabel = (ym: string): string => MONTH.format(utc(`${ym}-01`))
+// Day and month names follow the app's language ("Wed 16 Dec" / "Jumatano 16 Des"); one formatter per language
+const cache = new Map<string, Intl.DateTimeFormat>()
+function fmt(kind: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${locale()}|${kind}`
+  let f = cache.get(key)
+  if (!f) cache.set(key, (f = new Intl.DateTimeFormat(locale(), { ...opts, timeZone: 'UTC' })))
+  return f
+}
+
+export const shortDate = (iso: string): string => fmt('short', { day: 'numeric', month: 'short' }).format(utc(iso))
+export const monthLabel = (ym: string): string => fmt('month', { month: 'long', year: 'numeric' }).format(utc(`${ym}-01`))
+/** Just the month's name: "December" / "Desemba". */
+export const monthName = (ym: string): string => fmt('name', { month: 'long' }).format(utc(`${ym}-01`))
 
 export function dayLabel(iso: string, today: string, yesterday: string): string {
-  if (iso === today) return 'Today'
-  if (iso === yesterday) return 'Yesterday'
-  return DAY.format(utc(iso)).replace(',', '')
+  if (iso === today) return L('Today', 'Leo')
+  if (iso === yesterday) return L('Yesterday', 'Jana')
+  return fmt('day', { weekday: 'short', day: 'numeric', month: 'short' }).format(utc(iso)).replace(',', '')
 }
 
 export function ordinal(n: number): string {
@@ -35,21 +44,23 @@ export function ordinal(n: number): string {
   return n + (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')
 }
 
+/** "Month starts on the 25th" / "Mwezi unaanza tarehe 25". */
+export const monthStarts = (day: number) => L(`Month starts on the ${ordinal(day)}`, `Mwezi unaanza tarehe ${day}`)
+
 /** Digits only, as a whole number of shillings (null when empty). */
 export function parseKes(text: string): number | null {
   const d = text.replace(/\D/g, '').slice(0, 12)
   return d ? Number(d) : null
 }
 
-export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
-
 /** "2 minutes ago" for the last sync time. */
 export function ago(ms: number, now: number): string {
   const s = Math.max(0, Math.round((now - ms) / 1000))
-  if (s < 60) return 'just now'
+  if (s < 60) return L('just now', 'sasa hivi')
   const m = Math.round(s / 60)
-  if (m < 60) return `${plural(m, 'minute')} ago`
+  if (m < 60) return L(`${count(m, 'minute', 'minutes', 'dakika')} ago`, `${count(m, '', '', 'dakika')} zilizopita`)
   const h = Math.round(m / 60)
-  if (h < 24) return `${plural(h, 'hour')} ago`
-  return `${plural(Math.round(h / 24), 'day')} ago`
+  if (h < 24) return L(`${count(h, 'hour', 'hours', 'saa')} ago`, `${count(h, '', '', 'saa')} zilizopita`)
+  const d = Math.round(h / 24)
+  return L(`${count(d, 'day', 'days', 'siku')} ago`, `${count(d, '', '', 'siku')} zilizopita`)
 }

@@ -18,8 +18,12 @@ browser storage key (`mysalio.v2`) and never reads the old one.
   month summary (worth a look / going well / worth knowing), all spending, a category, a day, or the method details.
 - **Budget**: income, bills/loans/contributions (with due days and paid ticks), savings, spending limits, and
   "copy last month's plan".
-- **Account**: sign in with a phone number and SMS code, sync, sign out, delete the account; first name and the day
-  the month starts.
+- **Account**: sign in with a phone number and SMS code, sync, sign out, delete the account; first name, the day
+  the month starts, and the language.
+- **Kiswahili**: every screen in English or Kiswahili (Account → Language), with the Android app's wording
+  (`src/app/lang.ts`). Dates and month names follow the choice ("Jumapili 13 Des", "Desemba 2026"), built-in
+  categories and Cash/Bank show their Kiswahili names unless renamed, and the choice is a synced setting, so it
+  follows you to your other devices. Names you type yourself stay as typed; messages from the server stay in English.
 
 Everything works offline in the browser. Signed in, changes sync a couple of seconds after they're made, when the tab
 comes back into view, and when the connection returns.

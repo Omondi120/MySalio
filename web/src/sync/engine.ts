@@ -1,6 +1,7 @@
 import { recFromJson, recToJson, type RecJson } from '../data/json'
 import { COLS, type Col, type Rec, type Store } from '../data/store'
 import { ApiError, type Api } from './api'
+import { L } from '../app/lang'
 
 /** What one sync did. [problem] is a message to show, or null when all went well. */
 export interface SyncResult {
@@ -42,7 +43,7 @@ export class SyncEngine {
     let rejected = 0
     for (let round = 0; round < MAX_ROUNDS; round++) {
       const token = this.store.snap.meta.token
-      if (!token) return { sent, received, rejected, problem: 'Not signed in.' }
+      if (!token) return { sent, received, rejected, problem: L('Not signed in.', 'Hujaingia.') }
       const batch = this.store.dirtyBatch(BATCH)
       const changes: Record<string, RecJson[]> = {}
       for (const [col, rec] of batch) (changes[col] ??= []).push(recToJson(rec))
@@ -72,6 +73,6 @@ export class SyncEngine {
         return { sent, received, rejected, problem }
       }
     }
-    return { sent, received, rejected, problem: "Still syncing: there's more to send. Try again." }
+    return { sent, received, rejected, problem: L("Still syncing: there's more to send. Try again.", 'Bado inasawazisha: kuna zaidi ya kutuma. Jaribu tena.') }
   }
 }

@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { dateAdd, ymAdd, type BudgetView } from '../data/budget'
 import { monthFindings, sum, weekStart, type Finding, type Range, type Scope, type Trend, type Tx } from '../data/insights'
 import type { Snapshot } from '../data/store'
-import { dayLabel, kes, monthLabel, plural, shortDate } from '../app/format'
+import { dayLabel, kes, monthLabel, monthName, shortDate } from '../app/format'
+import { L, categories, methodLabel, purchases } from '../app/lang'
 import { Bar, Muted, Sheet } from '../app/ui'
 
 export const METHOD_ORDER = ['M-Pesa', 'Bank', 'Cash'] as const
@@ -51,15 +52,23 @@ export function InsightsSheet({ ctx, sheet, custom, onRange, onClose }: {
     case 'cat':
       return <CategorySheet ctx={ctx} catId={sheet.catId} onClose={onClose} />
     case 'day':
-      return <PurchasesSheet ctx={ctx} title={dayLabel(sheet.date, ctx.today, ctx.yesterday)} tx={ctx.all.filter((t) => t.date === sheet.date)} empty="Nothing spent this day." onClose={onClose} />
+      return (
+        <PurchasesSheet
+          ctx={ctx}
+          title={dayLabel(sheet.date, ctx.today, ctx.yesterday)}
+          tx={ctx.all.filter((t) => t.date === sheet.date)}
+          empty={L('Nothing spent this day.', 'Hakuna matumizi siku hii.')}
+          onClose={onClose}
+        />
+      )
     case 'unplanned':
       return (
         <PurchasesSheet
           ctx={ctx}
-          title="Unplanned purchases"
-          intro="Spending in categories that had no limit in that month’s plan."
+          title={L('Unplanned purchases', 'Manunuzi yasiyopangwa')}
+          intro={L('Spending in categories that had no limit in that month’s plan.', 'Matumizi kwenye kategoria zisizo na kikomo katika mpango wa mwezi huo.')}
           tx={ctx.P.tx.filter(ctx.P.isUnplanned)}
-          empty={`Nothing unplanned ${ctx.short}.`}
+          empty={L(`Nothing unplanned ${ctx.short}.`, `Hakuna yasiyopangwa ${ctx.short}.`)}
           onClose={onClose}
         />
       )
@@ -71,7 +80,12 @@ export function InsightsSheet({ ctx, sheet, custom, onRange, onClose }: {
 }
 
 function TxRow({ ctx, t, showDate = true, showCat = true }: { ctx: Ctx; t: Tx; showDate?: boolean; showCat?: boolean }) {
-  const sub = [t.note && showCat ? ctx.catName(t.catId) : null, t.method, showDate ? dayLabel(t.date, ctx.today, ctx.yesterday) : null, ctx.P.isUnplanned(t) ? 'Unplanned' : null]
+  const sub = [
+    t.note && showCat ? ctx.catName(t.catId) : null,
+    methodLabel(t.method),
+    showDate ? dayLabel(t.date, ctx.today, ctx.yesterday) : null,
+    ctx.P.isUnplanned(t) ? L('Unplanned', 'Bila mpango') : null,
+  ]
     .filter(Boolean)
     .join(' · ')
   return (
@@ -93,7 +107,7 @@ function PurchasesSheet({ ctx, title, intro, tx, empty, onClose }: { ctx: Ctx; t
     <Sheet title={title} onClose={onClose}>
       {intro && <Muted>{intro}</Muted>}
       <p className="big-num">{kes(sum(tx))}</p>
-      <Muted>{plural(tx.length, 'purchase')}</Muted>
+      <Muted>{purchases(tx.length)}</Muted>
       {tx.length === 0 ? <Muted>{empty}</Muted> : <ul className="tx-list">{[...tx].sort(newestFirst).map((t) => <TxRow key={t.id} ctx={ctx} t={t} />)}</ul>}
     </Sheet>
   )
@@ -104,7 +118,7 @@ const TONE_ICON: Record<Finding['tone'], string> = { red: '!', amber: '↗', gre
 function SummarySheet({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
   const { view, ym, snap, all, today, catName, open, onGo } = ctx
   const c = view.months[ym]
-  const F = monthFindings({ view, ym, snap, all, today, catName, monthName: (m) => monthLabel(m).split(' ')[0], dayName: shortDate, kes })
+  const F = monthFindings({ view, ym, snap, all, today, catName, monthName, dayName: shortDate, kes })
   const follow = (f: Finding) => {
     const g = f.go
     if (!g) return
@@ -118,19 +132,19 @@ function SummarySheet({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
     else open({ kind: 'all' })
   }
   const groups: [string, Finding[]][] = [
-    ['Worth a look', F.filter((f) => f.tone === 'red' || f.tone === 'amber')],
-    ['Going well', F.filter((f) => f.tone === 'green')],
-    ['Worth knowing', F.filter((f) => f.tone === 'info')],
+    [L('Worth a look', 'Inahitaji umakini'), F.filter((f) => f.tone === 'red' || f.tone === 'amber')],
+    [L('Going well', 'Inaenda vizuri'), F.filter((f) => f.tone === 'green')],
+    [L('Worth knowing', 'Vizuri kujua'), F.filter((f) => f.tone === 'info')],
   ]
   return (
-    <Sheet title={`${monthLabel(ym)} summary`} onClose={onClose}>
+    <Sheet title={L(`${monthLabel(ym)} summary`, `Muhtasari wa ${monthLabel(ym)}`)} onClose={onClose}>
       <div className="sgrid">
         <button type="button" className="stat" onClick={() => open({ kind: 'all' })}>
-          <small>Spent</small>
+          <small>{L('Spent', 'Umetumia')}</small>
           <b>{kes(c.spent)}</b>
         </button>
         <button type="button" className="stat" onClick={() => open({ kind: 'unplanned' })}>
-          <small>Unplanned</small>
+          <small>{L('Unplanned', 'Bila mpango')}</small>
           <b>{kes(c.unplanned)}</b>
         </button>
         <button
@@ -141,11 +155,11 @@ function SummarySheet({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
             onGo('budget')
           }}
         >
-          <small>Left</small>
+          <small>{L('Left', 'Kilichobaki')}</small>
           <b className={c.spendable < 0 ? 'tone-over' : ''}>{kes(c.spendable)}</b>
         </button>
       </div>
-      {F.length === 0 && <Muted>Nothing to report yet. Add some spending first.</Muted>}
+      {F.length === 0 && <Muted>{L('Nothing to report yet. Add some spending first.', 'Bado hakuna cha kuripoti. Ongeza matumizi kwanza.')}</Muted>}
       {groups
         .filter(([, list]) => list.length)
         .map(([title, list]) => (
@@ -188,32 +202,34 @@ function AllSpendingSheet({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
   const cats = Object.entries(P.byCat).sort((a, b) => b[1] - a[1])
   const biggest = [...P.tx].sort((a, b) => b.amount - a.amount).slice(0, 5)
   return (
-    <Sheet title={P.monthly ? 'All spending' : `Spending ${short}`} onClose={onClose}>
+    <Sheet title={P.monthly ? L('All spending', 'Matumizi yote') : L(`Spending ${short}`, `Matumizi ${short}`)} onClose={onClose}>
       <p className="big-num">{kes(P.spent)}</p>
       <div className="sgrid plain">
         <div className="stat">
-          <small>Purchases</small>
+          <small>{L('Purchases', 'Manunuzi')}</small>
           <b>{P.tx.length}</b>
         </div>
         <div className="stat">
-          <small>Average purchase</small>
+          <small>{L('Average purchase', 'Wastani wa ununuzi')}</small>
           <b>{kes(P.tx.length ? P.spent / P.tx.length : 0)}</b>
         </div>
         <div className="stat">
-          <small>Per day</small>
+          <small>{L('Per day', 'Kwa siku')}</small>
           <b>{kes(P.days ? P.spent / P.days : 0)}</b>
         </div>
       </div>
-      {P.tx.length === 0 && <Muted>Nothing spent {short} yet.</Muted>}
+      {P.tx.length === 0 && <Muted>{L(`Nothing spent ${short} yet.`, `Bado hakuna matumizi ${short}.`)}</Muted>}
       {biggest.length > 0 && (
         <>
-          <h3 className="sheet-sec">Biggest purchases</h3>
+          <h3 className="sheet-sec">{L('Biggest purchases', 'Manunuzi makubwa zaidi')}</h3>
           <ul className="tx-list">{biggest.map((t) => <TxRow key={t.id} ctx={ctx} t={t} />)}</ul>
         </>
       )}
       {cats.length > 0 && (
         <>
-          <h3 className="sheet-sec">Every category · {plural(cats.length, 'category', 'categories')}</h3>
+          <h3 className="sheet-sec">
+            {L('Every category', 'Kila kategoria')} · {categories(cats.length)}
+          </h3>
           <ul className="catlist">
             {cats.map(([id, v]) => {
               const lim = c.cats.find((x) => x.catId === id)
@@ -225,8 +241,8 @@ function AllSpendingSheet({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
                     <span className="pv-head">
                       <span className="pv-name">
                         {catIcon(id)} {catName(id)}
-                        {unpl && <span className="tag">Unplanned</span>}
-                        {over && <span className="tag over">Over limit</span>}
+                        {unpl && <span className="tag">{L('Unplanned', 'Bila mpango')}</span>}
+                        {over && <span className="tag over">{L('Over limit', 'Imezidi')}</span>}
                       </span>
                       <span>
                         {kes(v)} · {Math.round((v / P.spent) * 100)}%
@@ -257,24 +273,30 @@ function CategorySheet({ ctx, catId, onClose }: { ctx: Ctx; catId: string; onClo
     <Sheet title={`${catIcon(catId)} ${catName(catId)}`} onClose={onClose}>
       <p className="big-num">{kes(spent)}</p>
       <Muted>
-        {plural(tx.length, 'purchase')} {short}
-        {P.spent ? ` · ${Math.round((spent / P.spent) * 100)}% of all spending` : ''}
+        {purchases(tx.length)} {short}
+        {P.spent ? L(` · ${Math.round((spent / P.spent) * 100)}% of all spending`, ` · ${Math.round((spent / P.spent) * 100)}% ya matumizi yote`) : ''}
       </Muted>
       {lim ? (
         <div className="cat-limit">
           <div className="limit-head">
-            <span>
-              {monthLabel(ym)} limit: {kes(lim.limit)}
+            <span>{L(`${monthLabel(ym)} limit: ${kes(lim.limit)}`, `Kikomo cha ${monthLabel(ym)}: ${kes(lim.limit)}`)}</span>
+            <span className={`tone-${tone}`}>
+              {lim.left >= 0 ? L(`${kes(lim.left)} left`, `${kes(lim.left)} imebaki`) : L(`${kes(-lim.left)} over`, `${kes(-lim.left)} zaidi`)}
             </span>
-            <span className={`tone-${tone}`}>{lim.left >= 0 ? `${kes(lim.left)} left` : `${kes(-lim.left)} over`}</span>
           </div>
           <Bar pct={lim.pct} tone={tone} />
           <Muted>
-            {kes(lim.spent)} spent this month{lim.carried > 0 ? ` · includes ${kes(lim.carried)} carried over` : ''}
+            {L(`${kes(lim.spent)} spent this month`, `Umetumia ${kes(lim.spent)} mwezi huu`)}
+            {lim.carried > 0 ? L(` · includes ${kes(lim.carried)} carried over`, ` · pamoja na ${kes(lim.carried)} iliyohamishwa`) : ''}
           </Muted>
         </div>
       ) : (
-        <Muted>There’s no limit for {catName(catId)} in {monthLabel(ym)}, so this spending counts as unplanned. Add a limit on Budget if it’s a regular cost.</Muted>
+        <Muted>
+          {L(
+            `There’s no limit for ${catName(catId)} in ${monthLabel(ym)}, so this spending counts as unplanned. Add a limit on Budget if it’s a regular cost.`,
+            `Hakuna kikomo cha ${catName(catId)} katika ${monthLabel(ym)}, kwa hiyo matumizi haya ni bila mpango. Ongeza kikomo kwenye Bajeti kama ni gharama ya kawaida.`,
+          )}
+        </Muted>
       )}
       {tx.length > 0 && <ul className="tx-list">{[...tx].sort(newestFirst).map((t) => <TxRow key={t.id} ctx={ctx} t={t} showCat={false} />)}</ul>}
     </Sheet>
@@ -292,9 +314,15 @@ function MethodsSheet({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
   }).sort((a, b) => b.v - a.v)
   const lead = rows[0]
   return (
-    <Sheet title="Payment methods" onClose={onClose}>
-      <p className="big-num small">{P.spent && lead.v ? `${lead.m} · ${Math.round((lead.v / P.spent) * 100)}%` : 'No spending yet'}</p>
-      <Muted>{P.spent && lead.v ? `Most of your spending ${short} went through ${lead.m}.` : 'Add a purchase to see how you pay.'}</Muted>
+    <Sheet title={L('Payment methods', 'Njia za malipo')} onClose={onClose}>
+      <p className="big-num small">
+        {P.spent && lead.v ? `${methodLabel(lead.m)} · ${Math.round((lead.v / P.spent) * 100)}%` : L('No spending yet', 'Bado hakuna matumizi')}
+      </p>
+      <Muted>
+        {P.spent && lead.v
+          ? L(`Most of your spending ${short} went through ${methodLabel(lead.m)}.`, `Matumizi yako mengi ${short} yalipitia ${methodLabel(lead.m)}.`)
+          : L('Add a purchase to see how you pay.', 'Ongeza ununuzi uone jinsi unavyolipa.')}
+      </Muted>
       <div className="stack" aria-hidden="true">
         {P.spent > 0 && rows.map((r) => <span key={r.m} style={{ width: `${(r.v / P.spent) * 100}%`, background: METHOD_COLORS[r.m] }} />)}
       </div>
@@ -303,8 +331,12 @@ function MethodsSheet({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
           <li key={r.m} className="tx static">
             <span className="dot big" style={{ background: METHOD_COLORS[r.m] }} />
             <span className="tx-main">
-              <span>{r.m}</span>
-              <small>{r.n ? `${plural(r.n, 'purchase')} · average ${kes(r.avg)}${r.top ? ` · mostly ${catName(r.top[0])}` : ''}` : `Not used ${short}`}</small>
+              <span>{methodLabel(r.m)}</span>
+              <small>
+                {r.n
+                  ? `${purchases(r.n)}${L(' · average ', ' · wastani ')}${kes(r.avg)}${r.top ? L(` · mostly ${catName(r.top[0])}`, ` · zaidi ${catName(r.top[0])}`) : ''}`
+                  : L(`Not used ${short}`, `Haikutumika ${short}`)}
+              </small>
             </span>
             <span className="tx-amount">
               {kes(r.v)}
@@ -325,14 +357,14 @@ function RangeSheet({ today, custom, onRange, onClose }: { today: string; custom
   const prevMonthStart = `${ymAdd(today.slice(0, 7), -1)}-01`
   const prevMonthEnd = dateAdd(`${today.slice(0, 7)}-01`, -1)
   const picks: [string, string, string][] = [
-    ['Last 7 days', dateAdd(today, -6), today],
-    ['Last 30 days', dateAdd(today, -29), today],
-    ['Last week', lastWeek, dateAdd(lastWeek, 6)],
+    [L('Last 7 days', 'Siku 7 zilizopita'), dateAdd(today, -6), today],
+    [L('Last 30 days', 'Siku 30 zilizopita'), dateAdd(today, -29), today],
+    [L('Last week', 'Wiki iliyopita'), lastWeek, dateAdd(lastWeek, 6)],
     [monthLabel(prevMonthStart.slice(0, 7)), prevMonthStart, prevMonthEnd],
-    ['This year', `${today.slice(0, 4)}-01-01`, today],
+    [L('This year', 'Mwaka huu'), `${today.slice(0, 4)}-01-01`, today],
   ]
   return (
-    <Sheet title="Custom range" onClose={onClose}>
+    <Sheet title={L('Custom range', 'Tarehe ulizochagua')} onClose={onClose}>
       <form
         className="form"
         onSubmit={(e) => {
@@ -342,20 +374,26 @@ function RangeSheet({ today, custom, onRange, onClose }: { today: string; custom
           onClose()
         }}
       >
-        <Muted>Insights will show only spending between these dates.</Muted>
+        <Muted>{L('Insights will show only spending between these dates.', 'Uchambuzi utaonyesha matumizi kati ya tarehe hizi tu.')}</Muted>
         <div className="range-in">
           <label className="field">
-            <span>From</span>
+            <span>{L('From', 'Kuanzia')}</span>
             <input type="date" value={from} max={today} onChange={(e) => setFrom(e.target.value)} />
           </label>
           <label className="field">
-            <span>To</span>
+            <span>{L('To', 'Hadi')}</span>
             <input type="date" value={to} max={today} onChange={(e) => setTo(e.target.value)} />
           </label>
         </div>
-        {!ok && from && to && <p className="error-text">{from > to ? '“From” must be on or before “To”.' : 'Pick dates up to today.'}</p>}
+        {!ok && from && to && (
+          <p className="error-text">
+            {from > to
+              ? L('“From” must be on or before “To”.', '“Kuanzia” lazima iwe kabla ya “Hadi” au siku hiyo hiyo.')
+              : L('Pick dates up to today.', 'Chagua tarehe hadi leo.')}
+          </p>
+        )}
         <fieldset>
-          <legend>Quick picks</legend>
+          <legend>{L('Quick picks', 'Chaguo za haraka')}</legend>
           <div className="chips">
             {picks.map(([label, a, b]) => (
               <button
@@ -373,7 +411,7 @@ function RangeSheet({ today, custom, onRange, onClose }: { today: string; custom
           </div>
         </fieldset>
         <button type="submit" className="btn wide" disabled={!ok}>
-          Show this range
+          {L('Show this range', 'Onyesha tarehe hizi')}
         </button>
         {custom && (
           <button
@@ -384,7 +422,7 @@ function RangeSheet({ today, custom, onRange, onClose }: { today: string; custom
               onClose()
             }}
           >
-            Clear custom range
+            {L('Clear custom range', 'Ondoa tarehe ulizochagua')}
           </button>
         )}
       </form>

@@ -1,6 +1,8 @@
 import { useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { guideDays, paceBy, type Trend } from '../data/insights'
-import { dayLabel, kes, monthLabel, plural, shortDate } from '../app/format'
+import { dayLabel, kes, monthLabel, shortDate } from '../app/format'
+// The chart already uses L for its left margin, so the language helper goes by another name here
+import { L as say, days } from '../app/lang'
 
 export type TrendMode = 'cum' | 'daily'
 
@@ -17,17 +19,25 @@ const pw = W - L - R, ph = H - T - B
 
 /** One sentence that says what the chart shows (also its screen-reader label). */
 export function trendSummary(t: Trend, mode: TrendMode): string {
-  if (!t.dayN) return `No spending yet in ${monthLabel(t.ym)}.`
+  if (!t.dayN) return say(`No spending yet in ${monthLabel(t.ym)}.`, `Bado hakuna matumizi ${monthLabel(t.ym)}.`)
   const end = t.cum[t.dayN]
-  const when = t.dayN === t.D ? `in ${monthLabel(t.ym)}` : `by ${shortDate(t.dates[t.dayN])}`
+  const when = t.dayN === t.D
+    ? say(`in ${monthLabel(t.ym)}`, `katika ${monthLabel(t.ym)}`)
+    : say(`by ${shortDate(t.dates[t.dayN])}`, `kufikia ${shortDate(t.dates[t.dayN])}`)
   if (mode === 'cum') {
-    if (!t.hasPlan) return `${kes(end)} spent ${when}. No budget to compare against.`
+    if (!t.hasPlan) return say(`${kes(end)} spent ${when}. No budget to compare against.`, `Umetumia ${kes(end)} ${when}. Hakuna bajeti ya kulinganisha.`)
     const pace = paceBy(t, t.dayN), gap = end - pace
-    return `${kes(end)} spent ${when}. Plan pace by now: ${kes(pace)}, so you’re ${kes(Math.abs(gap))} ${gap > 0 ? 'over plan pace.' : 'under plan pace.'}`
+    return say(
+      `${kes(end)} spent ${when}. Plan pace by now: ${kes(pace)}, so you’re ${kes(Math.abs(gap))} ${gap > 0 ? 'over plan pace.' : 'under plan pace.'}`,
+      `Umetumia ${kes(end)} ${when}. Kasi ya mpango hadi sasa: ${kes(pace)}, kwa hiyo uko ${kes(Math.abs(gap))} ${gap > 0 ? 'juu ya kasi ya mpango.' : 'chini ya kasi ya mpango.'}`,
+    )
   }
   const g = guideDays(t)
-  if (!t.hasPlan) return `You spent on ${g.spentDays} of ${plural(t.dayN, 'day')}.`
-  return `${g.within} of ${plural(t.dayN, 'day')} within that day’s guide; ${plural(g.over, 'day')} went over.`
+  if (!t.hasPlan) return say(`You spent on ${g.spentDays} of ${days(t.dayN)}.`, `Ulitumia siku ${g.spentDays} kati ya ${t.dayN}.`)
+  return say(
+    `${g.within} of ${days(t.dayN)} within that day’s guide; ${days(g.over)} went over.`,
+    `Siku ${g.within} kati ya ${t.dayN} ndani ya mwongozo wa siku hiyo; siku ${g.over} zilizidi.`,
+  )
 }
 
 export function TrendChart({ t, mode, today, yesterday, onDay }: {
@@ -74,7 +84,7 @@ export function TrendChart({ t, mode, today, yesterday, onDay }: {
       <svg
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label={`${trendSummary(t, mode)} Use the arrow keys to read each day.`}
+        aria-label={`${trendSummary(t, mode)} ${say('Use the arrow keys to read each day.', 'Tumia vitufe vya mishale kusoma kila siku.')}`}
         tabIndex={0}
         onPointerMove={(e) => setHover(dayAt(e))}
         onPointerLeave={() => setHover(null)}
@@ -106,7 +116,7 @@ export function TrendChart({ t, mode, today, yesterday, onDay }: {
             )}
             {t.hasPlan && (
               <>
-                <text x={X(D) + 5} y={Y(t.pot) + 4} className="tl">Plan</text>
+                <text x={X(D) + 5} y={Y(t.pot) + 4} className="tl">{say('Plan', 'Mpango')}</text>
                 <text x={X(D) + 5} y={Y(t.pot) + 17} className="tt">{tick(t.pot)}</text>
               </>
             )}
@@ -129,7 +139,7 @@ export function TrendChart({ t, mode, today, yesterday, onDay }: {
                     .map((d) => `${d === 1 ? 'M' : 'L'}${(L + (d - 1) * slot).toFixed(1)},${Y(t.guide[d]).toFixed(1)}H${(L + d * slot).toFixed(1)}`)
                     .join('')}
                 />
-                <text x={Math.min(L + gN * slot + 5, W - R + 5)} y={Y(t.guide[gN]) - 4} className="tl">Guide</text>
+                <text x={Math.min(L + gN * slot + 5, W - R + 5)} y={Y(t.guide[gN]) - 4} className="tl">{say('Guide', 'Mwongozo')}</text>
                 <text x={Math.min(L + gN * slot + 5, W - R + 5)} y={Y(t.guide[gN]) + 9} className="tt">{tick(t.guide[gN])}</text>
               </>
             )}
@@ -153,11 +163,13 @@ export function TrendChart({ t, mode, today, yesterday, onDay }: {
       <p className="trend-read" aria-live="polite">
         {hover != null ? (
           <>
-            <b>{dayLabel(t.dates[hover], today, yesterday)}</b> · spent {kes(t.byDay[hover])}
-            {cum ? ` · ${kes(t.cum[hover])} so far${t.hasPlan ? ` (plan ${kes(paceBy(t, hover))})` : ''}` : t.hasPlan ? ` · guide ${kes(t.guide[hover])}` : ''}
+            <b>{dayLabel(t.dates[hover], today, yesterday)}</b> · {say(`spent ${kes(t.byDay[hover])}`, `umetumia ${kes(t.byDay[hover])}`)}
+            {cum
+              ? ` · ${kes(t.cum[hover])} ${say('so far', 'hadi sasa')}${t.hasPlan ? ` (${say('plan', 'mpango')} ${kes(paceBy(t, hover))})` : ''}`
+              : t.hasPlan ? ` · ${say('guide', 'mwongozo')} ${kes(t.guide[hover])}` : ''}
           </>
         ) : (
-          <span className="muted">Point at or tap a day to see it.</span>
+          <span className="muted">{say('Point at or tap a day to see it.', 'Elekeza au gusa siku kuiona.')}</span>
         )}
       </p>
     </div>

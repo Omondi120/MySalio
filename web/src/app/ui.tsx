@@ -1,5 +1,6 @@
 /* Small building blocks every screen uses. */
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { L } from './lang'
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <section className={`card ${className}`}>{children}</section>
@@ -128,7 +129,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       <div className="sheet-body">
         <div className="sheet-head">
           <h2>{title}</h2>
-          <button type="button" className="icon" aria-label="Close" onClick={onClose}>
+          <button type="button" className="icon" aria-label={L('Close', 'Funga')} onClick={onClose}>
             ✕
           </button>
         </div>
@@ -139,7 +140,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 }
 
 /** A form in a sheet with Save and Cancel. */
-export function FormSheet({ title, canSave, onSave, onClose, children, saveLabel = 'Save' }: {
+export function FormSheet({ title, canSave, onSave, onClose, children, saveLabel }: {
   title: string
   canSave: boolean
   onSave: () => void
@@ -161,10 +162,10 @@ export function FormSheet({ title, canSave, onSave, onClose, children, saveLabel
         {children}
         <div className="actions">
           <button type="button" className="btn ghost" onClick={onClose}>
-            Cancel
+            {L('Cancel', 'Ghairi')}
           </button>
           <button type="submit" className="btn" disabled={!canSave}>
-            {saveLabel}
+            {saveLabel ?? L('Save', 'Hifadhi')}
           </button>
         </div>
       </form>
@@ -185,7 +186,7 @@ export function Confirm({ title, text, confirm, danger, onConfirm, onClose }: {
       <p>{text}</p>
       <div className="actions">
         <button type="button" className="btn ghost" onClick={onClose}>
-          Cancel
+          {L('Cancel', 'Ghairi')}
         </button>
         <button
           type="button"

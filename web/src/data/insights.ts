@@ -5,6 +5,7 @@
  */
 import { budgetMonthOf, dateAdd, ymAdd, type BudgetView, type MonthView } from './budget'
 import { bool, live, num, str, type Snapshot } from './store'
+import { L } from '../app/lang'
 
 export type Period = 'today' | 'yesterday' | 'week' | 'month' | 'custom'
 export type Range = [from: string, to: string]
@@ -192,8 +193,11 @@ export function monthFindings(args: {
   for (const x of c.cats.filter((x) => x.pct > 100)) {
     F.push({
       tone: 'red',
-      title: `${catName(x.catId)} is ${kes(x.spent - x.limit)} over its limit`,
-      detail: `${kes(x.spent)} spent against ${kes(x.limit)}. Two ways forward: raise the limit, or hold off ${isCur ? `until ${monthName(ymAdd(ym, 1))}` : 'next month'}.`,
+      title: L(`${catName(x.catId)} is ${kes(x.spent - x.limit)} over its limit`, `${catName(x.catId)} imezidi kikomo kwa ${kes(x.spent - x.limit)}`),
+      detail: L(
+        `${kes(x.spent)} spent against ${kes(x.limit)}. Two ways forward: raise the limit, or hold off ${isCur ? `until ${monthName(ymAdd(ym, 1))}` : 'next month'}.`,
+        `Umetumia ${kes(x.spent)} dhidi ya kikomo cha ${kes(x.limit)}. Njia mbili: ongeza kikomo, au subiri hadi ${isCur ? monthName(ymAdd(ym, 1)) : 'mwezi ujao'}.`,
+      ),
       go: { to: 'cat', catId: x.catId },
     })
   }
@@ -201,8 +205,11 @@ export function monthFindings(args: {
   if (c.unplanned) {
     F.push({
       tone: share >= 25 ? 'amber' : 'green',
-      title: `${share}% of spending was unplanned`,
-      detail: `${kes(c.unplanned)} went to categories with no limit. Setting a limit for the regular ones makes your plan more accurate.`,
+      title: L(`${share}% of spending was unplanned`, `${share}% ya matumizi hayakupangwa`),
+      detail: L(
+        `${kes(c.unplanned)} went to categories with no limit. Setting a limit for the regular ones makes your plan more accurate.`,
+        `${kes(c.unplanned)} yalienda kwenye kategoria zisizo na kikomo. Ukiweka kikomo kwa zile za kawaida, mpango wako utakuwa sahihi zaidi.`,
+      ),
       go: { to: 'unplanned' },
     })
   }
@@ -210,28 +217,40 @@ export function monthFindings(args: {
     const pace = paceBy(t, dayN), gap = c.spent - pace
     F.push({
       tone: gap > 0 ? 'amber' : 'green',
-      title: gap > 0 ? `${kes(gap)} over plan pace` : `${kes(-gap)} under plan pace`,
-      detail: `${kes(c.spent)} spent by ${dayName(t.dates[dayN])}; plan pace by now is ${kes(pace)}. ${gap > 0 ? 'Ease off a little and you’re back on pace.' : 'Nicely paced so far.'}`,
+      title: gap > 0 ? L(`${kes(gap)} over plan pace`, `${kes(gap)} juu ya kasi ya mpango`) : L(`${kes(-gap)} under plan pace`, `${kes(-gap)} chini ya kasi ya mpango`),
+      detail:
+        L(
+          `${kes(c.spent)} spent by ${dayName(t.dates[dayN])}; plan pace by now is ${kes(pace)}. `,
+          `Umetumia ${kes(c.spent)} kufikia ${dayName(t.dates[dayN])}; kasi ya mpango hadi sasa ni ${kes(pace)}. `,
+        ) +
+        (gap > 0
+          ? L('Ease off a little and you’re back on pace.', 'Punguza kidogo na utarudi kwenye mpango.')
+          : L('Nicely paced so far.', 'Uko sawa hadi sasa.')),
       go: { to: 'trend' },
     })
   }
   const bills = live(snap, 'budget_lines').filter((l) => str(l, 'ym') === ym && str(l, 'type') === 'fixed')
   for (const b of bills) {
-    const amount = num(b, 'amount') ?? 0, paidAmt = num(b, 'paid_amt'), name = str(b, 'name') ?? 'A bill'
+    const amount = num(b, 'amount') ?? 0, paidAmt = num(b, 'paid_amt'), name = str(b, 'name') ?? L('A bill', 'Bili')
     // This month's unpaid bills are already reserved and shown on Budget, so only past months list them
     if (!isCur && !bool(b, 'paid')) {
       F.push({
         tone: 'amber',
-        title: paidAmt ? `${name} has ${kes(amount - paidAmt)} left to pay` : `${name} (${kes(amount)}) isn’t marked paid`,
-        detail: 'It was reserved, so your spendable figure already accounted for it.',
+        title: paidAmt
+          ? L(`${name} has ${kes(amount - paidAmt)} left to pay`, `${name}: ${kes(amount - paidAmt)} bado kulipa`)
+          : L(`${name} (${kes(amount)}) isn’t marked paid`, `${name} (${kes(amount)}) haijawekwa kama imelipwa`),
+        detail: L('It was reserved, so your spendable figure already accounted for it.', 'Ilitengwa, kwa hiyo kiasi chako cha kutumia tayari kiliihesabu.'),
         go: { to: 'budget' },
       })
     }
     if (bool(b, 'paid') && paidAmt != null && paidAmt > amount) {
       F.push({
         tone: 'amber',
-        title: `${name} came in ${kes(paidAmt - amount)} over plan`,
-        detail: `Paid ${kes(paidAmt)} against ${kes(amount)} planned. If it’ll stay at this level, raise it in next month’s plan.`,
+        title: L(`${name} came in ${kes(paidAmt - amount)} over plan`, `${name} ilizidi mpango kwa ${kes(paidAmt - amount)}`),
+        detail: L(
+          `Paid ${kes(paidAmt)} against ${kes(amount)} planned. If it’ll stay at this level, raise it in next month’s plan.`,
+          `Ulilipa ${kes(paidAmt)} dhidi ya ${kes(amount)} iliyopangwa. Ikiendelea hivi, iongeze kwenye mpango wa mwezi ujao.`,
+        ),
         go: { to: 'budget' },
       })
     }
@@ -240,13 +259,23 @@ export function monthFindings(args: {
   if (top && c.spent) {
     F.push({
       tone: 'info',
-      title: `${catName(top[0])} is your biggest category`,
-      detail: `${kes(top[1])}, ${Math.round((top[1] / c.spent) * 100)}% of everything you spent.`,
+      title: L(`${catName(top[0])} is your biggest category`, `${catName(top[0])} ndiyo kategoria yako kubwa zaidi`),
+      detail: L(
+        `${kes(top[1])}, ${Math.round((top[1] / c.spent) * 100)}% of everything you spent.`,
+        `${kes(top[1])}, ${Math.round((top[1] / c.spent) * 100)}% ya yote uliyotumia.`,
+      ),
       go: { to: 'cat', catId: top[0] },
     })
   }
   const bigDay = t.byDay.reduce((best, v, d) => (d > 0 && v > (t.byDay[best] ?? 0) ? d : best), 0)
-  if (bigDay) F.push({ tone: 'info', title: `Biggest day: ${dayName(t.dates[bigDay])}`, detail: `${kes(t.byDay[bigDay])} spent that day.`, go: { to: 'day', date: t.dates[bigDay] } })
+  if (bigDay) {
+    F.push({
+      tone: 'info',
+      title: L(`Biggest day: ${dayName(t.dates[bigDay])}`, `Siku ya matumizi makubwa: ${dayName(t.dates[bigDay])}`),
+      detail: L(`${kes(t.byDay[bigDay])} spent that day.`, `Ulitumia ${kes(t.byDay[bigDay])} siku hiyo.`),
+      go: { to: 'day', date: t.dates[bigDay] },
+    })
+  }
 
   // Compared with last month at the same point
   const prevYm = ymAdd(ym, -1)
@@ -257,14 +286,29 @@ export function monthFindings(args: {
       const p = sum(pTx), diff = c.spent - p
       F.push({
         tone: diff > 0 ? 'amber' : 'green',
-        title: `${kes(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than ${monthName(prevYm)} by day ${dayN}`,
-        detail: `${monthName(prevYm)} had ${kes(p)} spent by the same point.`,
+        title: L(
+          `${kes(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than ${monthName(prevYm)} by day ${dayN}`,
+          `${kes(Math.abs(diff))} ${diff > 0 ? 'zaidi' : 'pungufu'} ya ${monthName(prevYm)} kufikia siku ${dayN}`,
+        ),
+        detail: L(`${monthName(prevYm)} had ${kes(p)} spent by the same point.`, `${monthName(prevYm)} ilikuwa na matumizi ya ${kes(p)} kufikia wakati huo.`),
       })
     }
   }
-  if (c.saveTotal) F.push({ tone: 'green', title: `${kes(c.saveTotal)} set aside for savings`, detail: 'Reserved first, before any spending.', go: { to: 'budget' } })
+  if (c.saveTotal) {
+    F.push({
+      tone: 'green',
+      title: L(`${kes(c.saveTotal)} set aside for savings`, `${kes(c.saveTotal)} imetengwa kwa akiba`),
+      detail: L('Reserved first, before any spending.', 'Imetengwa kwanza, kabla ya matumizi yoyote.'),
+      go: { to: 'budget' },
+    })
+  }
   if (c.unallocated < 0) {
-    F.push({ tone: 'red', title: `Your plan is ${kes(-c.unallocated)} more than your income`, detail: 'Lower a limit or add income on the Budget screen.', go: { to: 'budget' } })
+    F.push({
+      tone: 'red',
+      title: L(`Your plan is ${kes(-c.unallocated)} more than your income`, `Mpango wako umezidi mapato kwa ${kes(-c.unallocated)}`),
+      detail: L('Lower a limit or add income on the Budget screen.', 'Punguza kikomo au ongeza mapato kwenye Bajeti.'),
+      go: { to: 'budget' },
+    })
   }
   const order: Record<Tone, number> = { red: 0, amber: 1, green: 2, info: 3 }
   return F.sort((a, b) => order[a.tone] - order[b.tone])

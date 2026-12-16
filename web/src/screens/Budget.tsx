@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { ymAdd } from '../data/budget'
 import { bool, byPosition, get, live, num, str, type Fields, type Rec, type Snapshot } from '../data/store'
-import { kes, monthLabel, ordinal, parseKes, shortDate } from '../app/format'
+import { kes, monthLabel, monthStarts, ordinal, parseKes, shortDate } from '../app/format'
+import { L, catLabel } from '../app/lang'
 import { newId, store, useBudget } from '../app/services'
 import { Card, Chip, FormSheet, KesField, Muted, Row, SectionTitle, TextField } from '../app/ui'
 
@@ -36,20 +37,25 @@ export function Budget({ snap, today }: { snap: Snapshot; today: string }) {
 
   const bills = lines.filter((l) => str(l, 'type') === 'fixed')
   const saves = lines.filter((l) => str(l, 'type') === 'save')
+  const add = L('Add', 'Ongeza')
 
   return (
     <div className="screen">
       <header className="screen-head">
-        <h1>Budget · {monthLabel(ym)}</h1>
+        <h1>
+          {L('Budget', 'Bajeti')} · {monthLabel(ym)}
+        </h1>
         <Muted>
-          {shortDate(c.start)} – {shortDate(c.end)} · Month starts on the {ordinal(v.startDay)}
+          {shortDate(c.start)} – {shortDate(c.end)} · {monthStarts(v.startDay)}
         </Muted>
       </header>
 
       {canCopy && (
         <Card>
-          <SectionTitle>Start from {monthLabel(prev)}’s plan?</SectionTitle>
-          <Muted>Copies its income, bills, savings and limits. Bills start unpaid.</Muted>
+          <SectionTitle>{L(`Start from ${monthLabel(prev)}’s plan?`, `Anza na mpango wa ${monthLabel(prev)}?`)}</SectionTitle>
+          <Muted>
+            {L('Copies its income, bills, savings and limits. Bills start unpaid.', 'Inanakili mapato, bili, akiba na vikomo vyake. Bili zinaanza kama hazijalipwa.')}
+          </Muted>
           <button
             type="button"
             className="btn"
@@ -58,7 +64,7 @@ export function Budget({ snap, today }: { snap: Snapshot; today: string }) {
               prevLines.forEach((l, i) => store.put('budget_lines', newId(), { ...l.fields, ym, paid: false, paid_amt: null, position: i }))
             }}
           >
-            Copy the plan
+            {L('Copy the plan', 'Nakili mpango')}
           </button>
         </Card>
       )}
@@ -67,8 +73,8 @@ export function Budget({ snap, today }: { snap: Snapshot; today: string }) {
         <Row
           label={
             <>
-              <b>Income</b>
-              <small>{c.extra > 0 ? `Includes ${kes(c.extra)} extra` : 'Tap to change'}</small>
+              <b>{L('Income', 'Mapato')}</b>
+              <small>{c.extra > 0 ? L(`Includes ${kes(c.extra)} extra`, `Pamoja na ${kes(c.extra)} ya ziada`) : L('Tap to change', 'Gusa kubadilisha')}</small>
             </>
           }
           value={<b>{kes(c.income)}</b>}
@@ -77,34 +83,42 @@ export function Budget({ snap, today }: { snap: Snapshot; today: string }) {
         {c.hasPlan && (
           <Muted>
             {c.unallocated > 0
-              ? `${kes(c.unallocated)} not given a job yet: it still counts towards Safe to spend.`
+              ? L(
+                  `${kes(c.unallocated)} not given a job yet: it still counts towards Safe to spend.`,
+                  `${kes(c.unallocated)} bado haijagawiwa: bado inahesabiwa kwenye Salama kutumia.`,
+                )
               : c.unallocated < 0
-                ? `Your plan is ${kes(-c.unallocated)} more than your income.`
-                : 'Every shilling has a job.'}
+                ? L(`Your plan is ${kes(-c.unallocated)} more than your income.`, `Mpango wako umezidi mapato kwa ${kes(-c.unallocated)}.`)
+                : L('Every shilling has a job.', 'Kila shilingi imepangwa.')}
           </Muted>
         )}
       </Card>
 
       <Card>
-        <SectionTitle action="Add" onAction={() => setEditing({ kind: 'bill', rec: null })}>
-          Bills, loans &amp; contributions
+        <SectionTitle action={add} onAction={() => setEditing({ kind: 'bill', rec: null })}>
+          {L('Bills, loans & contributions', 'Bili, mikopo na michango')}
         </SectionTitle>
-        {bills.length === 0 && <Muted>Rent, electricity, Fuliza, SACCO, chama…</Muted>}
+        {bills.length === 0 && <Muted>{L('Rent, electricity, Fuliza, SACCO, chama…', 'Kodi, stima, Fuliza, SACCO, chama…')}</Muted>}
         <ul className="lines">
           {bills.map((b) => {
             const due = num(b, 'due')
-            const parts = [str(b, 'kind') === 'loan' ? 'Loan/contribution' : null, due ? `Due the ${ordinal(due)}` : null, bool(b, 'paid') ? 'Paid' : null].filter(Boolean)
+            const parts = [
+              str(b, 'kind') === 'loan' ? L('Loan/contribution', 'Mkopo/mchango') : null,
+              due ? L(`Due the ${ordinal(due)}`, `Tarehe ${due}`) : null,
+              bool(b, 'paid') ? L('Paid', 'Imelipwa') : null,
+            ].filter(Boolean)
+            const name = str(b, 'name') ?? L('Bill', 'Bili')
             return (
               <li key={b.id} className={bool(b, 'paid') ? 'paid' : ''}>
                 <input
                   type="checkbox"
                   checked={bool(b, 'paid')}
-                  aria-label={`${str(b, 'name') ?? 'Bill'} paid`}
+                  aria-label={L(`${name} paid`, `${name} imelipwa`)}
                   onChange={(e) => store.patch('budget_lines', b.id, { paid: e.target.checked })}
                 />
                 <button type="button" className="line" onClick={() => setEditing({ kind: 'bill', rec: b })}>
                   <span>
-                    {str(b, 'name') ?? 'Bill'}
+                    {name}
                     {parts.length > 0 && <small>{parts.join(' · ')}</small>}
                   </span>
                   <span>{kes(num(b, 'amount') ?? 0)}</span>
@@ -113,30 +127,30 @@ export function Budget({ snap, today }: { snap: Snapshot; today: string }) {
             )
           })}
         </ul>
-        {bills.length > 0 && <Row label="Total" value={kes(c.fixedTotal)} strong />}
+        {bills.length > 0 && <Row label={L('Total', 'Jumla')} value={kes(c.fixedTotal)} strong />}
       </Card>
 
       <Card>
-        <SectionTitle action="Add" onAction={() => setEditing({ kind: 'save', rec: null })}>
-          Savings
+        <SectionTitle action={add} onAction={() => setEditing({ kind: 'save', rec: null })}>
+          {L('Savings', 'Akiba')}
         </SectionTitle>
-        {saves.length === 0 && <Muted>Money you set aside first, before spending.</Muted>}
+        {saves.length === 0 && <Muted>{L('Money you set aside first, before spending.', 'Pesa unayotenga kwanza, kabla ya matumizi.')}</Muted>}
         {saves.map((s) => (
-          <Row key={s.id} label={str(s, 'name') ?? 'Savings'} value={kes(num(s, 'amount') ?? 0)} onClick={() => setEditing({ kind: 'save', rec: s })} />
+          <Row key={s.id} label={str(s, 'name') ?? L('Savings', 'Akiba')} value={kes(num(s, 'amount') ?? 0)} onClick={() => setEditing({ kind: 'save', rec: s })} />
         ))}
       </Card>
 
       <Card>
-        <SectionTitle action="Add" onAction={() => setEditing({ kind: 'limit', rec: null })}>
-          Spending limits
+        <SectionTitle action={add} onAction={() => setEditing({ kind: 'limit', rec: null })}>
+          {L('Spending limits', 'Vikomo vya matumizi')}
         </SectionTitle>
-        {c.cats.length === 0 && <Muted>How much for food, transport, airtime… in this month.</Muted>}
+        {c.cats.length === 0 && <Muted>{L('How much for food, transport, airtime… in this month.', 'Kiasi gani kwa chakula, usafiri, vocha… mwezi huu.')}</Muted>}
         {c.cats.map((x) => {
           const cat = get(snap, 'categories', x.catId)
           return (
             <Row
               key={x.lineId}
-              label={`${str(cat, 'icon') ?? ''} ${str(cat, 'name') ?? x.catId}`}
+              label={`${str(cat, 'icon') ?? ''} ${catLabel(x.catId, str(cat, 'name'))}`}
               value={kes(x.planned)}
               onClick={() => setEditing({ kind: 'limit', rec: get(snap, 'budget_lines', x.lineId) ?? null })}
             />
@@ -161,8 +175,13 @@ export function Budget({ snap, today }: { snap: Snapshot; today: string }) {
 function IncomeSheet({ ym, current, onClose }: { ym: string; current?: number; onClose: () => void }) {
   const [v, setV] = useState(current ? String(current) : '')
   return (
-    <FormSheet title={`Income for ${monthLabel(ym)}`} canSave={parseKes(v) != null} onSave={() => store.put('months', ym, { ym, income: parseKes(v) ?? 0 })} onClose={onClose}>
-      <KesField label="Salary and other money you expect" value={v} onChange={setV} autoFocus />
+    <FormSheet
+      title={L(`Income for ${monthLabel(ym)}`, `Mapato ya ${monthLabel(ym)}`)}
+      canSave={parseKes(v) != null}
+      onSave={() => store.put('months', ym, { ym, income: parseKes(v) ?? 0 })}
+      onClose={onClose}
+    >
+      <KesField label={L('Salary and other money you expect', 'Mshahara na pesa nyingine unazotarajia')} value={v} onChange={setV} autoFocus />
     </FormSheet>
   )
 }
@@ -178,7 +197,7 @@ function RemoveButton({ rec, onClose }: { rec: Rec | null; onClose: () => void }
         onClose()
       }}
     >
-      Remove from plan
+      {L('Remove from plan', 'Ondoa kwenye mpango')}
     </button>
   )
 }
@@ -192,7 +211,7 @@ function BillSheet({ rec, onAdd, onClose }: { rec: Rec | null; onAdd: (f: Fields
   const dueOk = dueDay == null || (dueDay >= 1 && dueDay <= 31)
   return (
     <FormSheet
-      title={rec ? 'Bill' : 'Add a bill'}
+      title={rec ? L('Bill', 'Bili') : L('Add a bill', 'Ongeza bili')}
       canSave={name.trim() !== '' && parseKes(amount) != null && dueOk}
       onSave={() => {
         const f = { name: name.trim(), amount: parseKes(amount), due: dueDay, kind: loan ? 'loan' : null }
@@ -201,12 +220,19 @@ function BillSheet({ rec, onAdd, onClose }: { rec: Rec | null; onAdd: (f: Fields
       }}
       onClose={onClose}
     >
-      <TextField label="Name, e.g. Rent" value={name} onChange={setName} autoFocus />
-      <KesField label="Amount" value={amount} onChange={setAmount} />
-      <TextField label="Due day (optional)" value={due} onChange={(t) => setDue(t.replace(/\D/g, '').slice(0, 2))} inputMode="numeric" hint="Day of the month, 1–31" error={!dueOk} />
+      <TextField label={L('Name, e.g. Rent', 'Jina, mf. Kodi')} value={name} onChange={setName} autoFocus />
+      <KesField label={L('Amount', 'Kiasi')} value={amount} onChange={setAmount} />
+      <TextField
+        label={L('Due day (optional)', 'Tarehe ya kulipa (si lazima)')}
+        value={due}
+        onChange={(t) => setDue(t.replace(/\D/g, '').slice(0, 2))}
+        inputMode="numeric"
+        hint={L('Day of the month, 1–31', 'Siku ya mwezi, 1–31')}
+        error={!dueOk}
+      />
       <label className="check">
         <input type="checkbox" checked={loan} onChange={(e) => setLoan(e.target.checked)} />
-        Loan or contribution (Fuliza, SACCO, chama…)
+        {L('Loan or contribution (Fuliza, SACCO, chama…)', 'Mkopo au mchango (Fuliza, SACCO, chama…)')}
       </label>
       <RemoveButton rec={rec} onClose={onClose} />
     </FormSheet>
@@ -218,7 +244,7 @@ function SaveSheet({ rec, onAdd, onClose }: { rec: Rec | null; onAdd: (f: Fields
   const [amount, setAmount] = useState(String(num(rec, 'amount') ?? ''))
   return (
     <FormSheet
-      title={rec ? 'Savings' : 'Add savings'}
+      title={rec ? L('Savings', 'Akiba') : L('Add savings', 'Ongeza akiba')}
       canSave={name.trim() !== '' && parseKes(amount) != null}
       onSave={() => {
         const f = { name: name.trim(), amount: parseKes(amount) }
@@ -227,8 +253,8 @@ function SaveSheet({ rec, onAdd, onClose }: { rec: Rec | null; onAdd: (f: Fields
       }}
       onClose={onClose}
     >
-      <TextField label="Name, e.g. Emergency fund" value={name} onChange={setName} autoFocus />
-      <KesField label="Amount" value={amount} onChange={setAmount} />
+      <TextField label={L('Name, e.g. Emergency fund', 'Jina, mf. Akiba ya dharura')} value={name} onChange={setName} autoFocus />
+      <KesField label={L('Amount', 'Kiasi')} value={amount} onChange={setAmount} />
       <RemoveButton rec={rec} onClose={onClose} />
     </FormSheet>
   )
@@ -242,7 +268,7 @@ function LimitSheet({ snap, rec, taken, onAdd, onClose }: { snap: Snapshot; rec:
     .sort(byPosition)
   return (
     <FormSheet
-      title={rec ? 'Spending limit' : 'Add a spending limit'}
+      title={rec ? L('Spending limit', 'Kikomo cha matumizi') : L('Add a spending limit', 'Weka kikomo cha matumizi')}
       canSave={catId != null && parseKes(amount) != null}
       onSave={() => {
         const f = { cat_id: catId, amount: parseKes(amount) }
@@ -251,18 +277,18 @@ function LimitSheet({ snap, rec, taken, onAdd, onClose }: { snap: Snapshot; rec:
       }}
       onClose={onClose}
     >
-      {cats.length === 0 && <Muted>Every category already has a limit this month.</Muted>}
+      {cats.length === 0 && <Muted>{L('Every category already has a limit this month.', 'Kila kategoria tayari ina kikomo mwezi huu.')}</Muted>}
       <fieldset>
-        <legend>Category</legend>
+        <legend>{L('Category', 'Kategoria')}</legend>
         <div className="chips">
           {cats.map((c) => (
             <Chip key={c.id} selected={catId === c.id} onClick={() => setCatId(c.id)}>
-              {str(c, 'icon')} {str(c, 'name')}
+              {str(c, 'icon')} {catLabel(c.id, str(c, 'name'))}
             </Chip>
           ))}
         </div>
       </fieldset>
-      <KesField label="Limit for the month" value={amount} onChange={setAmount} />
+      <KesField label={L('Limit for the month', 'Kikomo cha mwezi')} value={amount} onChange={setAmount} />
       <RemoveButton rec={rec} onClose={onClose} />
     </FormSheet>
   )

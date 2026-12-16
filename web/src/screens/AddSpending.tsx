@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { METHODS } from '../data/defaults'
 import { byPosition, bool, live, setting, str, type Snapshot } from '../data/store'
 import { kes, parseKes } from '../app/format'
+import { L, catLabel, methodLabel } from '../app/lang'
 import { newId, store } from '../app/services'
 import { Chip, KesField, Sheet, TextField } from '../app/ui'
 
@@ -27,11 +28,11 @@ export function AddSpending({ snap, today, yesterday, onDone, onClose }: {
     if (!ok) return
     store.put('transactions', newId(), { date, amount: value, cat_id: catId, method, note: note.trim() || null })
     if (last !== method) store.setSetting('last_method', method)
-    onDone(`Added ${kes(value)}`)
+    onDone(L(`Added ${kes(value)}`, `${kes(value)} imerekodiwa`))
   }
 
   return (
-    <Sheet title="Add spending" onClose={onClose}>
+    <Sheet title={L('Add spending', 'Ongeza matumizi')} onClose={onClose}>
       <form
         className="form"
         onSubmit={(e) => {
@@ -39,41 +40,41 @@ export function AddSpending({ snap, today, yesterday, onDone, onClose }: {
           add()
         }}
       >
-        <KesField label="Amount" value={amount} onChange={setAmount} autoFocus big />
+        <KesField label={L('Amount', 'Kiasi')} value={amount} onChange={setAmount} autoFocus big />
         <fieldset>
-          <legend>Category</legend>
+          <legend>{L('Category', 'Kategoria')}</legend>
           <div className="chips">
             {cats.map((c) => (
               <Chip key={c.id} selected={catId === c.id} onClick={() => setCatId(c.id)}>
-                {str(c, 'icon')} {str(c, 'name')}
+                {str(c, 'icon')} {catLabel(c.id, str(c, 'name'))}
               </Chip>
             ))}
           </div>
         </fieldset>
         <fieldset>
-          <legend>Paid with</legend>
+          <legend>{L('Paid with', 'Umelipa kwa')}</legend>
           <div className="chips">
             {METHODS.map((m) => (
               <Chip key={m} selected={method === m} onClick={() => setMethod(m)}>
-                {m}
+                {methodLabel(m)}
               </Chip>
             ))}
           </div>
         </fieldset>
         <fieldset>
-          <legend>When</legend>
+          <legend>{L('When', 'Lini')}</legend>
           <div className="chips">
             <Chip selected={date === today} onClick={() => setDate(today)}>
-              Today
+              {L('Today', 'Leo')}
             </Chip>
             <Chip selected={date === yesterday} onClick={() => setDate(yesterday)}>
-              Yesterday
+              {L('Yesterday', 'Jana')}
             </Chip>
           </div>
         </fieldset>
-        <TextField label="Note (optional)" value={note} onChange={setNote} maxLength={120} />
+        <TextField label={L('Note (optional)', 'Maelezo (si lazima)')} value={note} onChange={setNote} maxLength={120} />
         <button type="submit" className="btn wide" disabled={!ok}>
-          {value > 0 ? `Add ${kes(value)}` : 'Add'}
+          {value > 0 ? L(`Add ${kes(value)}`, `Rekodi ${kes(value)}`) : L('Add', 'Ongeza')}
         </button>
       </form>
     </Sheet>
