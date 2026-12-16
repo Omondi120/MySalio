@@ -65,7 +65,7 @@ private sealed interface PlanSheet {
 @Composable
 fun BudgetScreen(
     snap: Snapshot, store: Store, core: MySalioCore, today: String, notify: Notify,
-    showGoals: Boolean = false, onGoalsShown: () -> Unit = {}, modifier: Modifier = Modifier,
+    showGoals: Boolean = false, onGoalsShown: () -> Unit = {}, onPremium: (Perk) -> Unit = {}, modifier: Modifier = Modifier,
 ) {
     val ym = core.currentMonth
     val c = core.month(ym)
@@ -150,8 +150,9 @@ fun BudgetScreen(
                 }
             }
             val goals = snap.live(Col.GOALS).size
-            OutlinedButton(onClick = { sheet = PlanSheet.Goals }, Modifier.fillMaxWidth()) {
-                Text(L("Savings goals", "Malengo ya akiba") + if (goals > 0) " ($goals)" else "")
+            // Savings goals are Premium: on Free the button says so before it's tapped
+            OutlinedButton(onClick = { if (Device.premium) sheet = PlanSheet.Goals else onPremium(Perk.GOALS) }, Modifier.fillMaxWidth()) {
+                Text(L("Savings goals", "Malengo ya akiba") + (if (goals > 0) " ($goals)" else "") + if (Device.premium) "" else " · ★ Premium")
             }
         }
 

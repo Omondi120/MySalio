@@ -62,8 +62,10 @@ sealed interface HomeSheet {
 fun HomeScreen(
     snap: Snapshot, store: Store, core: MySalioCore, today: String, notify: Notify,
     onPlan: () -> Unit, onSample: () -> Unit, onAdd: (catId: String?) -> Unit, onEditTx: (Rec) -> Unit, onGoals: () -> Unit,
+    onPremium: (Perk) -> Unit, onWeek: (String) -> Unit, onYear: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val backup = rememberBackup(snap, store, today, notify)
     val ym = core.currentMonth
     val c = core.month(ym)
     val cal = core.calendar
@@ -80,6 +82,9 @@ fun HomeScreen(
             style = MaterialTheme.typography.headlineSmall,
         )
         Muted("${shortDate(cal.ymStart(ym))} – ${shortDate(cal.ymEnd(ym))} · " + L("${days(c.daysLeft)} left", "${days(c.daysLeft)} zimebaki"))
+
+        // Last week's and last year's reviews, and the trial, when there's something to see
+        HomeCards(core, today, notify, onYear = onYear, onWeek = onWeek, onPremium = { onPremium(Perk.PLAN) })
 
         if (!c.hasPlan) {
             SectionCard {
@@ -156,9 +161,17 @@ fun HomeScreen(
             }
         }
 
-        ForecastCard(core.forecast())
+        // The payday forecast is Premium; on Free, one row says what it is
+        if (Device.premium) ForecastCard(core.forecast())
+        else Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { onPremium(Perk.FORECAST) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Badge("★", P.amberInk, P.amberSoft)
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(L("Will I make it to payday?", "Utafika siku ya mshahara?"), fontWeight = FontWeight.SemiBold)
+                Muted(L("Premium · a forecast from your own spending pace", "Premium · utabiri kutokana na kasi yako ya matumizi"))
+            }
+        }
 
-        // Savings goals, compact; a quiet pointer while there are none
+        // Savings goals, compact; a quiet pointer while there are none (not on Free: a suggestion that turns out to be a paywall feels like a trick)
         val goals = snap.live(Col.GOALS).sortedBy { it.updatedAt }
         if (goals.isNotEmpty()) {
             SecHead(L("Savings goals ›", "Malengo ya akiba ›"), "${goals.size}", onGoals)
@@ -168,7 +181,7 @@ fun HomeScreen(
                     progressOf(core, g.id)?.let { GoalRow(g, it, onGoals) }
                 }
             }
-        } else {
+        } else if (Device.premium) {
             Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onGoals).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Badge("◎", P.accent, P.okSoft)
                 Column(Modifier.padding(start = 12.dp)) {
@@ -184,6 +197,7 @@ fun HomeScreen(
                 Muted(L("Nothing logged in ${monthLabel(ym)} yet. Tap + to add spending.", "Bado hakuna kilichorekodiwa ${monthLabel(ym)}. Gusa + kuongeza matumizi."))
             }
         }
+        BackupLine(snap, backup.backup)
     }
 
     HomeDetail(sheet, snap, store, core, today, notify,

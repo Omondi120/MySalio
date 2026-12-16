@@ -137,6 +137,36 @@ class Store(
     /** Replaces what's on the phone with the sample month (Sample). Only offered while signed out. */
     fun loadSample(today: String) = update { s -> if (s.signedIn) s else Sample.snapshot(today, s, clock()) }
 
+    /**
+     * Replaces the budget on the phone with a backup. Everything in it is a new change (so it syncs), and anything on the
+     * phone that isn't in it is deleted, so the account ends up matching the backup too. Settings are overwritten, never
+     * deleted. A backup of test data comes back as test data: never synced, and refused while signed in.
+     */
+    fun restore(p: Backup.Parsed): Boolean {
+        if (p.sample && snap.signedIn) return false
+        update { s ->
+            val now = clock()
+            val data = LinkedHashMap<String, Map<String, Rec>>()
+            for (col in (Col.ALL + s.data.keys).distinct()) {
+                val incoming = p.data[col] ?: emptyMap()
+                val m = LinkedHashMap<String, Rec>()
+                for (r in s.data[col]?.values ?: emptyList()) {
+                    if (r.id in incoming) continue
+                    // Coming from or going to test data there's no account to tell: just drop what was here
+                    if (p.sample || s.meta.sample) continue
+                    m[r.id] = if (r.deleted || col == Col.SETTINGS) r else Rec(r.id, maxOf(now, r.updatedAt + 1), deleted = true, dirty = true)
+                }
+                for (r in incoming.values) {
+                    val old = s.data[col]?.get(r.id)?.updatedAt ?: 0
+                    m[r.id] = r.copy(updatedAt = maxOf(now, old + 1), dirty = !p.sample)
+                }
+                if (m.isNotEmpty()) data[col] = m
+            }
+            s.copy(data = data, meta = s.meta.copy(sample = p.sample))
+        }
+        return true
+    }
+
     /** Erases the test data for a fresh, empty budget, keeping the language choice. */
     fun eraseSample() = update { s ->
         val fresh = Defaults.seed()

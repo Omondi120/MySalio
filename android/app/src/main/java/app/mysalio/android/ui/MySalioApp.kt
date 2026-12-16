@@ -53,6 +53,10 @@ fun MySalioApp(app: MySalioApplication) {
     var editingTx by remember { mutableStateOf<Rec?>(null) }
     var addCat by remember { mutableStateOf<String?>(null) }      // Add spending opened from a category: that category picked
     var showGoals by remember { mutableStateOf(false) }           // Home's goals card opens Budget's goals
+    var premium by remember { mutableStateOf<Perk?>(null) }       // the Premium sheet, for what was tapped
+    var review by remember { mutableStateOf<String?>(null) }      // "w:<monday>" or "y:<year>"
+    // The year in review is Premium
+    val openYear: (String) -> Unit = { y -> if (Device.premium) review = "y:$y" else premium = Perk.YEAR }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     // A short message; with an undo action it offers Undo for a few seconds longer
@@ -101,12 +105,22 @@ fun MySalioApp(app: MySalioApplication) {
                 app.store.loadSample(today)
                 message(L("December test data loaded", "Data ya majaribio ya Desemba imepakiwa"))
             }, onAdd = { addCat = it; adding = true }, onEditTx = { editingTx = it },
-                onGoals = { showGoals = true; tab = Tab.Budget }, modifier = m)
+                onGoals = { if (Device.premium) { showGoals = true; tab = Tab.Budget } else premium = Perk.GOALS },
+                onPremium = { premium = it }, onWeek = { review = "w:$it" }, onYear = openYear, modifier = m)
             Tab.Records -> RecordsScreen(snap, core, today, onEdit = { editingTx = it }, modifier = m)
-            Tab.Insights -> InsightsScreen(snap, core, today, onBudget = { tab = Tab.Budget }, modifier = m)
-            Tab.Budget -> BudgetScreen(snap, app.store, core, today, notify, showGoals = showGoals, onGoalsShown = { showGoals = false }, modifier = m)
-            Tab.Account -> AccountScreen(snap, app, message, modifier = m)
+            // Insights is Premium: on Free, what it adds and the way to the plans
+            Tab.Insights -> if (Device.premium) InsightsScreen(snap, core, today, onBudget = { tab = Tab.Budget }, modifier = m)
+                else LockedView(Perk.INSIGHTS, onPlans = { premium = Perk.INSIGHTS }, modifier = m)
+            Tab.Budget -> BudgetScreen(snap, app.store, core, today, notify, showGoals = showGoals, onGoalsShown = { showGoals = false },
+                onPremium = { premium = it }, modifier = m)
+            Tab.Account -> AccountScreen(snap, app, message, today, onPremium = { premium = Perk.PLAN }, onYear = openYear, modifier = m)
         }
+    }
+
+    premium?.let { PremiumSheet(it, notify) { premium = null } }
+    review?.let { r ->
+        val v = r.substring(2)
+        if (r.startsWith("w:")) WeekSheet(snap, core, v) { review = null } else YearSheet(snap, core, v) { review = null }
     }
 
     if (adding || editingTx != null) {

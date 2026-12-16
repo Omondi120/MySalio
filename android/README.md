@@ -32,13 +32,22 @@ Native Android app (Kotlin + Jetpack Compose). The budget maths comes from the s
 - **Try it with test data**: on an empty, signed-out phone, Home offers the one-file app's sample December
   (KES 30,000 budget, spending up to today). While it's loaded, Account offers Reload and Erase instead of sign-in,
   so test data is never synced to an account.
+- **Back up and export** (Account): download a full backup (.json, the same format as the one-file app, so a
+  backup moves between the two), export a CSV for Excel, restore from a backup. Home shows when the last backup
+  was while signed out. Test-data backups can't be restored while signed in.
+- **Week and year in review**: Monday to Wednesday, Home offers last week (each day against its guide, where it
+  went); in January, last year (each month against its plan, top categories). Any year opens from Account.
+- **Premium**: a 30-day trial from first use, then Free. Premium covers Insights, the payday forecast, the year
+  in review and savings goals; on Free they show what they add and the plans (KES 199 a month, 1,990 a year).
+  Payments aren't connected: the button only says payments open at launch. Account › Your plan has a preview
+  switch (Real / Trial / Free / Paid) for testing.
 - Works offline. Everything is saved on the phone first and synced when there is a connection.
 
 Fonts: the one-file app's Inter (text) and Space Grotesk (headings and money), bundled in `res/font` from
 Google Fonts under the SIL Open Font Licence (texts in `assets/licenses`).
 
-Not yet (compared with the one-file app in `../index.html`): category colours, the month calendar and this-week chart, backup / export / import, week and year
-summaries, Premium, notifications.
+Not yet (compared with the one-file app in `../index.html`): category colours, the month calendar and this-week chart,
+notifications, M-Pesa payments for Premium.
 
 ## Build
 

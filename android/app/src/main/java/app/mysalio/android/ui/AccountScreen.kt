@@ -30,11 +30,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.mysalio.android.MySalioApplication
+import app.mysalio.android.data.Col
 import app.mysalio.android.data.Defaults
 import app.mysalio.android.data.L
 import app.mysalio.android.data.Lang
 import app.mysalio.android.data.Snapshot
+import app.mysalio.android.data.Tier
 import app.mysalio.android.data.count
+import app.mysalio.android.data.days
 import app.mysalio.android.sync.ApiException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -43,7 +46,10 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-fun AccountScreen(snap: Snapshot, app: MySalioApplication, onMessage: (String) -> Unit, modifier: Modifier = Modifier) {
+fun AccountScreen(
+    snap: Snapshot, app: MySalioApplication, onMessage: (String) -> Unit, today: String,
+    onPremium: () -> Unit, onYear: (String) -> Unit, modifier: Modifier = Modifier,
+) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
 
@@ -71,8 +77,45 @@ fun AccountScreen(snap: Snapshot, app: MySalioApplication, onMessage: (String) -
             else -> SignedInCard(snap, app, busy, ::call, onMessage)
         }
 
-        // Start the fields afresh when the whole budget is swapped (test data loaded or erased, signed out)
-        key(snap.meta.sample, snap.signedIn) { SettingsCard(snap, app) }
+        // Start the fields afresh when the whole budget is swapped (test data loaded or erased, signed out, a backup restored)
+        key(snap.meta.sample, snap.signedIn, Device.backupAt) { SettingsCard(snap, app) }
+
+        PlanCard(onPremium)
+        val backup = rememberBackup(snap, app.store, today) { t, _ -> onMessage(t) }
+        BackupCard(snap, backup)
+        // Any year's review, from here as well as Home's January card
+        val years = (snap.live(Col.TX).mapNotNull { it.str("date")?.take(4) } + snap.live(Col.MONTHS).map { it.id.take(4) }).toSortedSet().reversed()
+        if (years.isNotEmpty()) SectionCard(pad = false) {
+            years.take(3).forEachIndexed { i, y ->
+                if (i > 0) androidx.compose.material3.HorizontalDivider(color = P.line)
+                DataRow("★", L("Your $y in review", "Mwaka wako wa $y"), L("Every month side by side, with totals", "Kila mwezi bega kwa bega, pamoja na jumla") +
+                    if (Device.premium) "" else " · Premium") { onYear(y) }
+            }
+        }
+    }
+}
+
+/** Your plan: Premium, the trial or Free, and "Preview before launch" to see the app as each one. */
+@Composable
+private fun PlanCard(onPremium: () -> Unit) {
+    val t = Device.tier
+    SectionTitle(L("Your plan", "Mpango wako"))
+    SectionCard(pad = false) {
+        DataRow("★", when (t) { Tier.PAID -> "MySalio Premium"; Tier.TRIAL -> L("Premium free trial", "Jaribio la bure la Premium"); Tier.FREE -> L("MySalio Free", "MySalio Bure") },
+            when (t) {
+                Tier.PAID -> L("Thank you for supporting MySalio", "Asante kwa kuunga mkono MySalio")
+                Tier.TRIAL -> L("${days(Device.trialDaysLeft)} left · until ${msDate(Device.trialEnds)}", "Siku ${Device.trialDaysLeft} zimebaki · hadi ${msDate(Device.trialEnds)}")
+                Tier.FREE -> L("Upgrade for Insights, the forecast, your year and goals", "Pandisha upate Uchambuzi, utabiri, mwaka wako na malengo")
+            }, onPremium)
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Muted(L("Preview before launch", "Jaribu kabla ya uzinduzi"))
+            val opts = listOf(null, Tier.TRIAL, Tier.FREE, Tier.PAID)
+            Segmented(
+                listOf(L("Real", "Halisi"), L("Trial", "Jaribio"), L("Free", "Bure"), L("Paid", "Malipo")),
+                selected = opts.indexOf(Device.preview).coerceAtLeast(0),
+                onSelect = { Device.preview = opts[it] },
+            )
+        }
     }
 }
 
