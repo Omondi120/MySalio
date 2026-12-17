@@ -101,6 +101,14 @@ fun HomeScreen(
             greeting(hour, name),
             style = MaterialTheme.typography.headlineSmall, modifier = Modifier.rise(0),
         )
+        // A personal line: whatever matters most about today (payday, a bill due, how the evening went)
+        Text(
+            app.mysalio.android.data.HomeLine.of(app.mysalio.android.data.HomeLine.Day(
+                hour, today, c.hasPlan, cal.ymStart(ym) == today, c.daysLeft, c.spentToday, c.safeToday, c.spendable,
+                app.mysalio.android.data.HomeLine.billsDue(snap, ym, today),
+            )),
+            style = MaterialTheme.typography.bodyLarge, modifier = Modifier.rise(25).padding(top = 0.dp),
+        )
         // The month's dates open the calendar, as the one-file app's header does
         val dates = "${shortDate(cal.ymStart(ym))} – ${shortDate(cal.ymEnd(ym))} · " + L("${days(c.daysLeft)} left", "${days(c.daysLeft)} zimebaki")
         Row(

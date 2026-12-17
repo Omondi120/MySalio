@@ -1,5 +1,6 @@
 import { tomorrowGuide, type Forecast, type Tone } from '../data/budget'
 import { get, str, type Snapshot } from '../data/store'
+import { billsDue, homeLine } from '../data/homeLine'
 import { greeting, kes, monthLabel, shortDate } from '../app/format'
 import { useEffect, useState } from 'react'
 import { L, catLabel, days } from '../app/lang'
@@ -48,6 +49,12 @@ export function Home({ snap, today, onPlan, onSetup }: { snap: Snapshot; today: 
     <div className="screen">
       <header className="screen-head">
         <h1>{greeting(hour, name)}</h1>
+        <p className="home-line">
+          {homeLine({
+            hour, today, hasPlan: c.hasPlan, firstDay: c.start === today, daysLeft: c.daysLeft, spentToday: c.spentToday,
+            safeToday: c.safeToday, spendable: c.spendable, billsToday: billsDue(snap, v.currentMonth, today),
+          })}
+        </p>
         <Muted>
           {monthLabel(v.currentMonth)} · {L(`${days(c.daysLeft)} left`, `${days(c.daysLeft)} zimebaki`)}
         </Muted>

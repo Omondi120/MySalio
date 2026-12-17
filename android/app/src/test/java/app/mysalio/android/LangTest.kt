@@ -29,6 +29,27 @@ class LangTest {
     fun backToEnglish() = Lang.set(false)
 
     @Test
+    fun lineUnderTheGreetingSaysWhatMattersMost() {
+        // Same as the web app's home.test.ts: Thursday 17 Dec 2026, morning, a planned month going fine
+        val day = app.mysalio.android.data.HomeLine.Day(8, "2026-12-17", true, false, 15, 0, 437.0, 6550, emptyList())
+        fun of(d: app.mysalio.android.data.HomeLine.Day) = app.mysalio.android.data.HomeLine.of(d)
+        assertEquals("Here's what you can spend today.", of(day))
+        assertEquals("Here's how today is going.", of(day.copy(hour = 14)))
+        assertEquals("Enjoy your weekend.", of(day.copy(today = "2026-12-19")))
+        assertEquals("Nothing spent today. Well done.", of(day.copy(hour = 20)))
+        assertEquals("You stayed within today's amount. Well done.", of(day.copy(hour = 20, spentToday = 300, safeToday = 137.0)))
+        assertEquals("Today's gone over. Tomorrow is a fresh start.", of(day.copy(spentToday = 600, safeToday = -163.0)))
+        assertEquals("A tight month. Every shilling you hold back helps.", of(day.copy(spendable = -3500)))
+        assertEquals("Rent is due today.", of(day.copy(billsToday = listOf("Rent"))))
+        assertEquals("2 bills are due today.", of(day.copy(billsToday = listOf("Rent", "Water"))))
+        assertEquals("Last day of the month: payday is tomorrow.", of(day.copy(daysLeft = 1, billsToday = listOf("Rent"))))
+        assertEquals("Payday! A fresh month starts today.", of(day.copy(firstDay = true)))
+        assertEquals("Let's plan this month together. It takes a minute.", of(day.copy(hasPlan = false, firstDay = true)))
+        Lang.set(true)
+        assertEquals("Hiki ndicho unachoweza kutumia leo.", of(day))
+    }
+
+    @Test
     fun greetingFollowsTheTimeOfDay() {
         // Same as the web app's home.test.ts
         assertEquals("Good morning, Isaya", app.mysalio.android.ui.greeting(5, "Isaya"))
