@@ -130,7 +130,7 @@ fun HomeScreen(
             return@Column
         }
 
-        Box(Modifier.rise(100)) { Hero(c.spendable, c.safeToday, c.spentToday, c.dailyGuide) { sheet = HomeSheet.Safe } }
+        Box(Modifier.rise(100)) { Hero(c.spendable, c.safeToday, c.spentToday, c.dailyGuide, c.daysLeft) { sheet = HomeSheet.Safe } }
 
         // Two tiles under the hero, each opening how it's made up; stacked when the phone's text is large
         val tiles: @Composable (Modifier) -> Unit = { m ->
@@ -189,7 +189,7 @@ fun HomeScreen(
         }
 
         // The payday forecast is Premium; on Free, one row says what it is
-        if (Device.premium) ForecastCard(core.forecast())
+        if (Device.premium) ForecastCard(core.forecast(), brief = true)
         else Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { onPremium(Perk.FORECAST) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Badge("★", P.amberInk, P.amberSoft)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -234,8 +234,11 @@ fun HomeScreen(
 /** Bills soonest due first; ones with no due day last. */
 fun byDue(bills: List<Rec>): List<Rec> = bills.sortedWith(compareBy({ it.long("due") ?: 99 }, { it.long("position") ?: 0 }))
 
+/** Tomorrow's guide if nothing more is spent today: the same formula as Safe to spend, one day on. */
+fun tomorrowGuide(spendable: Long, daysLeft: Int): Double = if (daysLeft > 1) maxOf(0L, spendable).toDouble() / (daysLeft - 1) else 0.0
+
 @Composable
-private fun Hero(spendable: Long, safeToday: Double, spentToday: Long, guide: Double, onClick: () -> Unit) {
+private fun Hero(spendable: Long, safeToday: Double, spentToday: Long, guide: Double, daysLeft: Int, onClick: () -> Unit) {
     // Same wording as the web app: once over, say "over by" with a positive amount, never a minus sign
     val monthOver = spendable < 0          // the whole month is overspent: a daily guide no longer means anything
     val safe = roundKes(safeToday)
@@ -252,13 +255,26 @@ private fun Hero(spendable: Long, safeToday: Double, spentToday: Long, guide: Do
             color = if (over) Color(0xFFFFD0D0) else P.heroSub, fontWeight = FontWeight.SemiBold,
         )
         Money(big, 52, P.heroInk)
-        // One text, so it wraps as a sentence at large text sizes
-        Text(buildAnnotatedString {
+        // One text, so it wraps as a sentence at large text sizes. Not once the month is overspent (there is no guide then).
+        if (!monthOver) Text(buildAnnotatedString {
             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = P.heroInk)) { append(L("Spent ${kes(spentToday)}", "Umetumia ${kes(spentToday)}")) }
             withStyle(SpanStyle(color = P.heroInk.copy(alpha = 0.85f))) { append(L(" of ${kes(guide)} for today", " kati ya ${kes(guide)} ya leo")) }
         }, style = MaterialTheme.typography.bodyMedium)
         val used = if (guide > 0) (spentToday / guide).toFloat().coerceIn(0f, 1f) else 1f
         Bar(used, if (over) Color(0xFFFFB4B4) else P.heroFill, if (over) Color.White.copy(alpha = 0.2f) else P.heroTrack, 8)
+        // Once over, the way back, so Home points forward and never only scolds
+        val ahead = when {
+            monthOver -> L("Payday is in ${days(daysLeft)}. Holding off on extras until then gets you back on track.",
+                "Mshahara ni baada ya ${days(daysLeft)}. Ukiepuka matumizi ya ziada hadi hapo utarudi kwenye mstari.")
+            safe < 0 && daysLeft > 1 -> L("Spend nothing more today and tomorrow you'll have ${kes(tomorrowGuide(spendable, daysLeft))} to spend.",
+                "Usitumie zaidi leo na kesho utakuwa na ${kes(tomorrowGuide(spendable, daysLeft))} ya kutumia.")
+            safe < 0 -> L("Payday is tomorrow: a fresh start.", "Mshahara ni kesho: mwanzo mpya.")
+            else -> null
+        }
+        if (ahead != null) {
+            HorizontalDivider(color = Color.White.copy(alpha = 0.18f))
+            Text(ahead, color = P.heroInk, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 
@@ -396,7 +412,8 @@ fun toneColor(t: CategoryTone): Color = when (t) {
 }
 
 @Composable
-fun ForecastCard(f: Forecast?) {
+/** [brief] (Home): the verdict and what to do. Insights shows the full workings. */
+fun ForecastCard(f: Forecast?, brief: Boolean = false) {
     if (f == null) return
     SectionCard {
         SectionTitle(L("Will I make it to payday?", "Utafika siku ya mshahara?"))
@@ -410,13 +427,14 @@ fun ForecastCard(f: Forecast?) {
                     color = if (f.ok) P.ok else P.amberInk,
                     style = MaterialTheme.typography.titleLarge,
                 )
-                AmountRow(L("Your pace", "Kasi yako"), L("${kes(f.pace)} a day", "${kes(f.pace)} kwa siku"))
+                if (!brief) AmountRow(L("Your pace", "Kasi yako"), L("${kes(f.pace)} a day", "${kes(f.pace)} kwa siku"))
                 if (f.ok) {
                     AmountRow(L("Left on ${shortDate(f.lastDay)}", "Itabaki ${shortDate(f.lastDay)}"), kes(f.end), strong = true)
                 } else {
-                    f.runOut?.let { AmountRow(L("Money runs out", "Pesa itaisha"), shortDate(it), strong = true) }
-                    AmountRow(L("Short by ${shortDate(f.lastDay)}", "Upungufu kufikia ${shortDate(f.lastDay)}"), kes(-f.end))
-                    Muted(L("Keep to ${kes(f.guide)} a day to last until payday (${shortDate(f.payday)}).", "Tumia ${kes(f.guide)} kwa siku ili pesa itoshe hadi mshahara (${shortDate(f.payday)})."))
+                    f.runOut?.let { AmountRow(if (brief) L("At your pace, money runs out", "Kwa kasi yako, pesa itaisha") else L("Money runs out", "Pesa itaisha"), shortDate(it), strong = true) }
+                    if (!brief) AmountRow(L("Short by ${shortDate(f.lastDay)}", "Upungufu kufikia ${shortDate(f.lastDay)}"), kes(-f.end))
+                    // On Home the big box above already gives the day's amount
+                    if (!brief) Muted(L("Keep to ${kes(f.guide)} a day to last until payday (${shortDate(f.payday)}).", "Tumia ${kes(f.guide)} kwa siku ili pesa itoshe hadi mshahara (${shortDate(f.payday)})."))
                 }
             }
         }

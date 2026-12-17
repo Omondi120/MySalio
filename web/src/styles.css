@@ -59,6 +59,8 @@ small { display: block; }
 .hero.over .hero-number { color: var(--amber-soft); }
 .hero-text { font-size: 1.05rem; line-height: 1.4; }
 .hero-foot { font-size: 0.875rem; opacity: 0.85; }
+/* Over: the way back, in the box's own ink, set apart by a thin rule */
+.hero-ahead { font-size: 0.9375rem; font-weight: 600; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.18); }
 
 /* Rows */
 .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 0; background: none; border: 0; width: 100%; text-align: left; }

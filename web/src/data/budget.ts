@@ -111,3 +111,6 @@ export function localToday(now: Date = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0')
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`
 }
+
+/** Tomorrow's guide if nothing more is spent today: the same formula as Safe to spend, one day on. */
+export const tomorrowGuide = (spendable: number, daysLeft: number): number => (daysLeft > 1 ? Math.max(0, spendable) / (daysLeft - 1) : 0)

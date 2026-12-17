@@ -1,4 +1,4 @@
-import type { Forecast, Tone } from '../data/budget'
+import { tomorrowGuide, type Forecast, type Tone } from '../data/budget'
 import { get, str, type Snapshot } from '../data/store'
 import { kes, monthLabel, shortDate } from '../app/format'
 import { L, catLabel, days } from '../app/lang'
@@ -22,6 +22,20 @@ export function Home({ snap, today, onPlan }: { snap: Snapshot; today: string; o
   const big = monthOver ? -c.spendable : safe < 0 ? -safe : safe
   const bump = useBump(big)
   const usedToday = c.dailyGuide > 0 ? (c.spentToday / c.dailyGuide) * 100 : c.spentToday > 0 ? 100 : 0
+  // Once over, the box also says the way back, so Home points forward and never only scolds
+  const ahead = monthOver
+    ? L(
+        `Payday is in ${days(c.daysLeft)}. Holding off on extras until then gets you back on track.`,
+        `Mshahara ni baada ya ${days(c.daysLeft)}. Ukiepuka matumizi ya ziada hadi hapo utarudi kwenye mstari.`,
+      )
+    : safe < 0
+      ? c.daysLeft > 1
+        ? L(
+            `Spend nothing more today and tomorrow you'll have ${kes(tomorrowGuide(c.spendable, c.daysLeft))} to spend.`,
+            `Usitumie zaidi leo na kesho utakuwa na ${kes(tomorrowGuide(c.spendable, c.daysLeft))} ya kutumia.`,
+          )
+        : L('Payday is tomorrow: a fresh start.', 'Mshahara ni kesho: mwanzo mpya.')
+      : null
 
   return (
     <div className="screen">
@@ -52,20 +66,24 @@ export function Home({ snap, today, onPlan }: { snap: Snapshot; today: string; o
             <span className={bump}>{kes(big)}</span>
           </p>
           <Bar pct={usedToday} tone="light" />
-          <p className="hero-foot">
+          {!monthOver && <p className="hero-foot">
             {L(`Spent ${kes(c.spentToday)} today of ${kes(c.dailyGuide)}`, `Umetumia ${kes(c.spentToday)} leo kati ya ${kes(c.dailyGuide)}`)}
-          </p>
+          </p>}
+          {ahead && <p className="hero-ahead">{ahead}</p>}
         </Card>
       )}
 
+      {/* The month in one line (spent and unplanned totals are on Records and Insights) */}
       <Card>
-        <Row label={L('Left to spend this month', 'Kilichobaki kutumia mwezi huu')} value={kes(c.spendable)} strong />
-        <Row label={L('Spent so far', 'Umetumia hadi sasa')} value={kes(c.spent)} />
+        <Row
+          label={c.spendable >= 0 ? L(`Left for ${days(c.daysLeft)}`, `Kilichobaki kwa ${days(c.daysLeft)}`) : L('Over this month by', 'Umezidi mwezi huu kwa')}
+          value={kes(Math.abs(c.spendable))}
+          strong
+        />
         {c.unpaidFixed > 0 && <Row label={`${L('Bills still to pay', 'Bili ambazo hazijalipwa')} (${c.unpaidCount})`} value={kes(c.unpaidFixed)} />}
-        {c.unplanned > 0 && <Row label={L('Spent outside your limits', 'Matumizi nje ya vikomo')} value={kes(c.unplanned)} />}
       </Card>
 
-      <ForecastCard f={v.forecast} />
+      <ForecastCard f={v.forecast} brief />
 
       {c.cats.length > 0 && (
         <Card>
@@ -101,7 +119,8 @@ export function Home({ snap, today, onPlan }: { snap: Snapshot; today: string; o
 
 const toneClass = (t: Tone): 'ok' | 'amber' | 'over' => (t === 'OK' ? 'ok' : t === 'AMBER' ? 'amber' : 'over')
 
-export function ForecastCard({ f }: { f: Forecast | null }) {
+/** [brief] (Home): the verdict and what to do. Insights shows the full workings. */
+export function ForecastCard({ f, brief = false }: { f: Forecast | null; brief?: boolean }) {
   if (!f) return null
   return (
     <Card>
@@ -116,19 +135,22 @@ export function ForecastCard({ f }: { f: Forecast | null }) {
       ) : (
         <>
           <p className={`verdict ${f.ok ? 'tone-ok' : 'tone-amber'}`}>{f.ok ? L('On track', 'Uko sawa') : L('Tight', 'Inabana')}</p>
-          <Row label={L('Your pace', 'Kasi yako')} value={L(`${kes(f.pace)} a day`, `${kes(f.pace)} kwa siku`)} />
+          {!brief && <Row label={L('Your pace', 'Kasi yako')} value={L(`${kes(f.pace)} a day`, `${kes(f.pace)} kwa siku`)} />}
           {f.ok ? (
             <Row label={L(`Left on ${shortDate(f.lastDay)}`, `Itabaki ${shortDate(f.lastDay)}`)} value={kes(f.end)} strong />
           ) : (
             <>
-              {f.runOut && <Row label={L('Money runs out', 'Pesa itaisha')} value={shortDate(f.runOut)} strong />}
-              <Row label={L(`Short by ${shortDate(f.lastDay)}`, `Upungufu kufikia ${shortDate(f.lastDay)}`)} value={kes(-f.end)} />
-              <Muted>
+              {f.runOut && (
+                <Row label={brief ? L('At your pace, money runs out', 'Kwa kasi yako, pesa itaisha') : L('Money runs out', 'Pesa itaisha')} value={shortDate(f.runOut)} strong />
+              )}
+              {!brief && <Row label={L(`Short by ${shortDate(f.lastDay)}`, `Upungufu kufikia ${shortDate(f.lastDay)}`)} value={kes(-f.end)} />}
+              {/* On Home the big box above already gives the day's amount */}
+              {!brief && <Muted>
                 {L(
                   `Keep to ${kes(f.guide)} a day to last until payday (${shortDate(f.payday)}).`,
                   `Tumia ${kes(f.guide)} kwa siku ili pesa itoshe hadi mshahara (${shortDate(f.payday)}).`,
                 )}
-              </Muted>
+              </Muted>}
             </>
           )}
         </>
