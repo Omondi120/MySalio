@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { budgetMonthOf, ymAdd } from '../data/budget'
+import { usePlan } from '../app/premium'
 import { get, live, num, setting, str, type Rec, type Snapshot } from '../data/store'
 import { dayLabel, kes, monthLabel } from '../app/format'
 import { L, catLabel, methodLabel, purchases } from '../app/lang'
@@ -7,12 +8,14 @@ import { store } from '../app/services'
 import { Card, Confirm, Muted } from '../app/ui'
 
 /** A budget month's spending, newest day first, with a total for each day. */
-export function Records({ snap, today, yesterday }: { snap: Snapshot; today: string; yesterday: string }) {
+export function Records({ snap, today, yesterday, onPremium }: { snap: Snapshot; today: string; yesterday: string; onPremium: () => void }) {
+  const { premium } = usePlan()
   const sd = setting(snap, 'start_day')
   const startDay = typeof sd === 'number' ? sd : 1
   const current = budgetMonthOf(today, startDay)
   const [ym, setYm] = useState(current)
   const [confirm, setConfirm] = useState<Rec | null>(null)
+  const locked = !premium && ym < ymAdd(current, -1)
 
   const tx = live(snap, 'transactions').filter((r) => {
     const d = str(r, 'date')
@@ -35,7 +38,7 @@ export function Records({ snap, today, yesterday }: { snap: Snapshot; today: str
         <div>
           <h1>{monthLabel(ym)}</h1>
           <Muted>
-            {purchases(tx.length)} · {kes(total)}
+            {locked ? L('Premium', 'Premium') : `${purchases(tx.length)} · ${kes(total)}`}
           </Muted>
         </div>
         <button type="button" className="icon" aria-label={L('Next month', 'Mwezi ujao')} disabled={ym >= current} onClick={() => setYm(ymAdd(ym, 1))}>
@@ -43,13 +46,22 @@ export function Records({ snap, today, yesterday }: { snap: Snapshot; today: str
         </button>
       </header>
 
-      {tx.length === 0 && (
+      {/* Free keeps this month and last; older months are Premium */}
+      {locked ? (
+        <Card className="premium-head">
+          <h3>{L('Look back at every month', 'Angalia kila mwezi uliopita')}</h3>
+          <Muted>{L('Last month stays free. Premium opens every month before it: what you spent, day by day.', 'Mwezi uliopita ni bure. Premium hufungua kila mwezi kabla yake: ulichotumia, siku kwa siku.')}</Muted>
+          <button type="button" className="btn" onClick={onPremium}>
+            {L('See Premium plans', 'Angalia mipango ya Premium')}
+          </button>
+        </Card>
+      ) : tx.length === 0 && (
         <Card>
           <Muted>{L(`Nothing recorded in ${monthLabel(ym)}.`, `Hakuna kilichorekodiwa ${monthLabel(ym)}.`)}</Muted>
         </Card>
       )}
 
-      {byDay.map(([day, list]) => (
+      {!locked && byDay.map(([day, list]) => (
         <Card key={day} className="day">
           <div className="day-head">
             <h2>{dayLabel(day, today, yesterday)}</h2>

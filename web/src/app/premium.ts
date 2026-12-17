@@ -1,0 +1,117 @@
+import { useSyncExternalStore } from 'react'
+import { tier, trialDaysLeft, trialEnds, type Tier } from '../data/plan'
+import { L } from './lang'
+
+/*
+ * The plan as kept in this browser, like the Android app's Device: when the trial started (first use), Premium until,
+ * and whether the trial cards were dismissed. "Preview" lets a test build see the app as Trial, Free or Paid; it is
+ * never saved and only exists in development, so nobody can switch themselves to Premium.
+ */
+interface Saved {
+  trialStart: number
+  until: number | null
+  snooze: number
+  endSeen: boolean
+}
+
+const KEY = 'mysalio.plan'
+const listeners = new Set<() => void>()
+let saved: Saved = load()
+let preview: Tier | null = null
+let snapshot = make()
+
+function load(): Saved {
+  let s: Partial<Saved> = {}
+  try {
+    s = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved>
+  } catch {
+    /* start again */
+  }
+  const out: Saved = { trialStart: s.trialStart ?? Date.now(), until: s.until ?? null, snooze: s.snooze ?? 0, endSeen: s.endSeen ?? false }
+  if (s.trialStart == null) localStorage.setItem(KEY, JSON.stringify(out)) // the trial starts on first use
+  return out
+}
+
+export interface Plan {
+  tier: Tier
+  realTier: Tier
+  premium: boolean
+  daysLeft: number
+  trialEnds: number
+  until: number | null
+  snooze: number
+  endSeen: boolean
+  preview: Tier | null
+}
+
+function make(): Plan {
+  const now = Date.now()
+  const real = tier(saved.trialStart, saved.until, now)
+  const t = preview ?? real
+  return {
+    tier: t, realTier: real, premium: t !== 'FREE', daysLeft: trialDaysLeft(saved.trialStart, now), trialEnds: trialEnds(saved.trialStart),
+    until: saved.until, snooze: saved.snooze, endSeen: saved.endSeen, preview,
+  }
+}
+
+function changed(next?: Partial<Saved>) {
+  if (next) {
+    saved = { ...saved, ...next }
+    localStorage.setItem(KEY, JSON.stringify(saved))
+  }
+  snapshot = make()
+  listeners.forEach((l) => l())
+}
+
+// The day can roll over into Free while the app is open
+setInterval(() => {
+  const next = make()
+  if (next.tier !== snapshot.tier || next.daysLeft !== snapshot.daysLeft) changed()
+}, 60_000)
+
+export const usePlan = (): Plan => useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), () => snapshot)
+export const planNow = (): Plan => snapshot
+
+export const snoozeTrial = (untilMs: number) => changed({ snooze: untilMs })
+export const seeTrialEnd = () => changed({ endSeen: true })
+export function setPreview(t: Tier | null) {
+  preview = t
+  changed()
+}
+
+/** What each Premium entry point offers, so the sheet speaks to what was tapped. Same words as Android's Perk. */
+export type Perk = 'PLAN' | 'INSIGHTS' | 'FORECAST' | 'HISTORY' | 'COACH'
+export function perkText(p: Perk): { title: string; text: string } {
+  switch (p) {
+    case 'PLAN':
+      return {
+        title: L('Get the full picture', 'Pata picha kamili'),
+        text: L('Money Coach, Insights, a payday forecast and every past month, on top of everything that’s free.',
+          'Kocha wa Pesa, uchambuzi, utabiri wa mshahara na kila mwezi uliopita, juu ya kila kilicho bure.'),
+      }
+    case 'INSIGHTS':
+      return {
+        title: L('See where your money really goes', 'Ona pesa yako inakoenda'),
+        text: L('Spending trends, every category against its limit, and how this month compares with the last.',
+          'Mwenendo wa matumizi, kila kategoria dhidi ya kikomo chake, na mwezi huu ukilinganishwa na uliopita.'),
+      }
+    case 'FORECAST':
+      return {
+        title: L('Know if you’ll make it to payday', 'Jua kama utafika siku ya mshahara'),
+        text: L('A forecast from your own spending pace: whether this month’s money lasts until payday, and the daily amount that gets you there.',
+          'Utabiri kutokana na kasi yako ya matumizi: kama pesa ya mwezi huu itatosha hadi mshahara, na kiasi cha kila siku kitakachokufikisha.'),
+      }
+    case 'HISTORY':
+      return {
+        title: L('Look back at every month', 'Angalia kila mwezi uliopita'),
+        text: L('Last month stays free. Premium opens every month before it: what you spent, day by day.',
+          'Mwezi uliopita ni bure. Premium hufungua kila mwezi kabla yake: ulichotumia, siku kwa siku.'),
+      }
+    case 'COACH':
+      return {
+        title: L('Your own Money Coach', 'Kocha wako wa Pesa'),
+        text: L('Recommendations from how you actually spend: what to try, what it frees up a month, and what’s already working. You decide; nothing changes by itself.',
+          'Mapendekezo kutokana na jinsi unavyotumia: cha kujaribu, kinachookoa kwa mwezi, na kinachofanya kazi tayari. Wewe ndiye unaamua; hakuna kinachobadilika chenyewe.'),
+      }
+  }
+}

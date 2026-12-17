@@ -4,6 +4,7 @@ import { get, str, type Snapshot } from '../data/store'
 import { kes, shortDate } from '../app/format'
 import { L, catLabel } from '../app/lang'
 import { Card, Muted, Sheet } from '../app/ui'
+import { usePlan } from '../app/premium'
 
 /** Money Coach's recommendations for [snap] as of [today], with this app's names and money format. */
 export function useCoach(snap: Snapshot, today: string): CoachResult {
@@ -15,8 +16,23 @@ export function useCoach(snap: Snapshot, today: string): CoachResult {
 
 /** Home: one line about what the coach found, opening it. */
 export function CoachCard({ snap, today, onOpen }: { snap: Snapshot; today: string; onOpen: () => void }) {
+  const { premium } = usePlan()
   const r = useCoach(snap, today)
   const ideas = r.tips.filter((t) => t.kind === 'tip').length
+  // On Free: what it is, not the numbers (a teaser that holds back what it found would feel like a trick)
+  if (!premium)
+    return (
+      <button type="button" className="card coach-card" onClick={onOpen}>
+        <span className="coach-mark" aria-hidden="true">✦</span>
+        <span className="coach-card-text">
+          <span className="card-title">
+            {L('Money Coach', 'Kocha wa Pesa')} <span className="tag premium">Premium</span>
+          </span>
+          <small>{L('Ideas from how you spend', 'Mawazo kutokana na jinsi unavyotumia')}</small>
+        </span>
+        <span aria-hidden="true">›</span>
+      </button>
+    )
   return (
     <button type="button" className="card coach-card" onClick={onOpen}>
       <span className="coach-mark" aria-hidden="true">✦</span>

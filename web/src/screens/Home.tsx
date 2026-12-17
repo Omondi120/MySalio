@@ -2,6 +2,8 @@ import { tomorrowGuide, type Forecast, type Tone } from '../data/budget'
 import { get, str, type Snapshot } from '../data/store'
 import { billsDue, homeLine } from '../data/homeLine'
 import { CoachCard } from './Coach'
+import { TrialCard } from './Premium'
+import { usePlan, type Perk } from '../app/premium'
 import { greeting, kes, monthLabel, shortDate } from '../app/format'
 import { useEffect, useState } from 'react'
 import { L, catLabel, days } from '../app/lang'
@@ -9,7 +11,10 @@ import { useBudget } from '../app/services'
 import { Bar, Card, Muted, Row, SectionTitle, useBump } from '../app/ui'
 
 /** Today at a glance: what's safe to spend today, the month so far, payday, and each spending limit. */
-export function Home({ snap, today, onPlan, onSetup, onCoach }: { snap: Snapshot; today: string; onPlan: () => void; onSetup: () => void; onCoach: () => void }) {
+export function Home({ snap, today, onPlan, onSetup, onCoach, onPremium }: {
+  snap: Snapshot; today: string; onPlan: () => void; onSetup: () => void; onCoach: () => void; onPremium: (p: Perk) => void
+}) {
+  const { premium } = usePlan()
   const v = useBudget(snap, today)
   const c = v.months[v.currentMonth]
   const name = str(get(snap, 'settings', 'name'), 'value')
@@ -101,10 +106,24 @@ export function Home({ snap, today, onPlan, onSetup, onCoach }: { snap: Snapshot
         {c.unpaidFixed > 0 && <Row label={`${L('Bills still to pay', 'Bili ambazo hazijalipwa')} (${c.unpaidCount})`} value={kes(c.unpaidFixed)} />}
       </Card>
 
-      <ForecastCard f={v.forecast} brief />
+      <TrialCard onPlans={() => onPremium('PLAN')} />
+
+      {/* The payday forecast is Premium; on Free, one row says what it is */}
+      {premium ? (
+        <ForecastCard f={v.forecast} brief />
+      ) : (
+        <button type="button" className="card coach-card" onClick={() => onPremium('FORECAST')}>
+          <span className="coach-mark" aria-hidden="true">★</span>
+          <span className="coach-card-text">
+            <span className="card-title">{L('Will I make it to payday?', 'Utafika siku ya mshahara?')}</span>
+            <small>{L('Premium · a forecast from your own spending pace', 'Premium · utabiri kutokana na kasi yako ya matumizi')}</small>
+          </span>
+          <span aria-hidden="true">›</span>
+        </button>
+      )}
 
       {/* Premium: recommendations from how this person spends */}
-      <CoachCard snap={snap} today={today} onOpen={onCoach} />
+      <CoachCard snap={snap} today={today} onOpen={premium ? onCoach : () => onPremium('COACH')} />
 
       {c.cats.length > 0 && (
         <Card>

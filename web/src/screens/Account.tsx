@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { seed } from '../data/defaults'
+import { PlanCard } from './Premium'
 import { ownerName, setting, unsynced, type Snapshot } from '../data/store'
 import { ApiError, type SignedIn as Session } from '../sync/api'
 import {
@@ -59,7 +60,7 @@ const Problem = ({ text }: { text: string | null }) =>
   ) : null
 
 /** Sign in with a username and password to back up and sync; plus this person's settings. */
-export function Account({ snap, onMessage }: { snap: Snapshot; onMessage: (m: string) => void }) {
+export function Account({ snap, onMessage, onPremium }: { snap: Snapshot; onMessage: (m: string) => void; onPremium: () => void }) {
   const [busy, setBusy] = useState(false)
   const [recovery, setRecovery] = useState<string | null>(null)
 
@@ -91,6 +92,7 @@ export function Account({ snap, onMessage }: { snap: Snapshot; onMessage: (m: st
         <SignedIn snap={snap} busy={busy} call={call} onMessage={onMessage} onRecovery={setRecovery} />
       )}
       <Settings snap={snap} />
+      <PlanCard onPlans={onPremium} />
       <Reminders />
       {recovery != null && <RecoverySheet code={recovery} onDone={() => setRecovery(null)} />}
     </div>

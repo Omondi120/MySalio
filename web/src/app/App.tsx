@@ -7,6 +7,8 @@ import { Insights } from '../screens/Insights'
 import { Records } from '../screens/Records'
 import { Setup } from '../screens/Setup'
 import { Coach } from '../screens/Coach'
+import { Locked, PremiumSheet } from '../screens/Premium'
+import { usePlan, type Perk } from './premium'
 import { setting } from '../data/store'
 import { L, setLang } from './lang'
 import { useReminders } from './reminders'
@@ -31,6 +33,8 @@ export function App() {
   const [adding, setAdding] = useState(false)
   const [setup, setSetup] = useState(false)
   const [coachOpen, setCoachOpen] = useState(false)
+  const [perk, setPerk] = useState<Perk | null>(null)
+  const { premium } = usePlan()
   const [toast, setToast] = useState<string | null>(null)
   const signedIn = snap.meta.token != null
   // Morning reminders (Safe to spend, bills due), once a day while MySalio is open
@@ -67,11 +71,11 @@ export function App() {
   return (
     <div className="app">
       <main>
-        {tab === 'home' && <Home snap={snap} today={today} onPlan={() => setTab('budget')} onSetup={() => setSetup(true)} onCoach={() => setCoachOpen(true)} />}
-        {tab === 'records' && <Records snap={snap} today={today} yesterday={yesterday} />}
-        {tab === 'insights' && <Insights snap={snap} today={today} yesterday={yesterday} onGo={setTab} />}
+        {tab === 'home' && <Home snap={snap} today={today} onPlan={() => setTab('budget')} onSetup={() => setSetup(true)} onCoach={() => setCoachOpen(true)} onPremium={setPerk} />}
+        {tab === 'records' && <Records snap={snap} today={today} yesterday={yesterday} onPremium={() => setPerk('HISTORY')} />}
+        {tab === 'insights' && (premium ? <Insights snap={snap} today={today} yesterday={yesterday} onGo={setTab} /> : <Locked perk="INSIGHTS" onPlans={() => setPerk('INSIGHTS')} />)}
         {tab === 'budget' && <Budget snap={snap} today={today} />}
-        {tab === 'account' && <Account snap={snap} onMessage={setToast} />}
+        {tab === 'account' && <Account snap={snap} onMessage={setToast} onPremium={() => setPerk('PLAN')} />}
       </main>
 
       {tab !== 'account' && (
@@ -121,7 +125,8 @@ export function App() {
         />
       )}
 
-      {coachOpen && (
+      {perk && <PremiumSheet perk={perk} onClose={() => setPerk(null)} onMessage={(m) => { setPerk(null); setToast(m) }} />}
+      {coachOpen && premium && (
         <Coach
           snap={snap}
           today={today}
