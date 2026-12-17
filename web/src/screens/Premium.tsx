@@ -39,6 +39,8 @@ export function PremiumSheet({ perk, onClose, onMessage }: { perk: Perk; onClose
     ['✦', L('Money Coach', 'Kocha wa Pesa'), L('Ideas from how you spend', 'Mawazo kutokana na matumizi yako')],
     ['📊', L('Insights', 'Uchambuzi'), L('Trends and where it goes', 'Mwenendo na inakoenda')],
     ['◷', L('Payday forecast', 'Utabiri wa mshahara'), L('Will the money last?', 'Pesa itatosha?')],
+    ['◎', L('Savings goals', 'Malengo ya akiba'), L('See how close you are', 'Ona umekaribia kiasi gani')],
+    ['★', L('Year in review', 'Mwaka kwa muhtasari'), L('Every month side by side', 'Kila mwezi bega kwa bega')],
     ['🗂️', L('Every month', 'Kila mwezi'), L('Look back as far as you like', 'Angalia nyuma kadiri upendavyo')],
   ]
   const amt = kes(yearly ? YEARLY : MONTHLY)
@@ -165,7 +167,7 @@ export function PlanCard({ onPlans }: { onPlans: () => void }) {
   const name = p.tier === 'PAID' ? 'MySalio Premium' : p.tier === 'TRIAL' ? L('Premium free trial', 'Jaribio la bure la Premium') : L('MySalio Free', 'MySalio Bure')
   const sub = p.tier === 'PAID' ? L('Thank you for supporting MySalio', 'Asante kwa kuunga mkono MySalio')
     : p.tier === 'TRIAL' ? L(`${days(p.daysLeft)} left · until ${msDate(p.trialEnds)}`, `Siku ${p.daysLeft} zimebaki · hadi ${msDate(p.trialEnds)}`)
-      : L('Upgrade for Money Coach, Insights, the forecast and every month', 'Pandisha upate Kocha wa Pesa, Uchambuzi, utabiri na kila mwezi')
+      : L('Upgrade for Money Coach, Insights, the forecast, goals and your year', 'Pandisha upate Kocha wa Pesa, Uchambuzi, utabiri, malengo na mwaka wako')
   const opts: (Tier | null)[] = [null, 'TRIAL', 'FREE', 'PAID']
   return (
     <Card>

@@ -3,7 +3,9 @@ import { get, str, type Snapshot } from '../data/store'
 import { billsDue, homeLine } from '../data/homeLine'
 import { CoachCard } from './Coach'
 import { TrialCard } from './Premium'
-import { usePlan, type Perk } from '../app/premium'
+import { GoalRow, goalsOf } from './Goals'
+import { usePlan, seeYear, yearSeen, type Perk } from '../app/premium'
+import { year, yearToShow } from '../data/year'
 import { greeting, kes, monthLabel, shortDate } from '../app/format'
 import { useEffect, useState } from 'react'
 import { L, catLabel, days } from '../app/lang'
@@ -11,11 +13,14 @@ import { useBudget } from '../app/services'
 import { Bar, Card, Muted, Row, SectionTitle, useBump } from '../app/ui'
 
 /** Today at a glance: what's safe to spend today, the month so far, payday, and each spending limit. */
-export function Home({ snap, today, onPlan, onSetup, onCoach, onPremium }: {
+export function Home({ snap, today, onPlan, onSetup, onCoach, onPremium, onGoals, onYear }: {
   snap: Snapshot; today: string; onPlan: () => void; onSetup: () => void; onCoach: () => void; onPremium: (p: Perk) => void
+  onGoals: (id?: string | null) => void; onYear: (y: string) => void
 }) {
   const { premium } = usePlan()
+  const [lastYear, setLastYear] = useState(() => yearToShow(snap, today, yearSeen()))
   const v = useBudget(snap, today)
+  const goals = goalsOf(snap).filter((g) => v.goals[g.id])
   const c = v.months[v.currentMonth]
   const name = str(get(snap, 'settings', 'name'), 'value')
   // The greeting follows the clock: checked each minute, so an open tab moves from morning to afternoon
@@ -106,6 +111,12 @@ export function Home({ snap, today, onPlan, onSetup, onCoach, onPremium }: {
         {c.unpaidFixed > 0 && <Row label={`${L('Bills still to pay', 'Bili ambazo hazijalipwa')} (${c.unpaidCount})`} value={kes(c.unpaidFixed)} />}
       </Card>
 
+      {/* January: last year's review, once */}
+      {lastYear && (
+        <YearCard snap={snap} today={today} y={lastYear}
+          onView={() => { seeYear(lastYear); setLastYear(null); onYear(lastYear) }}
+          onDismiss={() => { seeYear(lastYear); setLastYear(null) }} />
+      )}
       <TrialCard onPlans={() => onPremium('PLAN')} />
 
       {/* The payday forecast is Premium; on Free, one row says what it is */}
@@ -124,6 +135,27 @@ export function Home({ snap, today, onPlan, onSetup, onCoach, onPremium }: {
 
       {/* Premium: recommendations from how this person spends */}
       <CoachCard snap={snap} today={today} onOpen={premium ? onCoach : () => onPremium('COACH')} />
+
+      {/* Savings goals, compact; a quiet pointer while there are none (not on Free: a suggestion that turns out to be a paywall feels like a trick) */}
+      {goals.length > 0 ? (
+        <>
+          <SectionTitle action={String(goals.length)} onAction={() => onGoals()}>
+            {L('Savings goals', 'Malengo ya akiba')}
+          </SectionTitle>
+          <Card>
+            {goals.slice(0, 3).map((g) => <GoalRow key={g.id} g={g} p={v.goals[g.id]} onClick={() => onGoals(g.id)} />)}
+          </Card>
+        </>
+      ) : premium && (
+        <button type="button" className="card coach-card" onClick={() => onGoals(null)}>
+          <span className="coach-mark goal" aria-hidden="true">◎</span>
+          <span className="coach-card-text">
+            <span className="card-title">{L('Saving for something?', 'Unaweka akiba kwa kitu?')}</span>
+            <small>{L('Set a goal and see how close you are', 'Weka lengo uone umekaribia kiasi gani')}</small>
+          </span>
+          <span aria-hidden="true">›</span>
+        </button>
+      )}
 
       {c.cats.length > 0 && (
         <Card>
@@ -196,5 +228,24 @@ export function ForecastCard({ f, brief = false }: { f: Forecast | null; brief?:
         </>
       )}
     </Card>
+  )
+}
+
+/** January's card: last year in a line, View and ×. */
+function YearCard({ snap, today, y, onView, onDismiss }: { snap: Snapshot; today: string; y: string; onView: () => void; onDismiss: () => void }) {
+  const d = year(snap, today, y)
+  return (
+    <div className="card trial-card">
+      <button type="button" className="trial-open" onClick={onView}>
+        <span className="coach-mark" aria-hidden="true">★</span>
+        <span>
+          <strong>{L(`Your ${y} in review`, `Mwaka wako wa ${y}`)}</strong>
+          <small>{L(`${kes(d.spent)} spent`, `${kes(d.spent)} imetumika`) + (d.saved > 0 ? L(` · ${kes(d.saved)} saved`, ` · ${kes(d.saved)} akiba`) : '')}</small>
+        </span>
+      </button>
+      <button type="button" className="icon" aria-label={L('Hide', 'Ficha')} onClick={onDismiss}>
+        ✕
+      </button>
+    </div>
   )
 }

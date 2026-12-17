@@ -8,6 +8,8 @@ import { Records } from '../screens/Records'
 import { Setup } from '../screens/Setup'
 import { Coach } from '../screens/Coach'
 import { Locked, PremiumSheet } from '../screens/Premium'
+import { Goals } from '../screens/Goals'
+import { YearSheet } from '../screens/Year'
 import { usePlan, type Perk } from './premium'
 import { setting } from '../data/store'
 import { L, setLang } from './lang'
@@ -35,6 +37,11 @@ export function App() {
   const [coachOpen, setCoachOpen] = useState(false)
   const [perk, setPerk] = useState<Perk | null>(null)
   const { premium } = usePlan()
+  // Savings goals: the list, a goal (id) or a new one (null); and a year's review
+  const [goals, setGoals] = useState<{ id?: string | null } | null>(null)
+  const [yearOpen, setYearOpen] = useState<string | null>(null)
+  const openGoals = (id?: string | null) => (premium ? setGoals(id === undefined ? {} : { id }) : setPerk('GOALS'))
+  const openYear = (y: string) => (premium ? setYearOpen(y) : setPerk('YEAR'))
   const [toast, setToast] = useState<string | null>(null)
   const signedIn = snap.meta.token != null
   // Morning reminders (Safe to spend, bills due), once a day while MySalio is open
@@ -71,11 +78,11 @@ export function App() {
   return (
     <div className="app">
       <main>
-        {tab === 'home' && <Home snap={snap} today={today} onPlan={() => setTab('budget')} onSetup={() => setSetup(true)} onCoach={() => setCoachOpen(true)} onPremium={setPerk} />}
+        {tab === 'home' && <Home snap={snap} today={today} onPlan={() => setTab('budget')} onSetup={() => setSetup(true)} onCoach={() => setCoachOpen(true)} onPremium={setPerk} onGoals={openGoals} onYear={openYear} />}
         {tab === 'records' && <Records snap={snap} today={today} yesterday={yesterday} onPremium={() => setPerk('HISTORY')} />}
         {tab === 'insights' && (premium ? <Insights snap={snap} today={today} yesterday={yesterday} onGo={setTab} /> : <Locked perk="INSIGHTS" onPlans={() => setPerk('INSIGHTS')} />)}
-        {tab === 'budget' && <Budget snap={snap} today={today} />}
-        {tab === 'account' && <Account snap={snap} onMessage={setToast} onPremium={() => setPerk('PLAN')} />}
+        {tab === 'budget' && <Budget snap={snap} today={today} onGoals={() => openGoals()} />}
+        {tab === 'account' && <Account snap={snap} onMessage={setToast} onPremium={() => setPerk('PLAN')} onYear={openYear} />}
       </main>
 
       {tab !== 'account' && (
@@ -126,6 +133,10 @@ export function App() {
       )}
 
       {perk && <PremiumSheet perk={perk} onClose={() => setPerk(null)} onMessage={(m) => { setPerk(null); setToast(m) }} />}
+      {goals && premium && (
+        <Goals snap={snap} today={today} start={goals.id === undefined ? undefined : { id: goals.id }} onMessage={setToast} onClose={() => setGoals(null)} />
+      )}
+      {yearOpen && premium && <YearSheet snap={snap} today={today} y={yearOpen} onClose={() => setYearOpen(null)} />}
       {coachOpen && premium && (
         <Coach
           snap={snap}

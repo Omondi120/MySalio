@@ -80,14 +80,18 @@ export function setPreview(t: Tier | null) {
 }
 
 /** What each Premium entry point offers, so the sheet speaks to what was tapped. Same words as Android's Perk. */
-export type Perk = 'PLAN' | 'INSIGHTS' | 'FORECAST' | 'HISTORY' | 'COACH'
+export type Perk = 'PLAN' | 'INSIGHTS' | 'FORECAST' | 'HISTORY' | 'COACH' | 'GOALS' | 'YEAR'
+
+/** Which year's review was opened or dismissed from Home, so January shows it once. */
+export const yearSeen = (): string | null => localStorage.getItem('mysalio.yearSeen')
+export const seeYear = (y: string) => localStorage.setItem('mysalio.yearSeen', y)
 export function perkText(p: Perk): { title: string; text: string } {
   switch (p) {
     case 'PLAN':
       return {
         title: L('Get the full picture', 'Pata picha kamili'),
-        text: L('Money Coach, Insights, a payday forecast and every past month, on top of everything that’s free.',
-          'Kocha wa Pesa, uchambuzi, utabiri wa mshahara na kila mwezi uliopita, juu ya kila kilicho bure.'),
+        text: L('Money Coach, Insights, a payday forecast, savings goals, your year in review and every past month, on top of everything that’s free.',
+          'Kocha wa Pesa, uchambuzi, utabiri wa mshahara, malengo ya akiba, mwaka wako kwa muhtasari na kila mwezi uliopita, juu ya kila kilicho bure.'),
       }
     case 'INSIGHTS':
       return {
@@ -106,6 +110,18 @@ export function perkText(p: Perk): { title: string; text: string } {
         title: L('Look back at every month', 'Angalia kila mwezi uliopita'),
         text: L('Last month stays free. Premium opens every month before it: what you spent, day by day.',
           'Mwezi uliopita ni bure. Premium hufungua kila mwezi kabla yake: ulichotumia, siku kwa siku.'),
+      }
+    case 'GOALS':
+      return {
+        title: L('Save towards what matters', 'Weka akiba kwa yaliyo muhimu'),
+        text: L('An emergency fund, school fees, a new phone: set a target and a date, and see each month how close you are and what it takes to get there.',
+          'Akiba ya dharura, karo, simu mpya: weka lengo na tarehe, na uone kila mwezi umekaribia kiasi gani na kinachohitajika kufika.'),
+      }
+    case 'YEAR':
+      return {
+        title: L('See your whole year', 'Ona mwaka wako wote'),
+        text: L('Every month side by side against its plan, what you earned, saved and paid in bills, and where the money went.',
+          'Kila mwezi bega kwa bega dhidi ya mpango wake, ulichopata, ulichoweka akiba na ulicholipa kwa bili, na pesa ilikoenda.'),
       }
     case 'COACH':
       return {

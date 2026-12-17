@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { seed } from '../data/defaults'
 import { PlanCard } from './Premium'
+import { usePlan } from '../app/premium'
+import { yearsOf } from '../data/year'
 import { ownerName, setting, unsynced, type Snapshot } from '../data/store'
 import { ApiError, type SignedIn as Session } from '../sync/api'
 import {
@@ -60,7 +62,9 @@ const Problem = ({ text }: { text: string | null }) =>
   ) : null
 
 /** Sign in with a username and password to back up and sync; plus this person's settings. */
-export function Account({ snap, onMessage, onPremium }: { snap: Snapshot; onMessage: (m: string) => void; onPremium: () => void }) {
+export function Account({ snap, onMessage, onPremium, onYear }: { snap: Snapshot; onMessage: (m: string) => void; onPremium: () => void; onYear: (y: string) => void }) {
+  const { premium } = usePlan()
+  const years = yearsOf(snap)
   const [busy, setBusy] = useState(false)
   const [recovery, setRecovery] = useState<string | null>(null)
 
@@ -93,6 +97,21 @@ export function Account({ snap, onMessage, onPremium }: { snap: Snapshot; onMess
       )}
       <Settings snap={snap} />
       <PlanCard onPlans={onPremium} />
+      {/* Any year's review, from here as well as Home's January card */}
+      {years.length > 0 && (
+        <Card>
+          {years.slice(0, 3).map((y) => (
+            <button key={y} type="button" className="plan-row" onClick={() => onYear(y)}>
+              <span className="coach-mark" aria-hidden="true">★</span>
+              <span>
+                <strong>{L(`Your ${y} in review`, `Mwaka wako wa ${y}`)}</strong>
+                <small>{L('Every month side by side, with totals', 'Kila mwezi bega kwa bega, pamoja na jumla') + (premium ? '' : ' · Premium')}</small>
+              </span>
+              <span aria-hidden="true">›</span>
+            </button>
+          ))}
+        </Card>
+      )}
       <Reminders />
       {recovery != null && <RecoverySheet code={recovery} onDone={() => setRecovery(null)} />}
     </div>

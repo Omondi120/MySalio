@@ -404,3 +404,41 @@ legend, .field label { font-size: 0.875rem; font-weight: 600; padding: 0; margin
 .trial-open small, .plan-row small { color: var(--muted); }
 .plan-row { width: 100%; margin-bottom: 8px; }
 .seg.small button { font-size: 0.8125rem; }
+/* Savings goals and the year in review */
+.goal-row { display: flex; flex-direction: column; gap: 4px; width: 100%; border: 0; background: transparent; text-align: left; padding: 10px 0; color: inherit; }
+.goal-row + .goal-row { border-top: 1px solid var(--line); }
+.goal-head { display: flex; justify-content: space-between; gap: 8px; }
+.goal-status { font-size: 0.875rem; color: var(--mint-ink, #1f7a4d); margin: 0; }
+.goal-status.amber { color: #8a5f17; }
+.goal-status.over { color: var(--danger); }
+.goal-top { display: flex; align-items: baseline; justify-content: space-between; }
+.big-money { font-size: 1.75rem; font-weight: 700; margin: 2px 0; }
+.big-money.neg, .neg { color: var(--danger); }
+.goal-hist { list-style: none; padding: 0; margin: 0 0 12px; }
+.goal-hist li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.goal-hist li > span { flex: 1; display: flex; flex-direction: column; }
+.goal-hist small { color: var(--muted); }
+.month-pick { display: flex; align-items: center; gap: 4px; }
+.month-pick b { flex: 1; text-align: center; }
+.check-row { display: flex; gap: 10px; align-items: flex-start; }
+.check-row input { margin-top: 4px; width: 18px; height: 18px; flex: none; }
+.check-row span { display: flex; flex-direction: column; }
+.check-row small { color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.link.danger { color: var(--danger); align-self: center; }
+.coach-mark.goal { background: var(--mint-soft); color: var(--ink); }
+.year-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.year-tiles div { display: flex; flex-direction: column; padding: 10px; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); min-width: 0; }
+.year-tiles small { color: var(--muted); }
+.year-tiles b { font-size: 0.875rem; overflow-wrap: anywhere; }
+.year-bars { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.year-bars li { display: grid; grid-template-columns: 2.4rem 1fr 6rem; align-items: center; gap: 8px; font-size: 0.875rem; }
+.year-bars .track { position: relative; height: 10px; border-radius: 999px; background: var(--line); }
+.year-bars .fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--mint); }
+.year-bars .fill.over { background: var(--danger); }
+.year-bars .mark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); opacity: 0.55; }
+.year-bars .amt { text-align: right; font-variant-numeric: tabular-nums; }
+.year-cat { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; }
+.year-cat + .year-cat { border-top: 1px solid var(--line); }
+.year-cat > span { display: flex; flex-direction: column; }
+.year-cat small { color: var(--muted); }

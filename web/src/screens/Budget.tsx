@@ -4,6 +4,7 @@ import { bool, byPosition, get, live, num, str, type Fields, type Rec, type Snap
 import { kes, monthLabel, monthStarts, ordinal, parseKes, shortDate } from '../app/format'
 import { L, catLabel } from '../app/lang'
 import { newId, store, useBudget } from '../app/services'
+import { usePlan } from '../app/premium'
 import { Card, Chip, FormSheet, KesField, Muted, Row, SectionTitle, TextField } from '../app/ui'
 
 type Editing =
@@ -15,7 +16,8 @@ type Editing =
 const linesOf = (snap: Snapshot, ym: string) => live(snap, 'budget_lines').filter((r) => str(r, 'ym') === ym).sort(byPosition)
 
 /** This month's plan: income, then bills, savings and spending limits. What's left is spent day by day. */
-export function Budget({ snap, today }: { snap: Snapshot; today: string }) {
+export function Budget({ snap, today, onGoals }: { snap: Snapshot; today: string; onGoals: () => void }) {
+  const { premium } = usePlan()
   const v = useBudget(snap, today)
   const ym = v.currentMonth
   const c = v.months[ym]
@@ -136,8 +138,19 @@ export function Budget({ snap, today }: { snap: Snapshot; today: string }) {
         </SectionTitle>
         {saves.length === 0 && <Muted>{L('Money you set aside first, before spending.', 'Pesa unayotenga kwanza, kabla ya matumizi.')}</Muted>}
         {saves.map((s) => (
-          <Row key={s.id} label={str(s, 'name') ?? L('Savings', 'Akiba')} value={kes(num(s, 'amount') ?? 0)} onClick={() => setEditing({ kind: 'save', rec: s })} />
+          <Row
+            key={s.id}
+            label={(() => {
+              const goal = str(s, 'goal_id') ? get(snap, 'goals', str(s, 'goal_id')!) : undefined
+              return goal ? (<>{str(s, 'name') ?? L('Savings', 'Akiba')}<small>{L(`Goes to ${str(goal, 'name')}`, `Inaenda kwa ${str(goal, 'name')}`)}</small></>) : (str(s, 'name') ?? L('Savings', 'Akiba'))
+            })()}
+            value={kes(num(s, 'amount') ?? 0)}
+            onClick={() => setEditing({ kind: 'save', rec: s })}
+          />
         ))}
+        <button type="button" className="btn ghost wide" onClick={onGoals}>
+          {L('Savings goals', 'Malengo ya akiba') + (live(snap, 'goals').length > 0 ? ` (${live(snap, 'goals').length})` : '') + (premium ? '' : ' · ★ Premium')}
+        </button>
       </Card>
 
       <Card>
