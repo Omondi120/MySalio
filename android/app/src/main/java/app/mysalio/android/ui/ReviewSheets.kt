@@ -35,6 +35,7 @@ import app.mysalio.android.data.Reviews
 import app.mysalio.android.data.Snapshot
 import app.mysalio.android.data.Tier
 import app.mysalio.android.data.catLabel
+import app.mysalio.android.data.count
 import app.mysalio.android.data.purchases
 import app.mysalio.core.Dates
 import app.mysalio.core.MySalioCore
@@ -166,7 +167,8 @@ fun YearSheet(snap: Snapshot, core: MySalioCore, y: String, onDismiss: () -> Uni
         val over = d.planned.isNotEmpty() && d.leftOver < 0
         val cur = core.currentMonth
         SectionCard {
-            Muted(if (d.partial) L("$y so far · ${d.rows.size} months", "$y hadi sasa · miezi ${d.rows.size}") else L("$y · ${d.rows.size} months tracked", "$y · miezi ${d.rows.size}"))
+            Muted(if (d.partial) "$y ${L("so far", "hadi sasa")} · ${count(d.rows.size, "month", "months", "mwezi", "miezi")}"
+                else "$y · ${count(d.rows.size, "month tracked", "months tracked", "mwezi", "miezi")}")
             Text(L("${kes(d.spent)} spent", "${kes(d.spent)} imetumika"), style = BigMoney, color = if (over) P.redInk else MaterialTheme.colorScheme.onSurface)
             val still = if (d.running) L("${monthName(cur)} is still running", "${monthName(cur)} bado unaendelea") else null
             Muted(when {
