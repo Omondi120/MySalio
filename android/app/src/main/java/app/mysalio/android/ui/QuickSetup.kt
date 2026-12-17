@@ -55,6 +55,8 @@ fun QuickSetup(snap: Snapshot, store: Store, core: MySalioCore, onDone: (String)
     val extraNames = remember { mutableStateListOf<String>() }
     val extraAmounts = remember { mutableStateListOf<String>() }
     val edits = remember { mutableStateOf(mapOf<String, String>()) }
+    // A plan just made is the moment the morning reminders become useful: ask for notifications then (Android 13+)
+    val askReminders = rememberAskReminders()
 
     // The month follows the payday chosen in step 1 (saved when leaving that step)
     val ym = core.currentMonth
@@ -80,6 +82,7 @@ fun QuickSetup(snap: Snapshot, store: Store, core: MySalioCore, onDone: (String)
         }
         if (save > 0) store.put(Col.LINES, id(), mapOf("ym" to ym, "type" to "save", "name" to L("Savings", "Akiba"), "amount" to save, "position" to pos++))
         limits.filter { it.second > 0 }.forEach { (cat, a) -> store.put(Col.LINES, id(), mapOf("ym" to ym, "type" to "spend", "cat_id" to cat, "amount" to a, "position" to pos++)) }
+        askReminders()
         onDone(L("${monthLabel(ym)} is planned. Change anything in Budget.", "${monthLabel(ym)} imepangwa. Badilisha chochote kwenye Bajeti."))
     }
 

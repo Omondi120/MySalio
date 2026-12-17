@@ -69,6 +69,8 @@ class MySalioApplication : Application() {
         // Reset codes as notifications; a phone already signed in makes sure the server knows where to send them
         app.mysalio.android.sync.Push.init(this)
         if (store.snap.signedIn) app.mysalio.android.sync.Push.register(this)
+        // Morning reminders (Safe to spend, bills due): worked out on the phone, alarm set for the next morning
+        app.mysalio.android.notify.Reminders.init(this)
     }
 
     private fun load(): Snapshot {

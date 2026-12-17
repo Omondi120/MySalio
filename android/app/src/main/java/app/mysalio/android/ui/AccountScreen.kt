@@ -228,6 +228,7 @@ private fun SettingsCard(snap: Snapshot, app: MySalioApplication) {
             onSelect = { Appearance.set(looks[it]) },
         )
     }
+    RemindersCard()
 }
 
 /** Picks the day each budget month starts (1–28), applied only on confirm. */
