@@ -204,7 +204,7 @@ object Backup {
             }
         }
         // A byte-order mark so Excel reads it as UTF-8 (names in Kiswahili, emoji)
-        return "﻿" + rows.joinToString("\r\n") { r -> r.joinToString(",") { cell(it) } }
+        return "\uFEFF" + rows.joinToString("\r\n") { r -> r.joinToString(",") { cell(it) } }
     }
 
     /** One CSV cell: quoted when needed, and never read as a formula by a spreadsheet. */

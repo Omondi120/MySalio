@@ -105,7 +105,7 @@ fun AccountScreen(
         val backup = rememberBackup(snap, app.store, today) { t, _ -> onMessage(t) }
         BackupCard(snap, backup)
         // Any year's review, from here as well as Home's January card
-        val years = (snap.live(Col.TX).mapNotNull { it.str("date")?.take(4) } + snap.live(Col.MONTHS).map { it.id.take(4) }).toSortedSet().reversed()
+        val years = (snap.live(Col.TX).mapNotNull { it.str("date")?.take(4) } + snap.live(Col.MONTHS).map { it.id.take(4) }).distinct().sortedDescending() // not SortedSet.reversed(): that needs Android 15 and crashes older phones
         if (years.isNotEmpty()) SectionCard(pad = false) {
             years.take(3).forEachIndexed { i, y ->
                 if (i > 0) androidx.compose.material3.HorizontalDivider(color = P.line)

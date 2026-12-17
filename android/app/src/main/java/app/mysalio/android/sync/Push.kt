@@ -89,7 +89,9 @@ object Push {
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
-        runCatching { NotificationManagerCompat.from(context).notify(1, n) } // SecurityException if notifications are off
+        if (android.os.Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(
+                context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        runCatching { NotificationManagerCompat.from(context).notify(1, n) } // SecurityException if turned off meanwhile
     }
 }
 

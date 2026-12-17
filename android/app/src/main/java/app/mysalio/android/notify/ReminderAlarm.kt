@@ -111,6 +111,8 @@ object Reminders {
             .setAutoCancel(true)
             .build()
         // Ids 100+ keep them apart from reset codes (1); SecurityException when notifications are off
+        if (android.os.Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(
+                context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
         runCatching { NotificationManagerCompat.from(context).notify(100 + n.id, built) }
     }
 
