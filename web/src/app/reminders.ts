@@ -80,6 +80,7 @@ async function show(n: Note) {
 export function todaysNotes(all = false): Note[] {
   const today = localToday()
   const s = store.snap
+  if (s.meta.sample) return [] // the test data is for looking around, not for reminders (as on Android)
   return [
     all || prefs.daily ? dailyNote(s, today) : null,
     all || prefs.bills ? billsNote(s, today) : null,

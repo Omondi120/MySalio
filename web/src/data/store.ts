@@ -30,6 +30,8 @@ export interface Meta {
   phone: string | null
   cursor: number
   lastSyncAt: number | null
+  /** This browser holds "Try it with test data" (data/sample.ts), not a real budget: never synced, no sign-in until erased. */
+  sample: boolean
 }
 
 export interface Snapshot {
@@ -37,7 +39,11 @@ export interface Snapshot {
   meta: Meta
 }
 
-export const emptyMeta: Meta = { token: null, username: null, phone: null, cursor: 0, lastSyncAt: null }
+export const emptyMeta: Meta = { token: null, username: null, phone: null, cursor: 0, lastSyncAt: null, sample: false }
+
+/** Nothing planned or spent yet: the only time test data is offered (besides reloading it). */
+export const isEmptyBudget = (s: Snapshot): boolean =>
+  live(s, 'months').length === 0 && live(s, 'transactions').length === 0 && live(s, 'budget_lines').length === 0
 
 /** Who an account is: the server's `user` ({ username, phone }, either may be null). */
 export interface Owner {
@@ -190,6 +196,8 @@ export class Store {
    */
   signedIn(token: string, user: Owner, fresh: () => Snapshot): void {
     this.update((s) => {
+      // Test data never goes into an account: sign-in waits until it is erased
+      if (s.meta.sample) return s
       const base = belongsToOther(s.meta, user) ? fresh() : s
       const username = user.username ? user.username.toLowerCase() : null
       return { ...base, meta: { ...base.meta, token, username, phone: user.phone } }
@@ -199,6 +207,11 @@ export class Store {
   /** The server no longer accepts this sign-in: keep the data, drop the token. */
   tokenRevoked(): void {
     this.update((s) => ({ ...s, meta: { ...s.meta, token: null } }))
+  }
+
+  /** Replaces what's here with [sample] (the test data). Only while signed out; the language choice is kept by the caller. */
+  loadSample(sample: Snapshot): void {
+    this.update((s) => (s.meta.token != null ? s : { ...sample, meta: { ...emptyMeta, sample: true } }))
   }
 
   /** Signs out and removes this person's budget from this browser (it stays in their account). */

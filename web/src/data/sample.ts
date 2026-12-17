@@ -2,7 +2,7 @@
  * Test data: a made-up year for Isaya, January 2026 up to [today], the same records as Android's Sample.kt ("Try it
  * with test data"). December is the one-file app's sample month, unchanged; the other months follow the same everyday
  * pattern with amounts that vary from month to month. Never future-dated, and nothing in it is waiting to sync.
- * Used by the web tests and speed tests (the phone is where people try it: Home's "Try it with test data").
+ * Loaded from Home's "Try it with test data" (only while signed out and empty), and used by the tests and speed tests.
  */
 import { seed } from './defaults'
 import type { Col, Fields, Snapshot } from './store'
@@ -85,5 +85,6 @@ export function sample(today: string, now: number, keep?: Snapshot): Snapshot {
   add('settings', 'last_method', { value: 'M-Pesa' })
   const lang = keep?.data.settings?.lang
   if (lang && !lang.deleted) add('settings', 'lang', lang.fields)
+  s.meta = { ...s.meta, sample: true }
   return s
 }

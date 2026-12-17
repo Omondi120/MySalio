@@ -1,5 +1,6 @@
 import { tomorrowGuide, type Forecast, type Tone } from '../data/budget'
-import { get, str, type Snapshot } from '../data/store'
+import { get, isEmptyBudget, str, type Snapshot } from '../data/store'
+import { sample } from '../data/sample'
 import { billsDue, homeLine } from '../data/homeLine'
 import { CoachCard } from './Coach'
 import { TrialCard } from './Premium'
@@ -9,7 +10,7 @@ import { year, yearToShow } from '../data/year'
 import { greeting, kes, monthLabel, shortDate } from '../app/format'
 import { useEffect, useState } from 'react'
 import { L, catLabel, days } from '../app/lang'
-import { useBudget } from '../app/services'
+import { store, useBudget } from '../app/services'
 import { Bar, Card, Muted, Row, SectionTitle, useBump } from '../app/ui'
 
 /** Today at a glance: what's safe to spend today, the month so far, payday, and each spending limit. */
@@ -87,7 +88,23 @@ export function Home({ snap, today, onPlan, onSetup, onCoach, onPremium, onGoals
             {L('Or plan it yourself in Budget', 'Au panga mwenyewe kwenye Bajeti')}
           </button>
         </Card>
-      ) : (
+      ) : null}
+      {/* A new, empty browser can look around with made-up data first; never offered once signed in */}
+      {!c.hasPlan && snap.meta.token == null && isEmptyBudget(snap) && (
+        <Card>
+          <h2 className="card-title">{L('Just looking?', 'Unaangalia tu?')}</h2>
+          <Muted>
+            {L(
+              'See MySalio with sample data before you set up your own: a made-up 2026 up to today, with monthly budgets and spending. Erase it any time from Account.',
+              'Ona MySalio na data ya mfano kabla ya kupanga yako: mwaka 2026 wa kubuni hadi leo, na bajeti za kila mwezi na matumizi. Ifute wakati wowote kutoka Akaunti.',
+            )}
+          </Muted>
+          <button type="button" className="btn ghost" onClick={() => store.loadSample(sample(today, Date.now(), snap))}>
+            {L('Try it with test data', 'Jaribu na data ya mfano')}
+          </button>
+        </Card>
+      )}
+      {!c.hasPlan ? null : (
         <Card className={`hero ${over ? 'over' : ''}`}>
           <div aria-live="polite" aria-atomic="true">
             <p className="hero-label">{label}</p>

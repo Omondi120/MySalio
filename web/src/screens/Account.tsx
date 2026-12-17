@@ -10,7 +10,8 @@ import {
 } from '../sync/auth'
 import { ago, monthStarts } from '../app/format'
 import { L, count, isSw } from '../app/lang'
-import { api, engine, logout, store } from '../app/services'
+import { api, engine, logout, store, useToday } from '../app/services'
+import { sample } from '../data/sample'
 import { Card, Confirm, Muted, SectionTitle, Sheet, TextField } from '../app/ui'
 import { HOURS, askPermission, permission, setReminders, showNow, useReminderPrefs, type Permission } from '../app/reminders'
 
@@ -61,6 +62,61 @@ const Problem = ({ text }: { text: string | null }) =>
     </p>
   ) : null
 
+/**
+ * While this browser holds the test data: reload it, or erase it to start a real budget. Sign-in only comes back once
+ * it's erased, so test data never goes into anyone's account.
+ */
+function TestDataCard({ snap, onMessage }: { snap: Snapshot; onMessage: (m: string) => void }) {
+  const [confirm, setConfirm] = useState<'erase' | 'reload' | null>(null)
+  const { today } = useToday()
+  const fresh = (): Snapshot => {
+    const s = seed()
+    const lang = snap.data.settings?.lang
+    if (lang && !lang.deleted) s.data.settings = { ...(s.data.settings ?? {}), lang: { ...lang, dirty: false } }
+    return s
+  }
+  return (
+    <Card>
+      <h2 className="card-title">{L("You're trying MySalio with test data", 'Unajaribu MySalio na data ya mfano')}</h2>
+      <Muted>
+        {L(
+          "The sample 2026 isn't saved to an account or synced. Erase it to start your own budget and sign in.",
+          'Mwaka 2026 wa mfano hauhifadhiwi kwenye akaunti wala kusawazishwa. Ufute uanze bajeti yako na uingie.',
+        )}
+      </Muted>
+      <div className="actions start">
+        <button type="button" className="btn" onClick={() => setConfirm('erase')}>{L('Erase test data', 'Futa data ya mfano')}</button>
+        <button type="button" className="btn ghost" onClick={() => setConfirm('reload')}>{L('Reload 2026 test data', 'Pakia upya data ya majaribio ya 2026')}</button>
+      </div>
+      {confirm === 'erase' && (
+        <Confirm
+          title={L('Erase test data?', 'Futa data ya mfano?')}
+          text={L('The sample budget and purchases, and anything you added while trying it, are removed from this browser.', 'Bajeti ya mfano na manunuzi yake, na chochote ulichoongeza ukijaribu, vitaondolewa kwenye kivinjari hiki.')}
+          confirm={L('Erase', 'Futa')}
+          danger
+          onConfirm={() => {
+            store.wipe(fresh())
+            onMessage(L('Test data erased', 'Data ya mfano imefutwa'))
+          }}
+          onClose={() => setConfirm(null)}
+        />
+      )}
+      {confirm === 'reload' && (
+        <Confirm
+          title={L('Reload test data?', 'Pakia upya data ya mfano?')}
+          text={L('Starts the sample 2026 over, with spending up to today. Anything you changed in it is lost.', 'Inaanza mwaka 2026 wa mfano upya, na matumizi hadi leo. Ulichobadilisha ndani yake kitapotea.')}
+          confirm={L('Reload', 'Pakia upya')}
+          onConfirm={() => {
+            store.loadSample(sample(today, Date.now(), snap))
+            onMessage(L('2026 test data loaded', 'Data ya majaribio ya 2026 imepakiwa'))
+          }}
+          onClose={() => setConfirm(null)}
+        />
+      )}
+    </Card>
+  )
+}
+
 /** Sign in with a username and password to back up and sync; plus this person's settings. */
 export function Account({ snap, onMessage, onPremium, onYear }: { snap: Snapshot; onMessage: (m: string) => void; onPremium: () => void; onYear: (y: string) => void }) {
   const { premium } = usePlan()
@@ -90,7 +146,9 @@ export function Account({ snap, onMessage, onPremium, onYear }: { snap: Snapshot
       <header className="screen-head">
         <h1>{L('Account', 'Akaunti')}</h1>
       </header>
-      {snap.meta.token == null ? (
+      {snap.meta.sample ? (
+        <TestDataCard snap={snap} onMessage={onMessage} />
+      ) : snap.meta.token == null ? (
         <SignIn onSignedIn={signedIn} />
       ) : (
         <SignedIn snap={snap} busy={busy} call={call} onMessage={onMessage} onRecovery={setRecovery} />
