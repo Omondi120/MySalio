@@ -87,9 +87,9 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
     // Password reset codes as notifications
-    implementation(platform("com.google.firebase:firebase-bom:34.0.0"))
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     implementation("com.google.firebase:firebase-messaging")
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20240303") // Android's org.json, for tests on the JVM
+    testImplementation("org.json:json:20261213") // Android's org.json, for tests on the JVM
 }
