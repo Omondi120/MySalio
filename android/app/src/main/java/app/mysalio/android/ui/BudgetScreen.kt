@@ -83,7 +83,7 @@ fun BudgetScreen(
     }
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(L("Budget", "Bajeti") + " · ${monthLabel(ym)}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Text(L("Budget", "Bajeti") + " · ${monthLabel(ym)}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.asHeading())
         Muted("${shortDate(cal.ymStart(ym))} – ${shortDate(cal.ymEnd(ym))} · ${monthStarts(cal.startDay)}")
 
         // A month with no plan yet: set it up first (copy the last plan, the quick setup, or blank)
@@ -119,7 +119,9 @@ fun BudgetScreen(
             for (b in bills) {
                 Row(Modifier.fillMaxWidth().clickable { paying = b.id }, verticalAlignment = Alignment.CenterVertically) {
                     // One tap: paid in full at the planned amount (a part-paid bill becomes fully paid), or back to not paid
-                    Checkbox(checked = b.bool("paid"), onCheckedChange = { togglePaid(store, b, notify) })
+                    val billName = b.str("name") ?: L("Bill", "Bili")
+                    Checkbox(checked = b.bool("paid"), onCheckedChange = { togglePaid(store, b, notify) },
+                        modifier = Modifier.named(L("$billName paid", "$billName imelipwa")))
                     Column(Modifier.weight(1f)) {
                         Text(b.str("name") ?: L("Bill", "Bili"))
                         val due = b.long("due")?.toInt()
@@ -274,8 +276,8 @@ private fun BillDialog(rec: Rec?, onSave: (Map<String, Any?>) -> Unit, onDelete:
         OutlinedTextField(due, { due = it.filter(Char::isDigit).take(2) }, label = { Text(L("Due day (optional)", "Tarehe ya kulipa (si lazima)")) },
             singleLine = true, isError = !dueOk, supportingText = { Text(L("Day of the month, 1–31", "Siku ya mwezi, 1–31")) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { loan = !loan }) {
-            Checkbox(loan, { loan = it })
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.toggleRow(loan, switch = false) { loan = it }) {
+            Checkbox(loan, null)
             Text(L("Loan or contribution (Fuliza, SACCO, chama…)", "Mkopo au mchango (Fuliza, SACCO, chama…)"))
         }
         if (rec != null) DeleteButton { onDelete(); onDismiss() }

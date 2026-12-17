@@ -62,7 +62,7 @@ fun QuickSetup(snap: Snapshot, store: Store, core: MySalioCore, onDone: (String)
     val ym = core.currentMonth
     val c = core.month(ym)
     val inc = parseKes(income) ?: 0L
-    val bills = Planning.COMMON_BILLS.mapIndexed { i, (en, sw, loan) -> Planning.SetupBill(L(en, sw), parseKes(common[i]) ?: 0, loan) } +
+    val bills = Planning.COMMON_BILLS.mapIndexed { i, (en, sw, loan) -> Planning.SetupBill(L(en, sw), parseKes(common[i]) ?: 0, loan, "c$i") } +
         extraNames.indices.map { Planning.SetupBill(extraNames[it].trim(), parseKes(extraAmounts[it]) ?: 0, false) }
     val real = bills.filter { it.amount > 0 && it.name.isNotEmpty() }
     val cats = snap.live(Col.CATEGORIES).filter { !it.bool("hidden") }.map { it.id }.toSet()
@@ -76,18 +76,19 @@ fun QuickSetup(snap: Snapshot, store: Store, core: MySalioCore, onDone: (String)
     fun use() {
         store.put(Col.MONTHS, ym, mapOf("ym" to ym, "income" to inc))
         var pos = 0L
-        fun id() = UUID.randomUUID().toString()
-        real.forEach { b ->
-            store.put(Col.LINES, id(), mapOf("ym" to ym, "type" to "fixed", "name" to b.name, "amount" to b.amount, "kind" to if (b.loan) "loan" else null, "paid" to false, "position" to pos++))
+        // Ids by month and purpose: a second tap, or another device doing the same setup, can't double the plan
+        val keys = Planning.setupKeys(real.map { it.key ?: it.name })
+        real.forEachIndexed { i, b ->
+            store.put(Col.LINES, Planning.lineId(ym, keys[i]), mapOf("ym" to ym, "type" to "fixed", "name" to b.name, "amount" to b.amount, "kind" to if (b.loan) "loan" else null, "paid" to false, "position" to pos++))
         }
-        if (save > 0) store.put(Col.LINES, id(), mapOf("ym" to ym, "type" to "save", "name" to L("Savings", "Akiba"), "amount" to save, "position" to pos++))
-        limits.filter { it.second > 0 }.forEach { (cat, a) -> store.put(Col.LINES, id(), mapOf("ym" to ym, "type" to "spend", "cat_id" to cat, "amount" to a, "position" to pos++)) }
+        if (save > 0) store.put(Col.LINES, Planning.lineId(ym, "save"), mapOf("ym" to ym, "type" to "save", "name" to L("Savings", "Akiba"), "amount" to save, "position" to pos++))
+        limits.filter { it.second > 0 }.forEach { (cat, a) -> store.put(Col.LINES, Planning.lineId(ym, "limit-$cat"), mapOf("ym" to ym, "type" to "spend", "cat_id" to cat, "amount" to a, "position" to pos++)) }
         askReminders()
         onDone(L("${monthLabel(ym)} is planned. Change anything in Budget.", "${monthLabel(ym)} imepangwa. Badilisha chochote kwenye Bajeti."))
     }
 
     Sheet(L("Set up your month", "Panga mwezi wako"), onDismiss) {
-        Muted(L("Step ${step + 1} of 4", "Hatua ${step + 1} kati ya 4"))
+        Muted(L("Step ${step + 1} of 4", "Hatua ${step + 1} kati ya 4"), Modifier.announced())
         when (step) {
             0 -> {
                 Text(L("When do you get paid?", "Unalipwa tarehe ngapi?"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -96,7 +97,7 @@ fun QuickSetup(snap: Snapshot, store: Store, core: MySalioCore, onDone: (String)
                     for (d in row) {
                         val on = d == payday
                         Box(
-                            Modifier.weight(1f).heightIn(min = 44.dp).clip(MaterialTheme.shapes.small)
+                            Modifier.weight(1f).heightIn(min = 48.dp).clip(MaterialTheme.shapes.small)
                                 .background(if (on) P.hero else MaterialTheme.colorScheme.surfaceContainerHighest)
                                 .selectable(selected = on, role = Role.RadioButton) { payday = d },
                             contentAlignment = Alignment.Center,

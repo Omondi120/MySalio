@@ -7,6 +7,33 @@ export interface SetupBill {
   name: string
   amount: number
   loan: boolean
+  /** Names the line's id: the common bill's place ("c0") or the typed name, the same in either language. */
+  key?: string
+}
+
+/**
+ * The id of a plan line made by copying a month or by the quick setup: one per month and purpose. Doing it twice (a
+ * double tap, or two devices planning the same month before they sync) updates the same lines instead of adding
+ * copies. Android's Planning.lineId is the same rule, so the two apps agree. Fits the server's id rule (64 chars).
+ */
+export function lineId(ym: string, key: string): string {
+  const slug = key.toLowerCase().replace(/[^a-z0-9_.-]+/g, '-').replace(/^-+|-+$/g, '') || 'x'
+  return `${ym}:${slug}`.slice(0, 64)
+}
+
+/** A copied line keeps the key of the line it came from (without that month), so copying January then February still lines up. */
+export const copyKey = (id: string): string => id.replace(/^\d{4}-\d{2}:/, '')
+
+/** Quick setup keys: two bills given the same name in one setup stay two lines. */
+export function setupKeys(bills: SetupBill[]): string[] {
+  const used = new Set<string>()
+  return bills.map((b) => {
+    const base = `bill-${b.key ?? b.name}`
+    let k = base
+    for (let n = 2; used.has(lineId('', k)); n++) k = `${base}-${n}`
+    used.add(lineId('', k))
+    return k
+  })
 }
 
 export interface Suggested {

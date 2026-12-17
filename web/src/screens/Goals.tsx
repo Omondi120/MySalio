@@ -40,7 +40,7 @@ export function GoalRow({ g, p, onClick }: { g: Rec; p: GoalView; onClick: () =>
         <strong>{str(g, 'name')}</strong>
         <span>{Math.floor(p.pct)}%</span>
       </span>
-      <Bar pct={p.pct} tone={p.state === 'SHORT' ? 'over' : 'ok'} />
+      <Bar pct={p.pct} tone={p.state === 'SHORT' ? 'over' : 'ok'} label={L(`${str(g, 'name')}: saved so far`, `${str(g, 'name')}: kilichowekwa`)} />
       <small className="muted">
         {kes(p.saved)} {L('of', 'kati ya')} {kes(num(g, 'target') ?? 0)}
         {by ? ` · ${L('by', 'kufikia')} ${monthLabel(by)}` : ''}
@@ -144,7 +144,7 @@ function GoalSheet({ snap, today, id, onEdit, onMove, onFund, onMessage, onClose
         <span className="big-money">{kes(p.saved)}</span>
         <b>{Math.floor(p.pct)}%</b>
       </div>
-      <Bar pct={p.pct} tone={p.state === 'SHORT' ? 'over' : 'ok'} />
+      <Bar pct={p.pct} tone={p.state === 'SHORT' ? 'over' : 'ok'} label={L(`${str(g, 'name')}: saved so far`, `${str(g, 'name')}: kilichowekwa`)} />
       <Muted>
         {(p.left > 0 ? L(`${kes(p.left)} to go of ${kes(target)}`, `${kes(p.left)} zimebaki kati ya ${kes(target)}`) : L(`You reached ${kes(target)}`, `Umefikia ${kes(target)}`)) +
           (by ? ` · ${L('target', 'lengo')} ${monthLabel(by)}` : '')}
@@ -186,7 +186,7 @@ function GoalSheet({ snap, today, id, onEdit, onMove, onFund, onMessage, onClose
                 </span>
                 <b className={h.v < 0 ? 'neg' : ''}>{(h.v < 0 ? '− ' : '+ ') + kes(Math.abs(h.v))}</b>
                 {h.move && (
-                  <button type="button" className="icon" aria-label={L('Remove this entry', 'Ondoa hiki')} onClick={() => {
+                  <button type="button" className="icon" aria-label={L(`Remove ${h.title}, ${kes(Math.abs(h.v))}`, `Ondoa ${h.title}, ${kes(Math.abs(h.v))}`)} onClick={() => {
                     store.delete('goal_moves', h.move!.id)
                     onMessage(L('Entry removed', 'Imeondolewa'))
                   }}>
@@ -267,10 +267,10 @@ function GoalEdit({ snap, today, id, onSaved, onClose }: { snap: Snapshot; today
             {L('No date · add one', 'Hakuna tarehe · weka')}
           </button>
         ) : (
-          <div className="month-pick">
-            <button type="button" className="icon" aria-label={L('Earlier', 'Mapema')} disabled={by <= ymAdd(cur, 1)} onClick={() => setBy(ymAdd(by, -1))}>‹</button>
-            <b>{monthLabel(by)}</b>
-            <button type="button" className="icon" aria-label={L('Later', 'Baadaye')} onClick={() => setBy(ymAdd(by, 1))}>›</button>
+          <div className="month-pick" role="group" aria-label={L('Target month', 'Mwezi wa lengo')}>
+            <button type="button" className="icon" aria-label={L('Target month earlier', 'Mwezi wa lengo mapema')} disabled={by <= ymAdd(cur, 1)} onClick={() => setBy(ymAdd(by, -1))}>‹</button>
+            <b aria-live="polite">{monthLabel(by)}</b>
+            <button type="button" className="icon" aria-label={L('Target month later', 'Mwezi wa lengo baadaye')} onClick={() => setBy(ymAdd(by, 1))}>›</button>
             <button type="button" className="icon" aria-label={L('No date', 'Hakuna tarehe')} onClick={() => setBy(null)}>✕</button>
           </div>
         )}
@@ -381,7 +381,7 @@ function GoalFund({ snap, today, id, onMessage, onClose }: { snap: Snapshot; tod
           <b>{L('Or use an existing savings line', 'Au tumia akiba iliyopo')}</b>
           <div className="chips">
             {unlinked.map((l) => (
-              <Chip key={l.id} selected={false} onClick={() => {
+              <Chip key={l.id} onClick={() => {
                 store.patch('budget_lines', l.id, { goal_id: id })
                 onMessage(L(`${str(l, 'name')} now goes to ${name}`, `${str(l, 'name')} sasa inaenda kwa ${name}`))
                 onClose()

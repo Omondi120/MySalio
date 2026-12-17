@@ -191,10 +191,10 @@ private fun PlanOption(on: Boolean, name: String, note: String, price: String, p
     Row(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
             .border(if (on) 2.dp else 1.dp, if (on) P.accent else P.line, MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 10.dp),
+            .choice(on, onClick = onClick).padding(horizontal = 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = on, onClick = onClick)
+        RadioButton(selected = on, onClick = null)
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(name, fontWeight = FontWeight.SemiBold)

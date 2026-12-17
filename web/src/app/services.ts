@@ -5,6 +5,7 @@ import { seed } from '../data/defaults'
 import { snapshotFromJson, snapshotToJson } from '../data/json'
 import { Store, type Snapshot } from '../data/store'
 import { Api } from '../sync/api'
+import { LogoutQueue } from '../sync/logouts'
 import { SyncEngine } from '../sync/engine'
 
 /** Kept apart from the old one-file app's storage, which this app never reads or changes. */
@@ -47,6 +48,12 @@ export const store = new Store(load(), (s) => {
 
 export const api = new Api(import.meta.env.VITE_API_BASE ?? '/api/')
 export const engine = new SyncEngine(store, api)
+
+/* Sign-outs that couldn't reach the server (offline) are sent again when back online and when the app opens. */
+export const logouts = new LogoutQueue(api, typeof localStorage === 'undefined' ? null : localStorage)
+export const logout = (token: string): Promise<boolean> => logouts.logout(token)
+window.addEventListener('online', () => void logouts.retry())
+setTimeout(() => void logouts.retry(), 3000)
 
 // Another tab changed the budget: take its copy
 window.addEventListener('storage', (e) => {

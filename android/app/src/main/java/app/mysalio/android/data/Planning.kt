@@ -15,7 +15,8 @@ object Planning {
     /* Quick setup: from payday, income and the big bills, a suggested plan (the web app's data/setup.ts, same rules
        and the same test numbers). Savings are a tenth of what's left after bills; four everyday limits share most of
        the rest, and the remainder stays free (it still counts towards Safe to spend). */
-    data class SetupBill(val name: String, val amount: Long, val loan: Boolean)
+    /** [key] names the line's id: the common bill's place ("c0") or, when null, the typed name. */
+    data class SetupBill(val name: String, val amount: Long, val loan: Boolean, val key: String? = null)
     data class Suggested(val left: Long, val save: Long, val limits: List<Pair<String, Long>>, val free: Long)
 
     val LIMIT_SHARES = listOf("food" to 0.4, "transport" to 0.2, "household" to 0.12, "airtime" to 0.08)
@@ -38,9 +39,35 @@ object Planning {
         return Suggested(left, save, limits, pool - limits.sumOf { it.second })
     }
 
-    /** A month's lines copied for a new month: bills start unpaid. */
-    fun copyLines(lines: List<Rec>): List<Map<String, Any?>> =
-        lines.map { it.fields - "ym" - "position" + mapOf("paid" to false, "paid_amt" to null) }
+    /** A month's lines copied for a new month: bills start unpaid. Each is keyed by the line it came from ([copyKey]). */
+    fun copyLines(lines: List<Rec>): List<Pair<String, Map<String, Any?>>> =
+        lines.map { copyKey(it.id) to (it.fields - "ym" - "position" + mapOf("paid" to false, "paid_amt" to null)) }
+
+    /**
+     * The id of a plan line made by copying a month or by the quick setup: one per month and purpose. Doing it twice
+     * (a double tap, or two devices planning the same month before they sync) updates the same lines instead of
+     * adding copies. The web app's lineId (data/setup.ts) is the same rule, so the two apps agree.
+     */
+    fun lineId(ym: String, key: String): String {
+        val slug = key.lowercase().replace(Regex("[^a-z0-9_.-]+"), "-").trim('-').ifEmpty { "x" }
+        return "$ym:$slug".take(64)
+    }
+
+    /** A copied line keeps the key of the line it came from, without that month. */
+    fun copyKey(id: String): String = id.replace(Regex("^\\d{4}-\\d{2}:"), "")
+
+    /** Quick setup keys for [bills] named by [keys] ("c0" for a common bill, else its name); repeats get -2, -3. */
+    fun setupKeys(keys: List<String>): List<String> {
+        val used = mutableSetOf<String>()
+        return keys.map { k ->
+            val base = "bill-$k"
+            var key = base
+            var n = 2
+            while (lineId("", key) in used) key = "$base-${n++}"
+            used += lineId("", key)
+            key
+        }
+    }
 
     /** About how much a month reaches [target] from [start] by [by] (this month included), rounded up to KES 50. */
     fun perMonth(target: Long, start: Long, by: String?, cur: String): Long {

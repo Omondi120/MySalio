@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ymAdd } from '../data/budget'
+import { copyKey, lineId } from '../data/setup'
 import { bool, byPosition, get, live, num, str, type Fields, type Rec, type Snapshot } from '../data/store'
 import { kes, monthLabel, monthStarts, ordinal, parseKes, shortDate } from '../app/format'
 import { L, catLabel } from '../app/lang'
@@ -63,7 +64,8 @@ export function Budget({ snap, today, onGoals }: { snap: Snapshot; today: string
             className="btn"
             onClick={() => {
               store.put('months', ym, { ym, income: num(get(snap, 'months', prev), 'income') ?? 0 })
-              prevLines.forEach((l, i) => store.put('budget_lines', newId(), { ...l.fields, ym, paid: false, paid_amt: null, position: i }))
+              // Each copy's id comes from the line it copies: copying twice (or on two devices) can't double the plan
+              prevLines.forEach((l, i) => store.put('budget_lines', lineId(ym, copyKey(l.id)), { ...l.fields, ym, paid: false, paid_amt: null, position: i }))
             }}
           >
             {L('Copy the plan', 'Nakili mpango')}
@@ -97,7 +99,7 @@ export function Budget({ snap, today, onGoals }: { snap: Snapshot; today: string
       </Card>
 
       <Card>
-        <SectionTitle action={add} onAction={() => setEditing({ kind: 'bill', rec: null })}>
+        <SectionTitle action={add} actionLabel={L('Add a bill, loan or contribution', 'Ongeza bili, mkopo au mchango')} onAction={() => setEditing({ kind: 'bill', rec: null })}>
           {L('Bills, loans & contributions', 'Bili, mikopo na michango')}
         </SectionTitle>
         {bills.length === 0 && <Muted>{L('Rent, electricity, Fuliza, SACCO, chama…', 'Kodi, stima, Fuliza, SACCO, chama…')}</Muted>}
@@ -133,7 +135,7 @@ export function Budget({ snap, today, onGoals }: { snap: Snapshot; today: string
       </Card>
 
       <Card>
-        <SectionTitle action={add} onAction={() => setEditing({ kind: 'save', rec: null })}>
+        <SectionTitle action={add} actionLabel={L('Add savings', 'Ongeza akiba')} onAction={() => setEditing({ kind: 'save', rec: null })}>
           {L('Savings', 'Akiba')}
         </SectionTitle>
         {saves.length === 0 && <Muted>{L('Money you set aside first, before spending.', 'Pesa unayotenga kwanza, kabla ya matumizi.')}</Muted>}
@@ -154,7 +156,7 @@ export function Budget({ snap, today, onGoals }: { snap: Snapshot; today: string
       </Card>
 
       <Card>
-        <SectionTitle action={add} onAction={() => setEditing({ kind: 'limit', rec: null })}>
+        <SectionTitle action={add} actionLabel={L('Add a spending limit', 'Ongeza kikomo cha matumizi')} onAction={() => setEditing({ kind: 'limit', rec: null })}>
           {L('Spending limits', 'Vikomo vya matumizi')}
         </SectionTitle>
         {c.cats.length === 0 && <Muted>{L('How much for food, transport, airtime… in this month.', 'Kiasi gani kwa chakula, usafiri, vocha… mwezi huu.')}</Muted>}

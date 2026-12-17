@@ -89,7 +89,7 @@ private fun InsightsBottomSheet(title: String, onClose: () -> Unit, content: @Co
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(title, Modifier.weight(1f).asHeading(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 IconButton(onClick = onClose) { Icon(LineIcons.Close, L("Close", "Funga")) }
             }
             content()
@@ -104,7 +104,7 @@ private fun BigNum(text: String, small: Boolean = false) {
 
 @Composable
 private fun SheetSection(text: String) {
-    Text(text, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+    Text(text, Modifier.padding(top = 8.dp).asHeading(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
 }
 
 /** Three small figures in a row; each can open something. */
@@ -131,8 +131,8 @@ private fun TxRow(ctx: InsightsCtx, t: ITx, showCat: Boolean = true) {
         if (t.note != null && showCat) ctx.catName(t.catId) else null, methodLabel(t.method), dayLabel(t.date, ctx.today),
         if (ctx.p.isUnplanned(t)) L("Unplanned", "Bila mpango") else null,
     ).joinToString(" · ")
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(ctx.catIcon(t.catId))
+    Row(Modifier.fillMaxWidth().readTogether().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(ctx.catIcon(t.catId), Modifier.silent())
         Column(Modifier.weight(1f)) {
             Text(t.note ?: ctx.catName(t.catId))
             Muted(sub)

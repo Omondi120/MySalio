@@ -205,7 +205,7 @@ fun Segmented(labels: List<String>, selected: Int, onSelect: (Int) -> Unit, smal
                     .background(if (on) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent)
                     .semantics { this.selected = on }
                     .clickable(role = Role.Tab) { onSelect(i) }
-                    .heightIn(min = 44.dp).padding(horizontal = if (small) 14.dp else 2.dp, vertical = 6.dp),
+                    .heightIn(min = 48.dp).padding(horizontal = if (small) 14.dp else 2.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 // Shrinks a long label (Kiswahili, large text) to fit its segment instead of cutting it off
@@ -371,7 +371,7 @@ private fun TableRow(cells: List<String>, head: Boolean = false) {
 /** A thin bar: [fraction] of the width filled. */
 @Composable
 fun ThinBar(fraction: Float, color: Color, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+    Box(modifier.fillMaxWidth().height(6.dp).progress(fraction).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
         val g = growTo(fraction.coerceIn(0f, 1f))
         if (g > 0f) Box(Modifier.fillMaxWidth(g).height(6.dp).clip(CircleShape).background(color))
     }

@@ -89,9 +89,10 @@ fun SetupCard(snap: Snapshot, store: Store, core: MySalioCore, ym: String, notif
     val cal = core.calendar
     var quickSetup by remember { mutableStateOf(false) }
 
-    fun create(lines: List<Map<String, Any?>>, msg: String) {
+    fun create(lines: List<Pair<String, Map<String, Any?>>>, msg: String) {
         store.put(Col.MONTHS, ym, mapOf("ym" to ym, "income" to inc))
-        lines.forEachIndexed { i, l -> store.put(Col.LINES, newId(), l + mapOf("ym" to ym, "position" to i.toLong())) }
+        // Ids by month and source line: copying twice (or on two devices) can't double the plan
+        lines.forEachIndexed { i, (key, l) -> store.put(Col.LINES, Planning.lineId(ym, key), l + mapOf("ym" to ym, "position" to i.toLong())) }
         notify(msg, null)
     }
 
@@ -187,13 +188,13 @@ fun CarrySheet(snap: Snapshot, store: Store, core: MySalioCore, ym: String, onDi
         if (cats.isEmpty()) Muted(L("Add a spending limit first.", "Weka kikomo cha matumizi kwanza."))
         for (x in cats) {
             val k = snap.get(Col.CATEGORIES, x.catId) ?: continue
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.toggleRow(k.bool("carry")) { store.patch(Col.CATEGORIES, k.id, mapOf("carry" to it)) }, verticalAlignment = Alignment.CenterVertically) {
                 CatBadge(k)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(catLabel(k.id, k.str("name")))
                     Muted(if (x.carried > 0) L("+${kes(x.carried)} from $prev this month", "+${kes(x.carried)} kutoka $prev mwezi huu") else L("Limit ${kes(x.planned)}", "Kikomo ${kes(x.planned)}"))
                 }
-                Switch(k.bool("carry"), { store.patch(Col.CATEGORIES, k.id, mapOf("carry" to it)) })
+                Switch(k.bool("carry"), null)
             }
         }
         TextButton(onClick = onDismiss, Modifier.fillMaxWidth()) { Text(L("Done", "Imekamilika")) }
@@ -263,24 +264,25 @@ fun CategoryDialog(snap: Snapshot, store: Store, rec: Rec?, onDismiss: () -> Uni
         OutlinedTextField(name, { name = it.take(30) }, label = { Text(L("Name, e.g. Church & giving", "Jina, mf. Kanisa na sadaka")) }, singleLine = true)
         if (rec == null || rec.id !in builtIn) OutlinedTextField(icon, { icon = it.take(4) }, label = { Text(L("Icon (emoji)", "Alama (emoji)")) }, singleLine = true)
         Text(L("Colour", "Rangi"))
+        // 8 swatches must fit a 360dp-wide phone, so they stay 40dp; each says which it is and whether it's chosen
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (hex in CAT_COLORS) {
+            CAT_COLORS.forEachIndexed { i, hex ->
                 val c = Color(android.graphics.Color.parseColor(hex))
                 val on = hex.equals(color, true)
                 androidx.compose.foundation.layout.Box(
                     Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c)
                         .border(if (on) 3.dp else 0.dp, if (on) MaterialTheme.colorScheme.onSurface else Color.Transparent, androidx.compose.foundation.shape.CircleShape)
-                        .clickable(onClickLabel = L("Choose this colour", "Chagua rangi hii")) { color = hex },
+                        .choice(on) { color = hex }.named(L("Colour ${i + 1} of ${CAT_COLORS.size}", "Rangi ${i + 1} kati ya ${CAT_COLORS.size}")),
                     contentAlignment = Alignment.Center,
-                ) { if (on) Text("✓", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold) }
+                ) { if (on) Text("✓", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.silent()) }
             }
         }
-        if (rec != null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { hidden = !hidden }) {
+        if (rec != null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.toggleRow(hidden) { hidden = it }) {
             Column(Modifier.weight(1f)) {
                 Text(L("Hide from Add spending", "Ficha kwenye Ongeza matumizi"))
                 Muted(L("Past purchases are kept", "Manunuzi ya zamani yanabaki"))
             }
-            Switch(hidden, { hidden = it })
+            Switch(hidden, null)
         }
     }
 }
@@ -462,8 +464,8 @@ fun GoalEditDialog(snap: Snapshot, store: Store, core: MySalioCore, id: String?,
                     per > 0 -> L("About ${kes(per)} a month gets you there by ${monthLabel(by!!)}.", "Takriban ${kes(per)} kwa mwezi itakufikisha ${monthLabel(by!!)}.")
                     else -> L("${kes(t - st)} to go. Add a date to see how much to save each month.", "${kes(t - st)} zimebaki. Weka tarehe uone kiasi cha kila mwezi.")
                 })
-                if (g == null && planned) Row(verticalAlignment = Alignment.Top, modifier = Modifier.clickable { addLine = !addLine }) {
-                    Checkbox(addLine, { addLine = it })
+                if (g == null && planned) Row(verticalAlignment = Alignment.Top, modifier = Modifier.toggleRow(addLine, switch = false) { addLine = it }) {
+                    Checkbox(addLine, null)
                     Column {
                         Text(L("Add a monthly savings line for it in Budget", "Ongeza akiba ya kila mwezi kwenye Bajeti"))
                         Muted(when {

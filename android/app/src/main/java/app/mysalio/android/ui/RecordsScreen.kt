@@ -189,7 +189,7 @@ fun RecordsScreen(snap: Snapshot, core: MySalioCore, today: String, onEdit: (Rec
 
         for ((day, dayList) in byDay) {
             item(key = "h$day") {
-                Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp)) {
+                Row(Modifier.fillMaxWidth().readTogether().asHeading().padding(top = 16.dp, bottom = 4.dp)) {
                     Text(dayLabel(day, today), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                     Muted("${purchases(dayList.size)} · ${kes(dayList.sumOf { it.long("amount") ?: 0 })}")
                 }

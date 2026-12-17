@@ -138,7 +138,7 @@ fun AddSpendingSheet(snap: Snapshot, store: Store, core: MySalioCore, today: Str
                         val n = t.long("amount") ?: 0
                         val label = t.str("note") ?: catName(t.str("cat_id"))
                         OutlinedCard(
-                            Modifier.widthIn(max = 160.dp).clickable {
+                            Modifier.widthIn(max = 160.dp).tap(L("Log this again today", "Ingiza hii tena leo")) {
                                 log(mapOf("date" to today, "amount" to n, "cat_id" to t.str("cat_id"), "method" to t.str("method"), "note" to t.str("note")))
                             },
                             shape = RoundedCornerShape(14.dp),
@@ -231,12 +231,13 @@ fun AddSpendingSheet(snap: Snapshot, store: Store, core: MySalioCore, today: Str
 
 @Composable
 private fun AmountDisplay(value: Long) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Top) {
+    // Read as one value, and again each time a key changes it
+    Row(Modifier.fillMaxWidth().announced().says("KES ${num(value)}"), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Top) {
         Text("KES", color = P.muted, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp, end = 6.dp))
         Text(
             if (value > 0) num(value) else "0",
             style = BigMoney.copy(fontSize = 44.sp),
-            color = if (value > 0) MaterialTheme.colorScheme.onSurface else P.muted.copy(alpha = 0.5f),
+            color = if (value > 0) MaterialTheme.colorScheme.onSurface else P.muted,
         )
     }
 }
@@ -263,6 +264,8 @@ private fun Keypad(amount: String, onChange: (String) -> Unit) {
                             onClick = { press(k) },
                             onLongClick = if (k == "⌫") ({ onChange("") }) else null,
                             onClickLabel = if (k == "⌫") L("Delete a digit", "Futa tarakimu") else null,
+                            onLongClickLabel = if (k == "⌫") L("Clear the amount", "Futa kiasi") else null,
+                            role = androidx.compose.ui.semantics.Role.Button,
                         ),
                     contentAlignment = Alignment.Center,
                 ) {

@@ -148,7 +148,7 @@ fun MySalioApp(app: MySalioApplication) {
         when (shown) {
             Tab.Home -> HomeScreen(snap, app.store, core, today, notify, onPlan = { tab = Tab.Budget }, onSample = {
                 app.store.loadSample(today)
-                message(L("December test data loaded", "Data ya majaribio ya Desemba imepakiwa"))
+                message(L("2026 test data loaded", "Data ya majaribio ya 2026 imepakiwa"))
             }, onAdd = { addCat = it; adding = true }, onEditTx = { editingId = it.id },
                 onGoals = { if (Device.premium) { showGoals = true; tab = Tab.Budget } else premium = Perk.GOALS },
                 onPremium = { premium = it }, onWeek = { review = "w:$it" }, onYear = openYear,

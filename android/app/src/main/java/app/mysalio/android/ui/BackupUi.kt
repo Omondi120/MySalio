@@ -1,5 +1,6 @@
 package app.mysalio.android.ui
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -178,6 +179,6 @@ fun BackupLine(snap: Snapshot, onBackup: () -> Unit) {
             Modifier.weight(1f).padding(horizontal = 10.dp), color = if (fresh) P.muted else P.amberInk, style = MaterialTheme.typography.bodyMedium,
         )
         if (!fresh) Text(L("Back up now", "Hifadhi sasa"), color = P.amberInk, fontWeight = FontWeight.Bold,
-            modifier = Modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onBackup).padding(8.dp))
+            modifier = Modifier.heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).tap(onClick = onBackup).padding(horizontal = 8.dp, vertical = 14.dp))
     }
 }

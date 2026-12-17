@@ -89,11 +89,13 @@ export function Home({ snap, today, onPlan, onSetup, onCoach, onPremium, onGoals
         </Card>
       ) : (
         <Card className={`hero ${over ? 'over' : ''}`}>
-          <p className="hero-label">{label}</p>
-          <p className="hero-number" aria-live="polite">
-            <span className={bump}>{kes(big)}</span>
-          </p>
-          <Bar pct={usedToday} tone="light" />
+          <div aria-live="polite" aria-atomic="true">
+            <p className="hero-label">{label}</p>
+            <p className="hero-number">
+              <span className={bump}>{kes(big)}</span>
+            </p>
+          </div>
+          <Bar pct={usedToday} tone="light" label={L("Today's guide used", 'Mwongozo wa leo uliotumika')} />
           {!monthOver && <p className="hero-foot">
             {L(`Spent ${kes(c.spentToday)} today of ${kes(c.dailyGuide)}`, `Umetumia ${kes(c.spentToday)} leo kati ya ${kes(c.dailyGuide)}`)}
           </p>}
@@ -174,7 +176,7 @@ export function Home({ snap, today, onPlan, onSetup, onCoach, onPremium, onGoals
                       {x.left >= 0 ? L(`${kes(x.left)} left`, `${kes(x.left)} imebaki`) : L(`${kes(-x.left)} over`, `${kes(-x.left)} zaidi`)}
                     </span>
                   </div>
-                  <Bar pct={x.pct} tone={tone} />
+                  <Bar pct={x.pct} tone={tone} label={L(`${catLabel(x.catId, str(cat, 'name'))} limit`, `Kikomo cha ${catLabel(x.catId, str(cat, 'name'))}`)} />
                   <Muted>
                     {L(`${kes(x.spent)} of ${kes(x.limit)}`, `${kes(x.spent)} kati ya ${kes(x.limit)}`)}
                     {x.carried > 0 && L(` (incl. ${kes(x.carried)} carried over)`, ` (pamoja na ${kes(x.carried)} iliyohamishwa)`)}

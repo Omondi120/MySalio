@@ -295,14 +295,17 @@ internal fun SignedInCard(snap: Snapshot, app: MySalioApplication, busy: Boolean
             confirm = L("Sign out", "Toka"),
             onConfirm = {
                 call {
+                    var sent = true
                     // While no sync runs, so one finishing afterwards can't put the account's data back
                     app.sync.exclusive {
                         val token = app.store.snap.meta.token
-                        // With the push token, this phone also stops getting the account's reset codes
-                        if (token != null) runCatching { val push = Push.token(); withContext(Dispatchers.IO) { app.api.logout(token, push) } }
+                        // With the push token, this phone also stops getting the account's reset codes. Offline,
+                        // the sign-out is sent again later, so the old sign-in doesn't stay valid on the server.
+                        if (token != null) sent = app.logout(token, runCatching { Push.token() }.getOrNull())
                         app.store.wipe(Defaults.seed())
                     }
-                    onMessage(L("Signed out", "Umetoka"))
+                    onMessage(if (sent) L("Signed out", "Umetoka")
+                        else L("Signed out. We'll tell the server when you're back online.", "Umetoka. Tutaiarifu seva ukirudi mtandaoni."))
                 }
             },
             onDismiss = { confirmSignOut = false },

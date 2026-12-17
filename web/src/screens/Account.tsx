@@ -10,7 +10,7 @@ import {
 } from '../sync/auth'
 import { ago, monthStarts } from '../app/format'
 import { L, count, isSw } from '../app/lang'
-import { api, engine, store } from '../app/services'
+import { api, engine, logout, store } from '../app/services'
 import { Card, Confirm, Muted, SectionTitle, Sheet, TextField } from '../app/ui'
 import { HOURS, askPermission, permission, setReminders, showNow, useReminderPrefs, type Permission } from '../app/reminders'
 
@@ -376,7 +376,7 @@ function RecoverySheet({ code, onDone }: { code: string; onDone: () => void }) {
           'Andika msimbo huu au piga picha ya skrini, na uuweke mahali salama. Ukisahau nenosiri lako na hakuna simu iliyoingia kwenye akaunti yako, msimbo huu ndiyo njia pekee ya kurudi. Hutauona tena.',
         )}
       </p>
-      {copied === false && <p className="form-error">{L('Couldn’t copy. Please write it down.', 'Imeshindwa kunakili. Tafadhali uandike.')}</p>}
+      {copied === false && <p className="form-error" role="alert">{L('Couldn’t copy. Please write it down.', 'Imeshindwa kunakili. Tafadhali uandike.')}</p>}
       <div className="actions">
         <button
           type="button"
@@ -390,7 +390,7 @@ function RecoverySheet({ code, onDone }: { code: string; onDone: () => void }) {
             )
           }}
         >
-          {copied ? L('Copied', 'Imenakiliwa') : L('Copy', 'Nakili')}
+          <span role="status">{copied ? L('Copied', 'Imenakiliwa') : L('Copy', 'Nakili')}</span>
         </button>
         <button type="button" className="btn" onClick={onDone}>
           {L('I’ve saved it', 'Nimeuhifadhi')}
@@ -466,9 +466,14 @@ function SignedIn({ snap, busy, call, onMessage, onRecovery }: {
           onConfirm={() =>
             call(async () => {
               const token = snap.meta.token
-              if (token) await api.logout(token).catch(() => undefined)
+              // Offline: the sign-out is sent again later, so the old sign-in doesn't stay valid on the server
+              const sent = token ? await logout(token) : true
               store.wipe(seed())
-              onMessage(L('Signed out', 'Umetoka'))
+              onMessage(
+                sent
+                  ? L('Signed out', 'Umetoka')
+                  : L("Signed out. We'll tell the server when you're back online.", 'Umetoka. Tutaiarifu seva ukirudi mtandaoni.'),
+              )
             })
           }
           onClose={() => setConfirmSignOut(false)}
@@ -645,13 +650,13 @@ function Settings({ snap }: { snap: Snapshot }) {
       </div>
       <div className="stepper">
         <div>
-          <span>{monthStarts(startDay)}</span>
+          <span aria-live="polite">{monthStarts(startDay)}</span>
           <small>{L('Usually your payday', 'Kwa kawaida siku ya mshahara')}</small>
         </div>
-        <button type="button" className="icon" aria-label={L('Earlier', 'Mapema zaidi')} disabled={startDay <= 1} onClick={() => store.setSetting('start_day', startDay - 1)}>
+        <button type="button" className="icon" aria-label={L('Month starts a day earlier', 'Mwezi uanze siku moja mapema')} disabled={startDay <= 1} onClick={() => store.setSetting('start_day', startDay - 1)}>
           ‹
         </button>
-        <button type="button" className="icon" aria-label={L('Later', 'Baadaye')} disabled={startDay >= 28} onClick={() => store.setSetting('start_day', startDay + 1)}>
+        <button type="button" className="icon" aria-label={L('Month starts a day later', 'Mwezi uanze siku moja baadaye')} disabled={startDay >= 28} onClick={() => store.setSetting('start_day', startDay + 1)}>
           ›
         </button>
       </div>
@@ -742,7 +747,7 @@ function Reminders() {
               {L("Show today's reminders now", 'Onyesha vikumbusho vya leo sasa')}
             </button>
           )}
-          {said && <Muted>{said}</Muted>}
+          <div role="status">{said && <Muted>{said}</Muted>}</div>
         </>
       )}
     </Card>

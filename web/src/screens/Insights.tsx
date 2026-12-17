@@ -198,7 +198,6 @@ function Hero({ ctx }: { ctx: Ctx }) {
       type="button"
       className="card ihero"
       onClick={() => open(P.monthly ? { kind: 'summary' } : { kind: 'all' })}
-      aria-label={`${finding}. ${P.monthly ? L('Open the month summary', 'Fungua muhtasari wa mwezi') : L('Open spending details for this period', 'Fungua maelezo ya matumizi ya kipindi hiki')}`}
     >
       <span className="ihero-title">{finding}</span>
       <span className="ifig">
@@ -344,7 +343,7 @@ function CategoriesCard({ ctx }: { ctx: Ctx }) {
           const width = P.monthly ? (lim ? Math.min(100, lim.pct) : null) : (v / topV) * 100
           return (
             <li key={id}>
-              <button type="button" className="pv" onClick={() => open({ kind: 'cat', catId: id })} aria-label={L(`${catName(id)} details`, `Maelezo ya ${catName(id)}`)}>
+              <button type="button" className="pv" onClick={() => open({ kind: 'cat', catId: id })}>
                 <span className="pv-head">
                   <span className="pv-name">
                     {catIcon(id)} {catName(id)}
@@ -394,7 +393,7 @@ function UnplannedCard({ ctx }: { ctx: Ctx }) {
           <ul className="urows">
             {rows.map(([id, v]) => (
               <li key={id}>
-                <button type="button" className="urow" onClick={() => open({ kind: 'cat', catId: id })} aria-label={L(`${catName(id)} details`, `Maelezo ya ${catName(id)}`)}>
+                <button type="button" className="urow" onClick={() => open({ kind: 'cat', catId: id })}>
                   <span className="n">{catName(id)}</span>
                   <span className="b">
                     <span style={{ width: `${(v / rows[0][1]) * 100}%` }} />

@@ -153,11 +153,11 @@ private fun TestDataCard(app: MySalioApplication, onMessage: (String) -> Unit) {
     SectionCard {
         Text(L("You're trying MySalio with test data", "Unajaribu MySalio na data ya mfano"), fontWeight = FontWeight.SemiBold)
         Muted(L(
-            "The sample December isn't backed up or synced. Erase it to start your own budget and sign in.",
-            "Desemba ya mfano haihifadhiwi wala kusawazishwa. Ifute uanze bajeti yako na uingie.",
+            "The sample 2026 isn't backed up or synced. Erase it to start your own budget and sign in.",
+            "Mwaka 2026 wa mfano hauhifadhiwi wala kusawazishwa. Ufute uanze bajeti yako na uingie.",
         ))
         Button(onClick = { confirm = "erase" }) { Text(L("Erase test data", "Futa data ya mfano")) }
-        OutlinedButton(onClick = { confirm = "reload" }) { Text(L("Reload December test data", "Pakia upya data ya majaribio ya Desemba")) }
+        OutlinedButton(onClick = { confirm = "reload" }) { Text(L("Reload 2026 test data", "Pakia upya data ya majaribio ya 2026")) }
     }
     when (confirm) {
         "erase" -> ConfirmDialog(
@@ -170,12 +170,12 @@ private fun TestDataCard(app: MySalioApplication, onMessage: (String) -> Unit) {
         )
         "reload" -> ConfirmDialog(
             title = L("Reload test data?", "Pakia upya data ya mfano?"),
-            text = L("Starts the sample December over, with spending up to today. Anything you changed in it is lost.",
-                "Inaanza Desemba ya mfano upya, na matumizi hadi leo. Ulichobadilisha ndani yake kitapotea."),
+            text = L("Starts the sample 2026 over, with spending up to today. Anything you changed in it is lost.",
+                "Inaanza mwaka 2026 wa mfano upya, na matumizi hadi leo. Ulichobadilisha ndani yake kitapotea."),
             confirm = L("Reload", "Pakia upya"),
             onConfirm = {
                 app.store.loadSample(java.time.LocalDate.now().toString())
-                onMessage(L("December test data loaded", "Data ya majaribio ya Desemba imepakiwa"))
+                onMessage(L("2026 test data loaded", "Data ya majaribio ya 2026 imepakiwa"))
             },
             onDismiss = { confirm = null },
         )

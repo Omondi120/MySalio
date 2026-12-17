@@ -101,7 +101,7 @@ fun HomeScreen(
     ) {
         Text(
             greeting(hour, name),
-            style = MaterialTheme.typography.headlineSmall, modifier = Modifier.rise(0),
+            style = MaterialTheme.typography.headlineSmall, modifier = Modifier.rise(0).asHeading(),
         )
         // A personal line: whatever matters most about today (payday, a bill due, how the evening went)
         Text(
@@ -133,13 +133,13 @@ fun HomeScreen(
                 Button(onClick = { quickSetup = true }, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text(L("Set up in a minute", "Panga kwa dakika moja")) }
                 TextButton(onClick = onPlan, modifier = Modifier.fillMaxWidth()) { Text(L("Or plan it yourself in Budget", "Au panga mwenyewe kwenye Bajeti")) }
             }
-            // A new, empty phone can look around with the sample month first (the one-file app's "Try it with test data")
+            // A new, empty phone can look around with the sample year first (the one-file app's "Try it with test data")
             if (!snap.signedIn && Sample.isEmpty(snap)) {
                 SectionCard {
                     Text(L("Just looking?", "Unaangalia tu?"), fontWeight = FontWeight.SemiBold)
                     Muted(L(
-                        "See MySalio with a sample month before you set up your own. Loads a sample December: KES 30,000 budget and spending. Erase it any time from Account.",
-                        "Ona MySalio na mwezi wa mfano kabla ya kupanga wako. Inaweka Desemba ya mfano: bajeti ya KES 30,000 na matumizi. Ifute wakati wowote kutoka Akaunti.",
+                        "See MySalio with sample data before you set up your own: a made-up 2026 up to today, with monthly budgets and spending. Erase it any time from Account.",
+                        "Ona MySalio na data ya mfano kabla ya kupanga yako: mwaka 2026 wa kubuni hadi leo, na bajeti za kila mwezi na matumizi. Ifute wakati wowote kutoka Akaunti.",
                     ))
                     OutlinedButton(onClick = onSample) { Text(L("Try it with test data", "Jaribu na data ya mfano")) }
                 }
@@ -188,7 +188,8 @@ fun HomeScreen(
                 }
             }
         } else {
-            Muted(L("No spending limits yet. Add them in Budget.", "Bado hakuna vikomo vya matumizi. Viweke kwenye Bajeti."), Modifier.clickable(onClick = onPlan))
+            Muted(L("No spending limits yet. Add them in Budget.", "Bado hakuna vikomo vya matumizi. Viweke kwenye Bajeti."),
+                Modifier.heightIn(min = 48.dp).tap(L("Open Budget", "Fungua Bajeti"), onPlan).padding(vertical = 14.dp))
         }
 
         // Unplanned spending: one amber row
@@ -311,7 +312,7 @@ private fun Hero(spendable: Long, safeToday: Double, spentToday: Long, guide: Do
 /** Money with the currency as a small raised label before the number, as in the one-file app. */
 @Composable
 fun Money(v: Long, size: Int, color: Color, modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.Top) {
+    Row(modifier.says("KES ${num(v)}"), verticalAlignment = Alignment.Top) {
         Text("KES", color = color.copy(alpha = 0.62f), fontWeight = FontWeight.SemiBold, fontFamily = Inter, fontSize = (size * 0.38f).coerceAtLeast(11f).sp,
             modifier = Modifier.padding(top = (size * 0.12f).dp, end = (size * 0.12f).dp))
         // Shrinks to fit rather than breaking a big amount across lines (large text, millions)
@@ -325,7 +326,7 @@ fun Money(v: Long, size: Int, color: Color, modifier: Modifier = Modifier) {
 /** A rounded progress bar; [frac] 0–1. */
 @Composable
 fun Bar(frac: Float, fill: Color, track: Color, height: Int = 6) {
-    Box(Modifier.fillMaxWidth().height(height.dp).clip(RoundedCornerShape(50)).background(track)) {
+    Box(Modifier.fillMaxWidth().height(height.dp).progress(frac).clip(RoundedCornerShape(50)).background(track)) {
         val g = growTo(frac.coerceIn(0f, 1f))
         if (g > 0f) Box(Modifier.fillMaxWidth(g).height(height.dp).clip(RoundedCornerShape(50)).background(fill))
     }
@@ -352,7 +353,7 @@ fun SecHead(text: String, right: String? = null, onClick: (() -> Unit)? = null) 
             .padding(horizontal = 4.dp, vertical = 2.dp),
         verticalAlignment = if (onClick != null) Alignment.CenterVertically else Alignment.Bottom,
     ) {
-        Text(text, Modifier.weight(1f), color = P.muted, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+        Text(text, Modifier.weight(1f).asHeading(), color = P.muted, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
         if (right != null) Text(right, color = P.muted, style = MaterialTheme.typography.bodyMedium)
     }
 }

@@ -473,7 +473,14 @@ private fun MonthSheet(ctx: Ctx, close: () -> Unit) {
                     Column(
                         Modifier.weight(1f).padding(vertical = 2.dp).clip(MaterialTheme.shapes.small).background(bg)
                             .border(if (d == sel || d == ctx.today) 2.dp else 0.dp, border, MaterialTheme.shapes.small)
-                            .clickable(enabled = !fut) { sel = d }.padding(vertical = 6.dp),
+                            .choice(d == sel, enabled = !fut, tab = true) { sel = d }
+                            // "5 Dec: KES 1,200, over the guide" in place of "5, ▲1.2k"
+                            .says(shortDate(d) + when {
+                                fut -> ""
+                                v > 0 -> L(": ${kes(v)}", ": ${kes(v)}") + if (hi) L(", over the guide", ", juu ya mwongozo") else ""
+                                else -> L(": nothing spent", ": hakuna matumizi")
+                            })
+                            .padding(vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(d.substring(8).trimStart('0'), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall,

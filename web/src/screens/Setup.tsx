@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { COMMON_BILLS, suggest, type SetupBill } from '../data/setup'
+import { COMMON_BILLS, lineId, setupKeys, suggest, type SetupBill } from '../data/setup'
 import { bool, get, live, setting, str, type Snapshot } from '../data/store'
 import { kes, monthLabel, ordinal, parseKes } from '../app/format'
 import { L, catLabel, days } from '../app/lang'
@@ -27,7 +27,7 @@ export function Setup({ snap, today, onDone, onClose }: { snap: Snapshot; today:
   const inc = parseKes(income) ?? 0
 
   const bills: SetupBill[] = [
-    ...COMMON_BILLS.map((b, i) => ({ name: L(b.en, b.sw), amount: parseKes(common[i]) ?? 0, loan: b.loan })),
+    ...COMMON_BILLS.map((b, i) => ({ name: L(b.en, b.sw), amount: parseKes(common[i]) ?? 0, loan: b.loan, key: `c${i}` })),
     ...extra.map((b) => ({ name: b.name.trim(), amount: parseKes(b.amount) ?? 0, loan: false })),
   ].filter((b) => b.amount > 0 && b.name !== '')
   const cats = new Set(live(snap, 'categories').filter((x) => !bool(x, 'hidden')).map((x) => x.id))
@@ -47,9 +47,11 @@ export function Setup({ snap, today, onDone, onClose }: { snap: Snapshot; today:
   const use = () => {
     store.put('months', ym, { ym, income: inc })
     let pos = 0
-    bills.forEach((b) => store.put('budget_lines', newId(), { ym, type: 'fixed', name: b.name, amount: b.amount, kind: b.loan ? 'loan' : null, paid: false, position: pos++ }))
-    if (save > 0) store.put('budget_lines', newId(), { ym, type: 'save', name: L('Savings', 'Akiba'), amount: save, position: pos++ })
-    limits.filter((l) => l.amount > 0).forEach((l) => store.put('budget_lines', newId(), { ym, type: 'spend', cat_id: l.catId, amount: l.amount, position: pos++ }))
+    // Ids by month and purpose: a second tap, or another device doing the same setup, can't double the plan
+    const keys = setupKeys(bills)
+    bills.forEach((b, i) => store.put('budget_lines', lineId(ym, keys[i]), { ym, type: 'fixed', name: b.name, amount: b.amount, kind: b.loan ? 'loan' : null, paid: false, position: pos++ }))
+    if (save > 0) store.put('budget_lines', lineId(ym, 'save'), { ym, type: 'save', name: L('Savings', 'Akiba'), amount: save, position: pos++ })
+    limits.filter((l) => l.amount > 0).forEach((l) => store.put('budget_lines', lineId(ym, `limit-${l.catId}`), { ym, type: 'spend', cat_id: l.catId, amount: l.amount, position: pos++ }))
     // A plan just made is when the morning reminders become useful: ask once, if the browser can show them
     if (permission() === 'default') void askPermission()
     onDone(L(`${monthLabel(ym)} is planned. Change anything in Budget.`, `${monthLabel(ym)} imepangwa. Badilisha chochote kwenye Bajeti.`))
@@ -64,7 +66,7 @@ export function Setup({ snap, today, onDone, onClose }: { snap: Snapshot; today:
         <>
           <h3>{L('When do you get paid?', 'Unalipwa tarehe ngapi?')}</h3>
           <Muted>{L('Your budget month runs from payday to the day before the next one.', 'Mwezi wa bajeti yako unaanza siku ya mshahara hadi siku moja kabla ya mshahara unaofuata.')}</Muted>
-          <div className="day-grid" role="radiogroup" aria-label={L('Payday', 'Siku ya mshahara')}>
+          <div className="day-grid" role="group" aria-label={L('Payday', 'Siku ya mshahara')}>
             {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
               <Chip key={d} selected={payday === d} onClick={() => setPayday(d)}>
                 {d}

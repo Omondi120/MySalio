@@ -18,14 +18,20 @@ class SampleTest {
     private fun store(initial: Snapshot = Defaults.seed()) = Store(initial, persist = {}, clock = { 1_800_000_000_000 })
 
     @Test
-    fun loadsTheSampleDecemberUpToToday() {
+    fun loadsTheSampleYearUpToToday() {
         val s = store()
         assertTrue(Sample.isEmpty(s.snap))
         s.loadSample("2026-12-16")
         val snap = s.snap
         assertTrue(snap.meta.sample)
-        assertEquals(21, snap.live(Col.TX).size) // spending on or before the 16th only, never future-dated
+        val dec = snap.live(Col.TX).filter { it.str("date")!!.startsWith("2026-12") }
+        assertEquals(21, dec.size) // December: spending on or before the 16th only, never future-dated
         assertTrue(snap.live(Col.TX).all { it.str("date")!! <= "2026-12-16" })
+        // Every month from January has a plan and spending
+        assertEquals((1..12).map { "2026-${it.toString().padStart(2, '0')}" }, snap.live(Col.MONTHS).map { it.id }.sorted())
+        assertEquals(12 * 8, snap.live(Col.LINES).size)
+        assertEquals(393, snap.live(Col.TX).size)
+        assertTrue(snap.live(Col.TX).none { it.str("note")!!.contains("Christmas") && !it.str("date")!!.startsWith("2026-12") })
         assertEquals("Isaya", snap.setting("name"))
 
         // The same figures as the emulator tour and the web app: 9,950 spent, 6,550 left to spend
@@ -39,8 +45,33 @@ class SampleTest {
         val s = store()
         s.loadSample("2026-12-31")
         assertEquals(0, s.snap.unsynced)
-        assertEquals(34, s.snap.live(Col.TX).size)
+        assertEquals(34, s.snap.live(Col.TX).count { it.str("date")!!.startsWith("2026-12") })
         assertTrue(Json.snapshotFrom(Json.snapshot(s.snap)).meta.sample)
+    }
+
+    @Test
+    fun midYearItStopsAtTodayAndTheSameRecordsAsTheWebApp() {
+        val s = store()
+        s.loadSample("2026-03-09") // before March's side gig on the 10th
+        val snap = s.snap
+        assertEquals(listOf("2026-01", "2026-02", "2026-03"), snap.live(Col.MONTHS).map { it.id }.sorted())
+        assertTrue(snap.live(Col.TX).all { it.str("date")!! <= "2026-03-09" })
+        assertEquals(0, snap.live(Col.EXTRA).size)
+        assertTrue(snap.live(Col.TX).none { it.str("date") == "2026-02-29" || it.str("date") == "2026-02-30" })
+        // This month only the rent is paid; past months' bills are all paid
+        assertEquals(listOf(true, false), BudgetMapper.linesOf(snap, "2026-03").filter { it.str("type") == "fixed" }.map { it.bool("paid") })
+        assertTrue(BudgetMapper.linesOf(snap, "2026-02").filter { it.str("type") == "fixed" }.all { it.bool("paid") })
+        // Same numbers as the web app's sample.test.ts
+        assertEquals(1000L, Sample.vary(1000, 12, 2))
+        assertEquals(850L, Sample.vary(1000, 1, 2))
+        assertEquals(50L, Sample.vary(50, 4, 0))
+        val janTotal = snap.live(Col.TX).filter { it.str("date")!!.startsWith("2026-01") }.sumOf { it.long("amount")!! }
+        assertEquals(SAMPLE_JAN_TOTAL, janTotal)
+    }
+
+    private companion object {
+        /** January's spending in the sample, also checked by the web app's sample.test.ts. */
+        const val SAMPLE_JAN_TOTAL = 16_750L
     }
 
     @Test

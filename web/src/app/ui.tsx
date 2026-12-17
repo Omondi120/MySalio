@@ -6,12 +6,13 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
   return <section className={`card ${className}`}>{children}</section>
 }
 
-export function SectionTitle({ children, action, onAction }: { children: ReactNode; action?: string; onAction?: () => void }) {
+/** [actionLabel]: what the action button says to a screen reader, when "+ Add" alone wouldn't say what it adds. */
+export function SectionTitle({ children, action, onAction, actionLabel }: { children: ReactNode; action?: string; onAction?: () => void; actionLabel?: string }) {
   return (
     <div className="section-title">
       <h2>{children}</h2>
       {action && (
-        <button type="button" className="link" onClick={onAction}>
+        <button type="button" className="link" onClick={onAction} aria-label={actionLabel}>
           + {action}
         </button>
       )}
@@ -49,16 +50,20 @@ export function useBump(value: unknown): string {
 
 export const Muted =({ children }: { children: ReactNode }) => <p className="muted">{children}</p>
 
-export function Bar({ pct, tone }: { pct: number; tone: 'ok' | 'amber' | 'over' | 'light' }) {
+/** [label]: what the bar measures, for screen readers. The value they hear is the real share, over 100% too. */
+export function Bar({ pct, tone, label }: { pct: number; tone: 'ok' | 'amber' | 'over' | 'light'; label?: string }) {
   const p = Math.max(0, Math.min(100, pct))
+  const real = Math.max(0, Math.round(pct))
   return (
-    <div className={`bar ${tone}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p)}>
+    <div className={`bar ${tone}`} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p)}
+      aria-valuetext={L(`${real}% used`, `${real}% imetumika`)}>
       <div style={{ width: `${p}%` }} />
     </div>
   )
 }
 
-export function Chip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: ReactNode }) {
+/** [selected] undefined: a one-tap action, not a choice that stays on. */
+export function Chip({ selected, onClick, children }: { selected?: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" className={`chip ${selected ? 'on' : ''}`} aria-pressed={selected} onClick={onClick}>
       {children}
@@ -137,9 +142,15 @@ export function Sheet({ title, onClose: close, children, locked }: { title: stri
   useEffect(() => {
     const d = ref.current
     if (!d || d.open) return
+    // Where focus was, so it goes back there (not to the top of the page) when the sheet goes
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     d.showModal()
     // showModal focuses the first button (✕); start in the first field instead, so typing goes straight in
     d.querySelector<HTMLElement>('input:not([type="checkbox"])')?.focus()
+    return () => {
+      if (d.open) d.close()
+      if (opener?.isConnected) opener.focus({ preventScroll: true })
+    }
   }, [])
   return (
     <dialog

@@ -69,14 +69,15 @@ fun Sprout(modifier: Modifier = Modifier) {
 @Composable
 fun SectionTitle(text: String, action: String? = null, onAction: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        if (action != null) TextButton(onClick = onAction) { Text(action) }
+        Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).asHeading())
+        // "Add" alone doesn't say what it adds: TalkBack hears "Add: Bills, loans & contributions"
+        if (action != null) TextButton(onClick = onAction) { Text(action, Modifier.says("$action: $text")) }
     }
 }
 
 @Composable
 fun AmountRow(label: String, value: String, strong: Boolean = false, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().readTogether(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Normal)
     }

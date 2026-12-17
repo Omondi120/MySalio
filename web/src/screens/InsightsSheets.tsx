@@ -284,7 +284,7 @@ function CategorySheet({ ctx, catId, onClose }: { ctx: Ctx; catId: string; onClo
               {lim.left >= 0 ? L(`${kes(lim.left)} left`, `${kes(lim.left)} imebaki`) : L(`${kes(-lim.left)} over`, `${kes(-lim.left)} zaidi`)}
             </span>
           </div>
-          <Bar pct={lim.pct} tone={tone} />
+          <Bar pct={lim.pct} tone={tone} label={L('Limit used', 'Kikomo kilichotumika')} />
           <Muted>
             {L(`${kes(lim.spent)} spent this month`, `Umetumia ${kes(lim.spent)} mwezi huu`)}
             {lim.carried > 0 ? L(` · includes ${kes(lim.carried)} carried over`, ` · pamoja na ${kes(lim.carried)} iliyohamishwa`) : ''}
@@ -386,7 +386,7 @@ function RangeSheet({ today, custom, onRange, onClose }: { today: string; custom
           </label>
         </div>
         {!ok && from && to && (
-          <p className="error-text">
+          <p className="error-text" role="alert">
             {from > to
               ? L('“From” must be on or before “To”.', '“Kuanzia” lazima iwe kabla ya “Hadi” au siku hiyo hiyo.')
               : L('Pick dates up to today.', 'Chagua tarehe hadi leo.')}
@@ -400,6 +400,7 @@ function RangeSheet({ today, custom, onRange, onClose }: { today: string; custom
                 key={label}
                 type="button"
                 className={`chip ${from === a && to === b ? 'on' : ''}`}
+                aria-pressed={from === a && to === b}
                 onClick={() => {
                   setFrom(a)
                   setTo(b)

@@ -11,6 +11,7 @@ import app.mysalio.android.data.Json
 import app.mysalio.android.data.Snapshot
 import app.mysalio.android.data.Store
 import app.mysalio.android.sync.Api
+import app.mysalio.android.sync.LogoutQueue
 import app.mysalio.android.sync.SyncEngine
 import app.mysalio.android.sync.SyncResult
 import kotlinx.coroutines.CoroutineScope
@@ -62,10 +63,12 @@ class MySalioApplication : Application() {
         budgetFile = AtomicFile(File(filesDir, "mysalio.json"))
         // The sign-in lives in its own small file, left out of phone-to-phone transfers (data_extraction_rules.xml)
         authFile = AtomicFile(File(filesDir, "mysalio.auth.json"))
+        logoutFile = AtomicFile(File(filesDir, "mysalio.logout.json"))
         store = Store(load(), persist = ::saveLater)
         api = Api(BuildConfig.API_BASE)
         sync = SyncEngine(store, api)
         watchConnection()
+        retryLogouts()
         // Reset codes as notifications; a phone already signed in makes sure the server knows where to send them
         app.mysalio.android.sync.Push.init(this)
         if (store.snap.signedIn) app.mysalio.android.sync.Push.register(this)
@@ -134,6 +137,7 @@ class MySalioApplication : Application() {
     fun onForeground() {
         refreshToday()
         requestSync()
+        retryLogouts()
     }
 
     fun refreshToday() {
@@ -170,9 +174,57 @@ class MySalioApplication : Application() {
         runCatching {
             cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
-                    scope.launch { if (store.snap.unsynced > 0 || failures > 0) requestSync(1_000) }
+                    scope.launch {
+                        if (store.snap.unsynced > 0 || failures > 0) requestSync(1_000)
+                        retryLogouts()
+                    }
                 }
             })
+        }
+    }
+
+    // ---- Signing out while offline ----
+
+    /**
+     * The budget leaves the phone straight away, but the server still accepts the old sign-in (and sends that
+     * account's reset codes here) until it hears about it. So the sign-out waits in a small file, left out of
+     * phone-to-phone transfers, and is sent again when the phone is back online or the app opens. The web app does
+     * the same (sync/logouts.ts).
+     */
+    private lateinit var logoutFile: AtomicFile
+    private val logoutLock = Any()
+    private val retryingLogouts = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun queuedLogouts(): List<LogoutQueue.Item> = synchronized(logoutLock) {
+        runCatching { LogoutQueue.read(String(logoutFile.readFully(), Charsets.UTF_8)) }.getOrDefault(emptyList())
+    }
+
+    private fun saveLogouts(items: List<LogoutQueue.Item>) = synchronized(logoutLock) {
+        runCatching {
+            if (items.isEmpty()) logoutFile.delete() else writeAtomic(logoutFile, LogoutQueue.write(items))
+        }
+    }
+
+    /** Ends [token]'s sign-in on the server (and unlinks [push] from it); queues it when that can't be done now. */
+    suspend fun logout(token: String, push: String?): Boolean {
+        val result = runCatching { kotlinx.coroutines.withContext(Dispatchers.IO) { api.logout(token, push) } }
+        if (result.isSuccess || !LogoutQueue.worthRetrying(result.exceptionOrNull())) return true
+        saveLogouts(LogoutQueue.add(queuedLogouts(), LogoutQueue.Item(token, push)))
+        return false
+    }
+
+    /** Sends the sign-outs that couldn't be sent before. */
+    fun retryLogouts() {
+        if (!api.configured || !retryingLogouts.compareAndSet(false, true)) return
+        scope.launch {
+            try {
+                for (item in queuedLogouts()) {
+                    saveLogouts(queuedLogouts().filterNot { it.token == item.token })
+                    logout(item.token, item.push) // queued again if it still can't be sent
+                }
+            } finally {
+                retryingLogouts.set(false)
+            }
         }
     }
 }

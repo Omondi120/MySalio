@@ -40,11 +40,33 @@ class PlanningTest {
         s.put(Col.LINES, "rent", mapOf("ym" to "2026-11", "type" to "fixed", "name" to "Rent", "amount" to 9_000L, "paid" to true, "paid_amt" to 9_500L, "position" to 0L))
         assertEquals("2026-11", Planning.prevPlan(s.snap, "2026-12"))
         assertNull(Planning.prevPlan(s.snap, "2026-11"))
-        val copy = Planning.copyLines(BudgetMapper.linesOf(s.snap, "2026-11")).single()
+        val (key, copy) = Planning.copyLines(BudgetMapper.linesOf(s.snap, "2026-11")).single()
         assertEquals(false, copy["paid"])
         assertNull(copy["paid_amt"])
         assertEquals("Rent", copy["name"])
         assertEquals(false, "ym" in copy)
+        assertEquals("rent", key)
+    }
+
+    @Test
+    fun copyingOrSettingUpTwiceGivesTheSameLinesNotDuplicates() {
+        // Same ids as the web app's setup.test.ts, so a phone and a browser planning the same month agree
+        assertEquals("2026-12:rent", Planning.lineId("2026-12", Planning.copyKey("2026-11:rent")))
+        assertEquals("2027-01:abc-123", Planning.lineId("2027-01", Planning.copyKey("abc-123")))
+        assertEquals(listOf("bill-c0", "bill-School van", "bill-school van-2"), Planning.setupKeys(listOf("c0", "School van", "school van")))
+        assertEquals(listOf("2026-12:bill-school-van", "2026-12:bill-school-van-2"),
+            Planning.setupKeys(listOf("School van", "school van")).map { Planning.lineId("2026-12", it) })
+        assertEquals("2026-12:bill-mama-s-chama", Planning.lineId("2026-12", "bill-Mama's chama"))
+        assertEquals(64, Planning.lineId("2026-12", "bill-" + "x".repeat(100)).length)
+
+        val s = store()
+        s.put(Col.MONTHS, "2026-11", mapOf("ym" to "2026-11", "income" to 30_000L))
+        s.put(Col.LINES, "rent", mapOf("ym" to "2026-11", "type" to "fixed", "name" to "Rent", "amount" to 9_000L, "position" to 0L))
+        s.put(Col.LINES, "food", mapOf("ym" to "2026-11", "type" to "spend", "cat_id" to "food", "amount" to 7_000L, "position" to 1L))
+        repeat(2) { // a double tap
+            Planning.copyLines(BudgetMapper.linesOf(s.snap, "2026-11")).forEach { (key, l) -> s.put(Col.LINES, Planning.lineId("2026-12", key), l + ("ym" to "2026-12")) }
+        }
+        assertEquals(2, BudgetMapper.linesOf(s.snap, "2026-12").size)
     }
 
     @Test

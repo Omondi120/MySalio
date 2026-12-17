@@ -186,7 +186,7 @@ private fun PayDifferentDialog(store: Store, b: Rec, ym: String, notify: Notify,
 
 @Composable
 private fun Choice(selected: Boolean, title: String, sub: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().selectable(selected, onClick = onClick).padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
+    Row(Modifier.fillMaxWidth().choice(selected, onClick = onClick).padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
         RadioButton(selected, onClick = null, Modifier.padding(top = 2.dp, end = 8.dp))
         Column { Text(title, fontWeight = FontWeight.Medium); Muted(sub) }
     }

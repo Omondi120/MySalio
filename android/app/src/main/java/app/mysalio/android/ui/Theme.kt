@@ -82,7 +82,8 @@ private val Light = lightColorScheme(
     surfaceContainer = Color.White, surfaceContainerHigh = Color.White, surfaceContainerLow = Color(0xFFFAF9F5),
     surfaceContainerLowest = Color.White, surfaceContainerHighest = Color(0xFFECE9E1),
     surfaceVariant = Color(0xFFECE9E1), onSurfaceVariant = Color(0xFF4A5851),
-    outline = Color(0xFFCFCBC2), outlineVariant = Color(0xFFE6E2D8), error = Color(0xFFB42318),
+    // Field borders at 3:1 on white (WCAG non-text contrast); dividers stay light (outlineVariant)
+    outline = Color(0xFF8A8F8B), outlineVariant = Color(0xFFE6E2D8), error = Color(0xFFB42318),
 )
 
 private val Dark = darkColorScheme(
