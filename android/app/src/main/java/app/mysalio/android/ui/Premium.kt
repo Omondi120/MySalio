@@ -83,8 +83,8 @@ fun msDate(ms: Long): String = shortDate(Instant.ofEpochMilli(ms).atZone(ZoneId.
 
 /** What each Premium entry point offers, so the sheet speaks to what was tapped. */
 enum class Perk(private val en: Pair<String, String>, private val sw: Pair<String, String>) {
-    PLAN("Get the full picture" to "Insights, a payday forecast, your year in review and savings goals, on top of everything that's free.",
-        "Pata picha kamili" to "Uchambuzi, utabiri wa mshahara, mwaka wako kwa muhtasari na malengo ya akiba, juu ya kila kilicho bure."),
+    PLAN("Get the full picture" to "Money Coach, Insights, a payday forecast, your year in review and savings goals, on top of everything that's free.",
+        "Pata picha kamili" to "Kocha wa Pesa, uchambuzi, utabiri wa mshahara, mwaka wako kwa muhtasari na malengo ya akiba, juu ya kila kilicho bure."),
     INSIGHTS("See where your money really goes" to "Spending trends, every category against its limit, and how this month compares with the last.",
         "Ona pesa yako inakoenda" to "Mwenendo wa matumizi, kila kategoria dhidi ya kikomo chake, na mwezi huu ukilinganishwa na uliopita."),
     FORECAST("Know if you'll make it to payday" to "A forecast from your own spending pace: whether this month's money lasts until payday, and the daily amount that gets you there.",
@@ -93,6 +93,8 @@ enum class Perk(private val en: Pair<String, String>, private val sw: Pair<Strin
         "Mwaka wako wote kwa mtazamo mmoja" to "Kila mwezi wa mwaka bega kwa bega, pamoja na jumla na miezi yako bora."),
     HISTORY("Look back at every month" to "Last month stays free. Premium opens every month before it: what you planned, what you spent and how each one ended.",
         "Angalia kila mwezi uliopita" to "Mwezi uliopita ni bure. Premium hufungua kila mwezi kabla yake: ulichopanga, ulichotumia na jinsi kila mmoja ulivyoisha."),
+    COACH("Your own Money Coach" to "Recommendations from how you actually spend: what to try, what it frees up a month, and what's already working. You decide; nothing changes by itself.",
+        "Kocha wako wa Pesa" to "Mapendekezo kutokana na jinsi unavyotumia: cha kujaribu, kinachookoa kwa mwezi, na kinachofanya kazi tayari. Wewe ndiye unaamua; hakuna kinachobadilika chenyewe."),
     GOALS("Save towards what matters" to "Set savings goals and see how close you are, month by month.",
         "Weka akiba kwa kilicho muhimu" to "Weka malengo ya akiba na uone umekaribia kiasi gani, mwezi kwa mwezi.");
 
@@ -143,7 +145,7 @@ fun PremiumSheet(perk: Perk, notify: Notify, onDismiss: () -> Unit) {
         val perks = listOf(
             "📊" to (L("Insights", "Uchambuzi") to L("Trends and payday forecast", "Mwenendo na utabiri wa mshahara")),
             "🗂️" to (L("Your year", "Mwaka wako") to L("Every month side by side", "Kila mwezi bega kwa bega")),
-            "✓" to (L("Summaries", "Muhtasari") to L("Every month-end", "Kila mwisho wa mwezi")),
+            "✦" to (L("Money Coach", "Kocha wa Pesa") to L("Ideas from how you spend", "Mawazo kutokana na matumizi yako")),
             "◎" to (L("Goals", "Malengo") to L("Track how close", "Fuatilia ulipofika")),
         )
         for (row in perks.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

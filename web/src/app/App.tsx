@@ -6,6 +6,7 @@ import { Home } from '../screens/Home'
 import { Insights } from '../screens/Insights'
 import { Records } from '../screens/Records'
 import { Setup } from '../screens/Setup'
+import { Coach } from '../screens/Coach'
 import { setting } from '../data/store'
 import { L, setLang } from './lang'
 import { useReminders } from './reminders'
@@ -29,6 +30,7 @@ export function App() {
   const [tab, setTab] = useState<Tab>('home')
   const [adding, setAdding] = useState(false)
   const [setup, setSetup] = useState(false)
+  const [coachOpen, setCoachOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const signedIn = snap.meta.token != null
   // Morning reminders (Safe to spend, bills due), once a day while MySalio is open
@@ -65,7 +67,7 @@ export function App() {
   return (
     <div className="app">
       <main>
-        {tab === 'home' && <Home snap={snap} today={today} onPlan={() => setTab('budget')} onSetup={() => setSetup(true)} />}
+        {tab === 'home' && <Home snap={snap} today={today} onPlan={() => setTab('budget')} onSetup={() => setSetup(true)} onCoach={() => setCoachOpen(true)} />}
         {tab === 'records' && <Records snap={snap} today={today} yesterday={yesterday} />}
         {tab === 'insights' && <Insights snap={snap} today={today} yesterday={yesterday} onGo={setTab} />}
         {tab === 'budget' && <Budget snap={snap} today={today} />}
@@ -116,6 +118,19 @@ export function App() {
             setToast(m)
           }}
           onClose={() => setSetup(false)}
+        />
+      )}
+
+      {coachOpen && (
+        <Coach
+          snap={snap}
+          today={today}
+          onGo={(g) => {
+            setCoachOpen(false)
+            if (g === 'add') setAdding(true)
+            else setTab(g)
+          }}
+          onClose={() => setCoachOpen(false)}
         />
       )}
 

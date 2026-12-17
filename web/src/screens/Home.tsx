@@ -1,6 +1,7 @@
 import { tomorrowGuide, type Forecast, type Tone } from '../data/budget'
 import { get, str, type Snapshot } from '../data/store'
 import { billsDue, homeLine } from '../data/homeLine'
+import { CoachCard } from './Coach'
 import { greeting, kes, monthLabel, shortDate } from '../app/format'
 import { useEffect, useState } from 'react'
 import { L, catLabel, days } from '../app/lang'
@@ -8,7 +9,7 @@ import { useBudget } from '../app/services'
 import { Bar, Card, Muted, Row, SectionTitle, useBump } from '../app/ui'
 
 /** Today at a glance: what's safe to spend today, the month so far, payday, and each spending limit. */
-export function Home({ snap, today, onPlan, onSetup }: { snap: Snapshot; today: string; onPlan: () => void; onSetup: () => void }) {
+export function Home({ snap, today, onPlan, onSetup, onCoach }: { snap: Snapshot; today: string; onPlan: () => void; onSetup: () => void; onCoach: () => void }) {
   const v = useBudget(snap, today)
   const c = v.months[v.currentMonth]
   const name = str(get(snap, 'settings', 'name'), 'value')
@@ -101,6 +102,9 @@ export function Home({ snap, today, onPlan, onSetup }: { snap: Snapshot; today: 
       </Card>
 
       <ForecastCard f={v.forecast} brief />
+
+      {/* Premium: recommendations from how this person spends */}
+      <CoachCard snap={snap} today={today} onOpen={onCoach} />
 
       {c.cats.length > 0 && (
         <Card>

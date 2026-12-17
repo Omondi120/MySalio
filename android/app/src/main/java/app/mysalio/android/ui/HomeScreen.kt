@@ -77,6 +77,7 @@ fun HomeScreen(
     snap: Snapshot, store: Store, core: MySalioCore, today: String, notify: Notify,
     onPlan: () -> Unit, onSample: () -> Unit, onAdd: (catId: String?) -> Unit, onEditTx: (Rec) -> Unit, onGoals: () -> Unit,
     onPremium: (Perk) -> Unit, onWeek: (String) -> Unit, onYear: (String) -> Unit,
+    onInsights: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val backup = rememberBackup(snap, store, today, notify)
@@ -91,6 +92,7 @@ fun HomeScreen(
     }
     var sheet by remember { mutableStateOf<HomeSheet?>(null) }
     var quickSetup by remember { mutableStateOf(false) }
+    var coachOpen by remember { mutableStateOf(false) }
 
     Column(
         // Extra bottom space so the + button never covers the last row
@@ -214,6 +216,17 @@ fun HomeScreen(
                 Muted(L("Premium · a forecast from your own spending pace", "Premium · utabiri kutokana na kasi yako ya matumizi"))
             }
         }
+
+        // Money Coach (Premium): recommendations from how this person spends
+        CoachCard(snap, core, today) { if (Device.premium) coachOpen = true else onPremium(Perk.COACH) }
+        if (coachOpen) CoachSheet(snap, core, today, onGo = { g ->
+            coachOpen = false
+            when (g) {
+                app.mysalio.android.data.Coach.Go.BUDGET -> onPlan()
+                app.mysalio.android.data.Coach.Go.ADD -> onAdd(null)
+                app.mysalio.android.data.Coach.Go.INSIGHTS -> onInsights()
+            }
+        }, onDismiss = { coachOpen = false })
 
         // Savings goals, compact; a quiet pointer while there are none (not on Free: a suggestion that turns out to be a paywall feels like a trick)
         val goals = snap.live(Col.GOALS).sortedBy { it.updatedAt }

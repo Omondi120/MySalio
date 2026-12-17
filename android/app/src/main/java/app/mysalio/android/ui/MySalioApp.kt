@@ -137,7 +137,8 @@ fun MySalioApp(app: MySalioApplication) {
                 message(L("December test data loaded", "Data ya majaribio ya Desemba imepakiwa"))
             }, onAdd = { addCat = it; adding = true }, onEditTx = { editingId = it.id },
                 onGoals = { if (Device.premium) { showGoals = true; tab = Tab.Budget } else premium = Perk.GOALS },
-                onPremium = { premium = it }, onWeek = { review = "w:$it" }, onYear = openYear, modifier = m)
+                onPremium = { premium = it }, onWeek = { review = "w:$it" }, onYear = openYear,
+                onInsights = { tab = Tab.Insights }, modifier = m)
             Tab.Records -> RecordsScreen(snap, core, today, onEdit = { editingId = it.id }, onPremium = { premium = Perk.HISTORY }, modifier = m)
             // Insights is Premium: on Free, what it adds and the way to the plans
             Tab.Insights -> if (Device.premium) InsightsScreen(snap, core, today, onBudget = { tab = Tab.Budget }, modifier = m)
