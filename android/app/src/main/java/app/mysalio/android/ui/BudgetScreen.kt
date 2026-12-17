@@ -86,7 +86,7 @@ fun BudgetScreen(
         Text(L("Budget", "Bajeti") + " · ${monthLabel(ym)}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         Muted("${shortDate(cal.ymStart(ym))} – ${shortDate(cal.ymEnd(ym))} · ${monthStarts(cal.startDay)}")
 
-        // A month with no plan yet: set it up first (copy the last plan, the starter template, or blank)
+        // A month with no plan yet: set it up first (copy the last plan, the quick setup, or blank)
         val planned = snap.get(Col.MONTHS, ym) != null || lines.isNotEmpty()
         if (!planned) SetupCard(snap, store, core, ym, notify) else {
 

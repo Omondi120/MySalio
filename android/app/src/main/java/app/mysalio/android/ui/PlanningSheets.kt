@@ -80,13 +80,14 @@ fun Sheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope
 
 /* ---------- Month setup ---------- */
 
-/** Plan a month: income, then copy the last plan, use the starter template, or start blank. */
+/** Plan a month: copy the last plan (with this month's income), the quick setup (payday, income, big bills, then a suggested plan), or start blank. */
 @Composable
 fun SetupCard(snap: Snapshot, store: Store, core: MySalioCore, ym: String, notify: Notify) {
     val prev = Planning.prevPlan(snap, ym)
     var income by rememberText(prev?.let { snap.get(Col.MONTHS, it)?.long("income") }?.takeIf { it > 0 }?.toString() ?: "")
     val inc = parseKes(income) ?: 0
     val cal = core.calendar
+    var quickSetup by remember { mutableStateOf(false) }
 
     fun create(lines: List<Map<String, Any?>>, msg: String) {
         store.put(Col.MONTHS, ym, mapOf("ym" to ym, "income" to inc))
@@ -99,7 +100,8 @@ fun SetupCard(snap: Snapshot, store: Store, core: MySalioCore, ym: String, notif
         Muted("${shortDate(cal.ymStart(ym))} – ${shortDate(cal.ymEnd(ym))} · ${monthStarts(cal.startDay)}" +
             if (cal.startDay == 1) L(". Paid on another day? Change it in Account.", ". Unalipwa siku nyingine? Badilisha kwenye Akaunti.") else "")
         KesField(income, { income = it }, L("Expected income this month", "Mapato unayotarajia mwezi huu"))
-        if (inc == 0L) Muted(L("Type your income to continue", "Andika mapato yako ili kuendelea"))
+        // Only copying needs the income typed here (the quick setup asks for it itself)
+        if (inc == 0L && prev != null) Muted(L("Type your income to copy ${monthLabel(prev)}", "Andika mapato yako ili kunakili ${monthLabel(prev)}"))
         if (prev != null) Button(onClick = {
             create(Planning.copyLines(BudgetMapper.linesOf(snap, prev)), L("${monthLabel(ym)} planned", "${monthLabel(ym)} imepangwa"))
         }, enabled = inc > 0, modifier = Modifier.fillMaxWidth()) {
@@ -108,19 +110,20 @@ fun SetupCard(snap: Snapshot, store: Store, core: MySalioCore, ym: String, notif
                 Text(L("Same bills, limits and savings. Bills reset to not paid.", "Bili, vikomo na akiba zilezile. Bili zinarudi kuwa hazijalipwa."), style = MaterialTheme.typography.labelSmall)
             }
         }
-        val tmpl = @Composable {
+        // The same quick setup as Home's: it asks for the income itself, so it never waits on the box above
+        val quick = @Composable {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(L("Use starter template", "Tumia mpango wa kuanzia"))
-                Text(L("Rent, utilities, 4 spending limits and savings, sized to your income. Adjust after.", "Kodi, stima na maji, vikomo 4 na akiba, kulingana na mapato yako. Rekebisha baadaye."), style = MaterialTheme.typography.labelSmall)
+                Text(L("Set up in a minute", "Panga kwa dakika moja"))
+                Text(L("Payday, income and your big bills, then a suggested plan to adjust.", "Mshahara, mapato na bili zako kubwa, kisha mpango wa kuanzia wa kurekebisha."), style = MaterialTheme.typography.labelSmall)
             }
         }
-        val useTemplate = { create(Planning.template(inc, snap.live(Col.CATEGORIES).map { it.id }.toSet()), L("Adjust the amounts to fit your month", "Rekebisha kiasi kiendane na mwezi wako")) }
-        if (prev == null) Button(onClick = useTemplate, enabled = inc > 0, modifier = Modifier.fillMaxWidth()) { tmpl() }
-        else OutlinedButton(onClick = useTemplate, enabled = inc > 0, modifier = Modifier.fillMaxWidth()) { tmpl() }
+        if (prev == null) Button(onClick = { quickSetup = true }, modifier = Modifier.fillMaxWidth()) { quick() }
+        else OutlinedButton(onClick = { quickSetup = true }, modifier = Modifier.fillMaxWidth()) { quick() }
         TextButton(onClick = { create(emptyList(), L("${monthLabel(ym)} started", "${monthLabel(ym)} imeanzishwa")) }, Modifier.fillMaxWidth()) {
             Text(L("Start blank", "Anza bila kitu"))
         }
     }
+    if (quickSetup) QuickSetup(snap, store, core, onDone = { quickSetup = false; notify(it, null) }, onDismiss = { quickSetup = false })
 }
 
 /* ---------- Extra income ---------- */

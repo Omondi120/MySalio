@@ -6,24 +6,11 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
-/** Planning helpers from the one-file app: the starter template, copying a month, and sizing a goal. Pure, so tested. */
+/** Planning helpers: the quick setup's suggested plan, copying a month, and sizing a goal. Pure, so tested. */
 object Planning {
     /** The most recent planned month before [ym], if any. */
     fun prevPlan(s: Snapshot, ym: String): String? =
         (s.live(Col.MONTHS).map { it.id } + s.live(Col.LINES).mapNotNull { it.str("ym") }).filter { it < ym }.maxOrNull()
-
-    /** Rent, utilities, four spending limits and savings, sized to [income] and rounded to KES 100. */
-    fun template(income: Long, cats: Set<String>): List<Map<String, Any?>> {
-        fun r(pct: Int) = Math.round(income * pct / 100.0 / 100.0) * 100
-        fun line(type: String, name: String, amount: Long) = mapOf("type" to type, "name" to name, "amount" to amount, "paid" to false)
-        fun limit(cat: String, amount: Long) = mapOf("type" to "spend", "cat_id" to cat, "amount" to amount)
-        return listOf(
-            line("fixed", L("Rent", "Kodi"), r(30)),
-            line("fixed", L("Electricity & water", "Stima na maji"), r(5)),
-            limit("food", r(15)), limit("transport", r(10)), limit("airtime", r(3)), limit("household", r(7)),
-            line("save", L("Savings", "Akiba"), r(10)),
-        ).filter { it["type"] != "spend" || it["cat_id"] in cats }
-    }
 
     /* Quick setup: from payday, income and the big bills, a suggested plan (the web app's data/setup.ts, same rules
        and the same test numbers). Savings are a tenth of what's left after bills; four everyday limits share most of

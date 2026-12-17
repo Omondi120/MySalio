@@ -34,16 +34,6 @@ class PlanningTest {
     }
 
     @Test
-    fun starterTemplateIsSizedToIncome() {
-        val lines = Planning.template(80_000, Defaults.CATEGORIES.map { it.first.first }.toSet())
-        assertEquals(7, lines.size)
-        assertEquals(24_000L, lines[0]["amount"]) // rent 30%
-        assertEquals(12_000L, lines.first { it["cat_id"] == "food" }["amount"]) // food 15%
-        assertEquals(8_000L, lines.last()["amount"]) // savings 10%
-        assertEquals(4, Planning.template(80_000, setOf("food")).size) // limits only for categories that exist
-    }
-
-    @Test
     fun copyingAMonthResetsBills() {
         val s = store()
         s.put(Col.MONTHS, "2026-11", mapOf("ym" to "2026-11", "income" to 30_000L))
