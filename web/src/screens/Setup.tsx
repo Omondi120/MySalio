@@ -5,6 +5,7 @@ import { kes, monthLabel, ordinal, parseKes } from '../app/format'
 import { L, catLabel, days } from '../app/lang'
 import { newId, store, useBudget } from '../app/services'
 import { Chip, KesField, Muted, Row, Sheet, TextField } from '../app/ui'
+import { askPermission, permission } from '../app/reminders'
 
 /**
  * Quick setup, about a minute: payday, income, the big bills, then a suggested plan to adjust and use.
@@ -49,6 +50,8 @@ export function Setup({ snap, today, onDone, onClose }: { snap: Snapshot; today:
     bills.forEach((b) => store.put('budget_lines', newId(), { ym, type: 'fixed', name: b.name, amount: b.amount, kind: b.loan ? 'loan' : null, paid: false, position: pos++ }))
     if (save > 0) store.put('budget_lines', newId(), { ym, type: 'save', name: L('Savings', 'Akiba'), amount: save, position: pos++ })
     limits.filter((l) => l.amount > 0).forEach((l) => store.put('budget_lines', newId(), { ym, type: 'spend', cat_id: l.catId, amount: l.amount, position: pos++ }))
+    // A plan just made is when the morning reminders become useful: ask once, if the browser can show them
+    if (permission() === 'default') void askPermission()
     onDone(L(`${monthLabel(ym)} is planned. Change anything in Budget.`, `${monthLabel(ym)} imepangwa. Badilisha chochote kwenye Bajeti.`))
   }
 

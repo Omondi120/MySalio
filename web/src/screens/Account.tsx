@@ -9,6 +9,7 @@ import { ago, monthStarts } from '../app/format'
 import { L, count, isSw } from '../app/lang'
 import { api, engine, store } from '../app/services'
 import { Card, Confirm, Muted, SectionTitle, Sheet, TextField } from '../app/ui'
+import { HOURS, askPermission, permission, setReminders, showNow, useReminderPrefs, type Permission } from '../app/reminders'
 
 type Call = (work: () => Promise<void>) => void
 type Errors = Record<string, string>
@@ -90,6 +91,7 @@ export function Account({ snap, onMessage }: { snap: Snapshot; onMessage: (m: st
         <SignedIn snap={snap} busy={busy} call={call} onMessage={onMessage} onRecovery={setRecovery} />
       )}
       <Settings snap={snap} />
+      <Reminders />
       {recovery != null && <RecoverySheet code={recovery} onDone={() => setRecovery(null)} />}
     </div>
   )
@@ -644,6 +646,84 @@ function Settings({ snap }: { snap: Snapshot }) {
           </button>
         </div>
       </div>
+    </Card>
+  )
+}
+
+/** The morning reminders, on this device. */
+function Reminders() {
+  const p = useReminderPrefs()
+  const [allowed, setAllowed] = useState<Permission>(permission())
+  const [said, setSaid] = useState<string | null>(null)
+  const on = p.daily || p.bills
+  const ask = () => void askPermission().then(setAllowed)
+  const toggle = (key: 'daily' | 'bills', title: string, sub: string) => (
+    <label className="switch-row">
+      <span>
+        {title}
+        <small>{sub}</small>
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={p[key]}
+        onChange={(e) => {
+          setReminders({ [key]: e.target.checked })
+          if (e.target.checked && allowed === 'default') ask()
+        }}
+      />
+    </label>
+  )
+  return (
+    <Card>
+      <SectionTitle>{L('Reminders', 'Vikumbusho')}</SectionTitle>
+      <Muted>
+        {L(
+          'Each morning while MySalio is open in a tab or on your home screen, or the first time you open it after that. Worked out on this device; nothing is sent anywhere.',
+          'Kila asubuhi MySalio ikiwa wazi kwenye kichupo au skrini ya mwanzo, au mara ya kwanza unapoifungua baada ya hapo. Zinakokotolewa kwenye kifaa hiki; hakuna kinachotumwa popote.',
+        )}
+      </Muted>
+      {toggle('daily', L('Safe to spend today', 'Salama kutumia leo'), L("Today's number, and a nudge on payday", 'Namba ya leo, na ukumbusho siku ya mshahara'))}
+      {toggle('bills', L('Bills due', 'Bili zinazokaribia'), L('Unpaid bills due today or tomorrow', 'Bili ambazo hazijalipwa za leo au kesho'))}
+      {on && (
+        <>
+          <div className="field">
+            <span id="remind-at">{L('From', 'Kuanzia saa')}</span>
+            <div className="seg small" role="group" aria-labelledby="remind-at">
+              {HOURS.map((h) => (
+                <button key={h} type="button" className={p.hour === h ? 'on' : ''} aria-pressed={p.hour === h} onClick={() => setReminders({ hour: h })}>
+                  {h}:00
+                </button>
+              ))}
+            </div>
+          </div>
+          {allowed === 'default' && (
+            <button type="button" className="btn" onClick={ask}>
+              {L('Allow notifications', 'Ruhusu arifa')}
+            </button>
+          )}
+          {allowed === 'denied' && (
+            <Muted>{L("Notifications are blocked for MySalio. Allow them in the browser's site settings (the icon left of the address).", 'Arifa zimezuiwa kwa MySalio. Ziruhusu kwenye mipangilio ya tovuti ya kivinjari (alama iliyo kushoto ya anwani).')}</Muted>
+          )}
+          {allowed === 'unsupported' && (
+            <Muted>{L('This browser can only show reminders on a secure (https) address. They will work once MySalio is online.', 'Kivinjari hiki kinaonyesha vikumbusho kwenye anwani salama (https) pekee. Vitafanya kazi MySalio ikiwa mtandaoni.')}</Muted>
+          )}
+          {allowed === 'granted' && (
+            <button
+              type="button"
+              className="link"
+              onClick={() =>
+                void showNow().then((n) =>
+                  setSaid(n === 0 ? L('Nothing to remind you of today.', 'Hakuna cha kukumbusha leo.') : L('Sent: look at your notifications.', 'Imetumwa: angalia arifa zako.')),
+                )
+              }
+            >
+              {L("Show today's reminders now", 'Onyesha vikumbusho vya leo sasa')}
+            </button>
+          )}
+          {said && <Muted>{said}</Muted>}
+        </>
+      )}
     </Card>
   )
 }

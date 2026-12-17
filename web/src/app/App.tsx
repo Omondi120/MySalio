@@ -8,6 +8,7 @@ import { Records } from '../screens/Records'
 import { Setup } from '../screens/Setup'
 import { setting } from '../data/store'
 import { L, setLang } from './lang'
+import { useReminders } from './reminders'
 import { engine, useSnapshot, useToday } from './services'
 
 type Tab = 'home' | 'records' | 'insights' | 'budget' | 'account'
@@ -30,6 +31,8 @@ export function App() {
   const [setup, setSetup] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const signedIn = snap.meta.token != null
+  // Morning reminders (Safe to spend, bills due), once a day while MySalio is open
+  useReminders()
 
   useEffect(() => {
     if (!toast) return

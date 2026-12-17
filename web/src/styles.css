@@ -354,3 +354,11 @@ legend, .field label { font-size: 0.875rem; font-weight: 600; padding: 0; margin
 .sheet-body:has(.setup-actions) { max-height: 92dvh; }
 .setup-actions { background: var(--card); padding-bottom: 4px; }
 .setup-actions { bottom: calc(-20px - env(safe-area-inset-bottom)); padding-bottom: calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 12px -10px rgb(0 0 0 / 0.12); }
+.switch-row { display: flex; align-items: center; gap: 12px; min-height: 56px; cursor: pointer; }
+.switch-row > span { flex: 1; display: flex; flex-direction: column; }
+.switch-row small { color: var(--muted); font-size: 0.8125rem; }
+.switch-row input[role=switch] { appearance: none; width: 44px; height: 26px; border-radius: 13px; background: var(--line); position: relative; flex: none; transition: background-color .15s; cursor: pointer; }
+.switch-row input[role=switch]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); transition: transform .15s var(--ease-out); }
+.switch-row input[role=switch]:checked { background: var(--mint); }
+.switch-row input[role=switch]:checked::after { transform: translateX(18px); }
+.switch-row input[role=switch]:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
