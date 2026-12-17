@@ -100,6 +100,15 @@ export const yearSeen = (): string | null => {
   }
 }
 export const seeYear = (y: string) => save('mysalio.yearSeen', y)
+/** Which week's review (its Monday) was opened or dismissed from Home, so Monday to Wednesday shows it once. */
+export const weekSeen = (): string | null => {
+  try {
+    return localStorage.getItem('mysalio.weekSeen')
+  } catch {
+    return null
+  }
+}
+export const seeWeek = (mon: string) => save('mysalio.weekSeen', mon)
 export function perkText(p: Perk): { title: string; text: string } {
   switch (p) {
     case 'PLAN':

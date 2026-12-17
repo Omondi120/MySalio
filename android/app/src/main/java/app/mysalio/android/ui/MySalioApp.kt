@@ -64,6 +64,10 @@ fun MySalioApp(app: MySalioApplication) {
     BackHandler(enabled = tab != Tab.Home) { tab = Tab.Home }
     // The year in review is Premium
     val openYear: (String) -> Unit = { y -> if (Device.premium) review = "y:$y" else premium = Perk.YEAR }
+    // Summaries' "This month": Insights with the month summary open (Insights is Premium)
+    var monthSummary by rememberSaveable { mutableStateOf(false) }
+    val openMonth: () -> Unit = { if (Device.premium) { monthSummary = true; tab = Tab.Insights } else premium = Perk.INSIGHTS }
+    androidx.compose.runtime.LaunchedEffect(tab) { if (tab != Tab.Insights) monthSummary = false }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     // A short message; with an undo action it offers Undo for a few seconds longer
@@ -130,7 +134,7 @@ fun MySalioApp(app: MySalioApplication) {
         bottomBar = {
             NavigationBar {
                 for (t in Tab.entries) {
-                    NavigationBarItem(selected = tab == t, onClick = { tab = t }, icon = { Icon(t.icon, null, Modifier.popWhen(tab == t)) }, label = { Text(t.label) })
+                    NavigationBarItem(selected = tab == t, onClick = { monthSummary = false; tab = t }, icon = { Icon(t.icon, null, Modifier.popWhen(tab == t)) }, label = { Text(t.label) })
                 }
             }
         },
@@ -151,15 +155,16 @@ fun MySalioApp(app: MySalioApplication) {
                 message(L("2026 test data loaded", "Data ya majaribio ya 2026 imepakiwa"))
             }, onAdd = { addCat = it; adding = true }, onEditTx = { editingId = it.id },
                 onGoals = { if (Device.premium) { showGoals = true; tab = Tab.Budget } else premium = Perk.GOALS },
-                onPremium = { premium = it }, onWeek = { review = "w:$it" }, onYear = openYear,
+                onPremium = { premium = it }, onWeek = { review = "w:$it" }, onYear = openYear, onMonth = openMonth,
                 onInsights = { tab = Tab.Insights }, modifier = m)
             Tab.Records -> RecordsScreen(snap, core, today, onEdit = { editingId = it.id }, onPremium = { premium = Perk.HISTORY }, modifier = m)
             // Insights is Premium: on Free, what it adds and the way to the plans
-            Tab.Insights -> if (Device.premium) InsightsScreen(snap, core, today, onBudget = { tab = Tab.Budget }, modifier = m)
+            Tab.Insights -> if (Device.premium) InsightsScreen(snap, core, today, onBudget = { monthSummary = false; tab = Tab.Budget }, startSummary = monthSummary, modifier = m)
                 else LockedView(Perk.INSIGHTS, onPlans = { premium = Perk.INSIGHTS }, modifier = m)
             Tab.Budget -> BudgetScreen(snap, app.store, core, today, notify, showGoals = showGoals, onGoalsShown = { showGoals = false },
                 onPremium = { premium = it }, modifier = m)
-            Tab.Account -> AccountScreen(snap, app, message, today, onPremium = { premium = Perk.PLAN }, onYear = openYear, modifier = m)
+            Tab.Account -> AccountScreen(snap, app, core, message, today, onPremium = { premium = Perk.PLAN }, onYear = openYear,
+                onWeek = { review = "w:$it" }, onMonth = openMonth, modifier = m)
         }
         }
     }

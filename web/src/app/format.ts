@@ -28,6 +28,8 @@ function fmt(kind: string, opts: Intl.DateTimeFormatOptions): Intl.DateTimeForma
 }
 
 export const shortDate = (iso: string): string => fmt('short', { day: 'numeric', month: 'short' }).format(utc(iso))
+/** The day's short name in the app's language ("Mon"). */
+export const weekdayShort = (iso: string): string => fmt('wd', { weekday: 'short' }).format(utc(iso))
 export const monthLabel = (ym: string): string => fmt('month', { month: 'long', year: 'numeric' }).format(utc(`${ym}-01`))
 /** Just the month's name: "December" / "Desemba". */
 export const monthName = (ym: string): string => fmt('name', { month: 'long' }).format(utc(`${ym}-01`))

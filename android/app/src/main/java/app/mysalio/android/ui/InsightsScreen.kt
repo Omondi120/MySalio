@@ -93,9 +93,11 @@ class InsightsCtx(
 
 fun pct(part: Long, whole: Long): Long = if (whole > 0) Insights.round(part.toDouble() / whole * 100) else 0
 
-/** Where the money went: a headline, the payday forecast, the trend, categories, unplanned spending, payment methods. */
+/** Where the money went: a headline, the payday forecast, the trend, categories, unplanned spending, payment methods.
+ * [startSummary]: opened from Summaries' "This month", so the month summary shows straight away.
+ */
 @Composable
-fun InsightsScreen(snap: Snapshot, core: MySalioCore, today: String, onBudget: () -> Unit, modifier: Modifier = Modifier) {
+fun InsightsScreen(snap: Snapshot, core: MySalioCore, today: String, onBudget: () -> Unit, startSummary: Boolean = false, modifier: Modifier = Modifier) {
     val cur = core.currentMonth
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     val ym = picked ?: cur
@@ -105,7 +107,7 @@ fun InsightsScreen(snap: Snapshot, core: MySalioCore, today: String, onBudget: (
     val custom = if (customFrom != null && customTo != null) DateRange(customFrom!!, customTo!!) else null
     var mode by rememberSaveable { mutableStateOf(TrendMode.CUM) }
     var table by rememberSaveable { mutableStateOf(false) }
-    var sheet by androidx.compose.runtime.remember { mutableStateOf<InsightsSheetState?>(null) }
+    var sheet by androidx.compose.runtime.remember { mutableStateOf<InsightsSheetState?>(if (startSummary) InsightsSheetState.Summary else null) }
 
     val range = Insights.periodRange(period, custom, ym, cur, today)
     // Worked out once per change of data or period, not on every redraw (switching Chart/Table, opening a sheet)

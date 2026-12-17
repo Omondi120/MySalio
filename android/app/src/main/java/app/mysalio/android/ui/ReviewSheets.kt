@@ -76,7 +76,7 @@ fun HomeCards(core: MySalioCore, today: String, notify: Notify, onYear: (String)
             "${kes(w.spent)} imetumika · ${kes(kotlin.math.abs(w.spent - w.plan))} ${if (w.over) "zaidi ya" else "chini ya"} mpango wa wiki") else L("${kes(w.spent)} spent", "${kes(w.spent)} imetumika")
         ReviewCard("7", L("Your week in review", "Wiki yako kwa muhtasari"), "${shortDate(mon)} – ${shortDate(w.end)} · $line", w.over,
             onView = { Device.seeWeek(mon); onWeek(mon) },
-            onDismiss = { Device.seeWeek(mon); notify(L("You can see any week with Custom in Records", "Unaweza kuona wiki yoyote kwa Chagua kwenye Rekodi"), null) })
+            onDismiss = { Device.seeWeek(mon); notify(L("Last week is always under Summaries", "Wiki iliyopita iko kwenye Muhtasari kila wakati"), null) })
     }
     // The trial: a quiet card in its last 7 days (× hides it for 2 days), and once when it ends
     val t = Device.tier
@@ -212,5 +212,28 @@ fun YearSheet(snap: Snapshot, core: MySalioCore, y: String, onDismiss: () -> Uni
             if (d.income > 0 && d.saved > 0) add(L("You saved ${d.saved * 100 / d.income}% of your income.", "Uliweka akiba ${d.saved * 100 / d.income}% ya mapato yako."))
         }
         if (notes.isNotEmpty()) Muted(notes.joinToString(" "))
+    }
+}
+
+/**
+ * Last week, this month and the year, always one tap away (Home and Account). The Monday-to-Wednesday card is only a
+ * reminder; these rows are the way in. [years]: how many years to list (Home 1, Account 3). Same as the web's Summaries.
+ */
+@Composable
+fun Summaries(snap: Snapshot, core: MySalioCore, today: String, years: Int, onWeek: (String) -> Unit, onMonth: () -> Unit, onYear: (String) -> Unit) {
+    val ys = (snap.live(Col.TX).mapNotNull { it.str("date")?.take(4) } + snap.live(Col.MONTHS).map { it.id.take(4) }).distinct().sortedDescending().take(years)
+    if (ys.isEmpty()) return
+    val mon = Dates.addDays(Reviews.weekStart(today), -7)
+    val w = androidx.compose.runtime.remember(core, mon) { Reviews.week(core, mon) }
+    val star = if (Device.premium) "" else " · Premium"
+    SecHead(L("Summaries", "Muhtasari"))
+    SectionCard(pad = false) {
+        DataRow("7", L("Last week", "Wiki iliyopita"), "${shortDate(mon)} – ${shortDate(w.end)} · " + L("${kes(w.spent)} spent", "${kes(w.spent)} imetumika")) { onWeek(mon) }
+        HorizontalDivider(color = P.line)
+        DataRow("◔", L("This month", "Mwezi huu"), L("${monthName(core.currentMonth)} so far: what stood out", "${monthName(core.currentMonth)} hadi sasa: kilichojitokeza") + star, onMonth)
+        for (y in ys) {
+            HorizontalDivider(color = P.line)
+            DataRow("★", L("Your $y in review", "Mwaka wako wa $y"), L("Every month side by side, with totals", "Kila mwezi bega kwa bega, pamoja na jumla") + star) { onYear(y) }
+        }
     }
 }

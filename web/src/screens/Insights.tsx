@@ -22,7 +22,10 @@ const PERIODS = (): [Period, string, string][] => [
 ]
 
 /** Where the money went: a headline, the payday forecast, the trend, categories, unplanned spending, payment methods. */
-export function Insights({ snap, today, yesterday, onGo }: { snap: Snapshot; today: string; yesterday: string; onGo: (tab: 'budget' | 'records') => void }) {
+/** [startSummary]: opened from Summaries' "This month", so the month summary shows straight away. */
+export function Insights({ snap, today, yesterday, onGo, startSummary = false }: {
+  snap: Snapshot; today: string; yesterday: string; onGo: (tab: 'budget' | 'records') => void; startSummary?: boolean
+}) {
   const sd = setting(snap, 'start_day')
   const startDay = typeof sd === 'number' ? sd : 1
   const cur = budgetMonthOf(today, startDay)
@@ -32,7 +35,7 @@ export function Insights({ snap, today, yesterday, onGo }: { snap: Snapshot; tod
   const [custom, setCustom] = useState<Range | null>(null)
   const [mode, setMode] = useState<TrendMode>('cum')
   const [table, setTable] = useState(false)
-  const [sheet, setSheet] = useState<SheetState | null>(null)
+  const [sheet, setSheet] = useState<SheetState | null>(startSummary ? { kind: 'summary' } : null)
 
   const range = periodRange(period, custom, ym, cur, today)
   const months = [...new Set([ym, ymAdd(ym, -1), ...monthsIn(range, startDay)])]

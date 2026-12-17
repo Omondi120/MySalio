@@ -76,7 +76,7 @@ sealed interface HomeSheet {
 fun HomeScreen(
     snap: Snapshot, store: Store, core: MySalioCore, today: String, notify: Notify,
     onPlan: () -> Unit, onSample: () -> Unit, onAdd: (catId: String?) -> Unit, onEditTx: (Rec) -> Unit, onGoals: () -> Unit,
-    onPremium: (Perk) -> Unit, onWeek: (String) -> Unit, onYear: (String) -> Unit,
+    onPremium: (Perk) -> Unit, onWeek: (String) -> Unit, onYear: (String) -> Unit, onMonth: () -> Unit,
     onInsights: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -248,6 +248,9 @@ fun HomeScreen(
                 }
             }
         }
+
+        // Last week, this month and the year, always here (the Monday-to-Wednesday card is only a reminder)
+        Summaries(snap, core, today, years = 1, onWeek = onWeek, onMonth = onMonth, onYear = onYear)
 
         if (c.tx.isEmpty()) {
             Column(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {

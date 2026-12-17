@@ -5,6 +5,7 @@ import { billsDue, homeLine } from '../data/homeLine'
 import { CoachCard } from './Coach'
 import { TrialCard } from './Premium'
 import { GoalRow, goalsOf } from './Goals'
+import { Summaries, WeekCard } from './Summaries'
 import { usePlan, seeYear, yearSeen, type Perk } from '../app/premium'
 import { year, yearToShow } from '../data/year'
 import { greeting, kes, monthLabel, shortDate } from '../app/format'
@@ -14,9 +15,10 @@ import { store, useBudget } from '../app/services'
 import { Bar, Card, Muted, Row, SectionTitle, useBump } from '../app/ui'
 
 /** Today at a glance: what's safe to spend today, the month so far, payday, and each spending limit. */
-export function Home({ snap, today, onPlan, onSetup, onCoach, onPremium, onGoals, onYear }: {
+export function Home({ snap, today, onPlan, onSetup, onCoach, onPremium, onGoals, onYear, onWeek, onMonth, onMessage }: {
   snap: Snapshot; today: string; onPlan: () => void; onSetup: () => void; onCoach: () => void; onPremium: (p: Perk) => void
-  onGoals: (id?: string | null) => void; onYear: (y: string) => void
+  onGoals: (id?: string | null) => void; onYear: (y: string) => void; onWeek: (mon: string) => void; onMonth: () => void
+  onMessage: (m: string) => void
 }) {
   const { premium } = usePlan()
   const [lastYear, setLastYear] = useState(() => yearToShow(snap, today, yearSeen()))
@@ -136,6 +138,8 @@ export function Home({ snap, today, onPlan, onSetup, onCoach, onPremium, onGoals
           onView={() => { seeYear(lastYear); setLastYear(null); onYear(lastYear) }}
           onDismiss={() => { seeYear(lastYear); setLastYear(null) }} />
       )}
+      {/* Monday to Wednesday: last week, once (it's always under Summaries too) */}
+      <WeekCard snap={snap} today={today} onWeek={onWeek} onDismissed={onMessage} />
       <TrialCard onPlans={() => onPremium('PLAN')} />
 
       {/* The payday forecast is Premium; on Free, one row says what it is */}
@@ -175,6 +179,8 @@ export function Home({ snap, today, onPlan, onSetup, onCoach, onPremium, onGoals
           <span aria-hidden="true">›</span>
         </button>
       )}
+
+      <Summaries snap={snap} today={today} onWeek={onWeek} onMonth={onMonth} onYear={onYear} />
 
       {c.cats.length > 0 && (
         <Card>

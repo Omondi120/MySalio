@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { seed } from '../data/defaults'
 import { PlanCard } from './Premium'
-import { usePlan } from '../app/premium'
-import { yearsOf } from '../data/year'
+import { Summaries } from './Summaries'
 import { ownerName, setting, unsynced, type Snapshot } from '../data/store'
 import { ApiError, type SignedIn as Session } from '../sync/api'
 import {
@@ -118,9 +117,10 @@ function TestDataCard({ snap, onMessage }: { snap: Snapshot; onMessage: (m: stri
 }
 
 /** Sign in with a username and password to back up and sync; plus this person's settings. */
-export function Account({ snap, onMessage, onPremium, onYear }: { snap: Snapshot; onMessage: (m: string) => void; onPremium: () => void; onYear: (y: string) => void }) {
-  const { premium } = usePlan()
-  const years = yearsOf(snap)
+export function Account({ snap, onMessage, onPremium, onYear, onWeek, onMonth }: {
+  snap: Snapshot; onMessage: (m: string) => void; onPremium: () => void; onYear: (y: string) => void; onWeek: (mon: string) => void; onMonth: () => void
+}) {
+  const { today } = useToday()
   const [busy, setBusy] = useState(false)
   const [recovery, setRecovery] = useState<string | null>(null)
 
@@ -155,21 +155,8 @@ export function Account({ snap, onMessage, onPremium, onYear }: { snap: Snapshot
       )}
       <Settings snap={snap} />
       <PlanCard onPlans={onPremium} />
-      {/* Any year's review, from here as well as Home's January card */}
-      {years.length > 0 && (
-        <Card>
-          {years.slice(0, 3).map((y) => (
-            <button key={y} type="button" className="plan-row" onClick={() => onYear(y)}>
-              <span className="coach-mark" aria-hidden="true">★</span>
-              <span>
-                <strong>{L(`Your ${y} in review`, `Mwaka wako wa ${y}`)}</strong>
-                <small>{L('Every month side by side, with totals', 'Kila mwezi bega kwa bega, pamoja na jumla') + (premium ? '' : ' · Premium')}</small>
-              </span>
-              <span aria-hidden="true">›</span>
-            </button>
-          ))}
-        </Card>
-      )}
+      {/* Last week, this month and any year's review, from here as well as Home */}
+      <Summaries snap={snap} today={today} years={3} onWeek={onWeek} onMonth={onMonth} onYear={onYear} />
       <Reminders />
       {recovery != null && <RecoverySheet code={recovery} onDone={() => setRecovery(null)} />}
     </div>

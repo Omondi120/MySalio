@@ -10,6 +10,7 @@ import { Coach } from '../screens/Coach'
 import { Locked, PremiumSheet } from '../screens/Premium'
 import { Goals } from '../screens/Goals'
 import { YearSheet } from '../screens/Year'
+import { WeekSheet } from '../screens/Week'
 import { usePlan, type Perk } from './premium'
 import { setting, unsynced } from '../data/store'
 import { L, setLang } from './lang'
@@ -43,6 +44,18 @@ export function App() {
   const [yearOpen, setYearOpen] = useState<string | null>(null)
   const openGoals = (id?: string | null) => (premium ? setGoals(id === undefined ? {} : { id }) : setPerk('GOALS'))
   const openYear = (y: string) => (premium ? setYearOpen(y) : setPerk('YEAR'))
+  // Summaries: a week's review (free, as on Android) and this month's summary (in Insights, Premium)
+  const [weekOpen, setWeekOpen] = useState<string | null>(null)
+  const [monthSummary, setMonthSummary] = useState(false)
+  const openMonth = () => {
+    if (!premium) return setPerk('INSIGHTS')
+    setMonthSummary(true)
+    setTab('insights')
+  }
+  const goTab = (t: Tab) => {
+    setMonthSummary(false)
+    setTab(t)
+  }
   const [toast, setToast] = useState<string | null>(null)
   const signedIn = snap.meta.token != null
   // Morning reminders (Safe to spend, bills due), once a day while MySalio is open
@@ -88,11 +101,11 @@ export function App() {
               'Mabadiliko yako hayawezi kuhifadhiwa kwenye kivinjari hiki (hifadhi imejaa au imezuiwa). Acha kichupo hiki wazi, ingia ili kusawazisha, au toa nafasi.')}
           </p>
         )}
-        {tab === 'home' && <Home snap={snap} today={today} onPlan={() => setTab('budget')} onSetup={() => setSetup(true)} onCoach={() => setCoachOpen(true)} onPremium={setPerk} onGoals={openGoals} onYear={openYear} />}
+        {tab === 'home' && <Home snap={snap} today={today} onPlan={() => setTab('budget')} onSetup={() => setSetup(true)} onCoach={() => setCoachOpen(true)} onPremium={setPerk} onGoals={openGoals} onYear={openYear} onWeek={setWeekOpen} onMonth={openMonth} onMessage={setToast} />}
         {tab === 'records' && <Records snap={snap} today={today} yesterday={yesterday} onPremium={() => setPerk('HISTORY')} />}
-        {tab === 'insights' && (premium ? <Insights snap={snap} today={today} yesterday={yesterday} onGo={setTab} /> : <Locked perk="INSIGHTS" onPlans={() => setPerk('INSIGHTS')} />)}
+        {tab === 'insights' && (premium ? <Insights snap={snap} today={today} yesterday={yesterday} onGo={goTab} startSummary={monthSummary} /> : <Locked perk="INSIGHTS" onPlans={() => setPerk('INSIGHTS')} />)}
         {tab === 'budget' && <Budget snap={snap} today={today} onGoals={() => openGoals()} />}
-        {tab === 'account' && <Account snap={snap} onMessage={setToast} onPremium={() => setPerk('PLAN')} onYear={openYear} />}
+        {tab === 'account' && <Account snap={snap} onMessage={setToast} onPremium={() => setPerk('PLAN')} onYear={openYear} onWeek={setWeekOpen} onMonth={openMonth} />}
       </main>
 
       {tab !== 'account' && (
@@ -106,7 +119,7 @@ export function App() {
 
       <nav className="tabs" aria-label="Main">
         {TABS.map((t) => (
-          <button key={t.id} type="button" className={tab === t.id ? 'on' : ''} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+          <button key={t.id} type="button" className={tab === t.id ? 'on' : ''} aria-current={tab === t.id ? 'page' : undefined} onClick={() => goTab(t.id)}>
             <span className="pill">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d={t.icon} />
@@ -146,6 +159,7 @@ export function App() {
       {goals && premium && (
         <Goals snap={snap} today={today} start={goals.id === undefined ? undefined : { id: goals.id }} onMessage={setToast} onClose={() => setGoals(null)} />
       )}
+      {weekOpen && <WeekSheet snap={snap} today={today} mon={weekOpen} onClose={() => setWeekOpen(null)} />}
       {yearOpen && premium && <YearSheet snap={snap} today={today} y={yearOpen} onClose={() => setYearOpen(null)} />}
       {coachOpen && premium && (
         <Coach
@@ -154,7 +168,7 @@ export function App() {
           onGo={(g) => {
             setCoachOpen(false)
             if (g === 'add') setAdding(true)
-            else setTab(g)
+            else goTab(g)
           }}
           onClose={() => setCoachOpen(false)}
         />

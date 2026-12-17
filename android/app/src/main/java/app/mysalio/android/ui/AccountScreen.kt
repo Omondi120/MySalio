@@ -1,5 +1,6 @@
 package app.mysalio.android.ui
 
+import app.mysalio.core.MySalioCore
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -60,8 +61,8 @@ import java.util.Date
 
 @Composable
 fun AccountScreen(
-    snap: Snapshot, app: MySalioApplication, onMessage: (String) -> Unit, today: String,
-    onPremium: () -> Unit, onYear: (String) -> Unit, modifier: Modifier = Modifier,
+    snap: Snapshot, app: MySalioApplication, core: MySalioCore, onMessage: (String) -> Unit, today: String,
+    onPremium: () -> Unit, onYear: (String) -> Unit, onWeek: (String) -> Unit, onMonth: () -> Unit, modifier: Modifier = Modifier,
 ) {
     var busy by remember { mutableStateOf(false) }
 
@@ -104,15 +105,8 @@ fun AccountScreen(
         PlanCard(onPremium)
         val backup = rememberBackup(snap, app.store, today) { t, _ -> onMessage(t) }
         BackupCard(snap, backup)
-        // Any year's review, from here as well as Home's January card
-        val years = (snap.live(Col.TX).mapNotNull { it.str("date")?.take(4) } + snap.live(Col.MONTHS).map { it.id.take(4) }).distinct().sortedDescending() // not SortedSet.reversed(): that needs Android 15 and crashes older phones
-        if (years.isNotEmpty()) SectionCard(pad = false) {
-            years.take(3).forEachIndexed { i, y ->
-                if (i > 0) androidx.compose.material3.HorizontalDivider(color = P.line)
-                DataRow("★", L("Your $y in review", "Mwaka wako wa $y"), L("Every month side by side, with totals", "Kila mwezi bega kwa bega, pamoja na jumla") +
-                    if (Device.premium) "" else " · Premium") { onYear(y) }
-            }
-        }
+        // Last week, this month and any year's review, from here as well as Home
+        Summaries(snap, core, today, years = 3, onWeek = onWeek, onMonth = onMonth, onYear = onYear)
     }
 }
 
