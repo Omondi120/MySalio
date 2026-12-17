@@ -12,6 +12,7 @@ import { L, count, isSw } from '../app/lang'
 import { api, engine, logout, store, useToday } from '../app/services'
 import { sample } from '../data/sample'
 import { Card, Confirm, Muted, SectionTitle, Sheet, TextField } from '../app/ui'
+import { showIPhoneSteps } from '../app/install'
 import { HOURS, askPermission, permission, setReminders, showNow, useReminderPrefs, type Permission } from '../app/reminders'
 
 type Call = (work: () => Promise<void>) => void
@@ -157,6 +158,7 @@ export function Account({ snap, onMessage, onPremium, onYear, onWeek, onMonth }:
       <PlanCard onPlans={onPremium} />
       {/* Last week, this month and any year's review, from here as well as Home */}
       <Summaries snap={snap} today={today} years={3} onWeek={onWeek} onMonth={onMonth} onYear={onYear} />
+      {showIPhoneSteps() && <IPhoneInstall />}
       <Reminders />
       {recovery != null && <RecoverySheet code={recovery} onDone={() => setRecovery(null)} />}
     </div>
@@ -717,6 +719,25 @@ function Settings({ snap }: { snap: Snapshot }) {
           </button>
         </div>
       </div>
+    </Card>
+  )
+}
+
+/** iPhones never offer to install a web app, so say how. Only on an iPhone or iPad, in a browser tab. */
+function IPhoneInstall() {
+  return (
+    <Card>
+      <SectionTitle>{L('Put MySalio on your iPhone', 'Weka MySalio kwenye iPhone yako')}</SectionTitle>
+      <ol className="install-steps">
+        <li>{L('In Safari, tap the Share button (the square with an arrow).', 'Kwenye Safari, gusa kitufe cha Kushiriki (mraba wenye mshale).')}</li>
+        <li>{L('Choose "Add to Home Screen", then "Add".', 'Chagua "Add to Home Screen", kisha "Add".')}</li>
+      </ol>
+      <Muted>
+        {L(
+          'MySalio then opens full-screen from its own icon, works offline, and can show your morning reminders.',
+          'MySalio itafunguka skrini nzima kutoka kwa alama yake, itafanya kazi bila mtandao, na itaweza kukuonyesha vikumbusho vya asubuhi.',
+        )}
+      </Muted>
     </Card>
   )
 }
