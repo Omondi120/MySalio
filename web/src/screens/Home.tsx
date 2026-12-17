@@ -1,6 +1,7 @@
 import { tomorrowGuide, type Forecast, type Tone } from '../data/budget'
 import { get, str, type Snapshot } from '../data/store'
-import { kes, monthLabel, shortDate } from '../app/format'
+import { greeting, kes, monthLabel, shortDate } from '../app/format'
+import { useEffect, useState } from 'react'
 import { L, catLabel, days } from '../app/lang'
 import { useBudget } from '../app/services'
 import { Bar, Card, Muted, Row, SectionTitle, useBump } from '../app/ui'
@@ -10,6 +11,12 @@ export function Home({ snap, today, onPlan, onSetup }: { snap: Snapshot; today: 
   const v = useBudget(snap, today)
   const c = v.months[v.currentMonth]
   const name = str(get(snap, 'settings', 'name'), 'value')
+  // The greeting follows the clock: checked each minute, so an open tab moves from morning to afternoon
+  const [hour, setHour] = useState(() => new Date().getHours())
+  useEffect(() => {
+    const id = setInterval(() => setHour(new Date().getHours()), 60_000)
+    return () => clearInterval(id)
+  }, [])
 
   const monthOver = c.spendable < 0
   const safe = c.safeToday
@@ -40,7 +47,7 @@ export function Home({ snap, today, onPlan, onSetup }: { snap: Snapshot; today: 
   return (
     <div className="screen">
       <header className="screen-head">
-        <h1>{name ? L(`Hi ${name}`, `Habari ${name}`) : 'MySalio'}</h1>
+        <h1>{greeting(hour, name)}</h1>
         <Muted>
           {monthLabel(v.currentMonth)} · {L(`${days(c.daysLeft)} left`, `${days(c.daysLeft)} zimebaki`)}
         </Muted>

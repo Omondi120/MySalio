@@ -64,3 +64,17 @@ export function ago(ms: number, now: number): string {
   const d = Math.round(h / 24)
   return L(`${count(d, 'day', 'days', 'siku')} ago`, `${count(d, '', '', 'siku')} zilizopita`)
 }
+
+/**
+ * Home's greeting, by the hour on this device: "Good morning, Isaya" / "Habari za asubuhi, Isaya". Morning 5–11,
+ * afternoon 12–16, evening 17–21, then night (still "Good evening" in English). Without a name, just the greeting.
+ */
+export function greeting(hour: number, name?: string | null): string {
+  const [en, sw] =
+    hour >= 5 && hour < 12 ? ['Good morning', 'Habari za asubuhi']
+    : hour >= 12 && hour < 17 ? ['Good afternoon', 'Habari za mchana']
+    : hour >= 17 && hour < 22 ? ['Good evening', 'Habari za jioni']
+    : ['Good evening', 'Habari za usiku']
+  const n = name?.trim()
+  return L(n ? `${en}, ${n}` : en, n ? `${sw}, ${n}` : sw)
+}

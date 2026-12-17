@@ -84,6 +84,11 @@ fun HomeScreen(
     val c = core.month(ym)
     val cal = core.calendar
     val name = (snap.setting("name") as? String)?.takeIf { it.isNotBlank() }
+    // The greeting follows the clock: checked each minute while Home is showing
+    var hour by remember { mutableStateOf(java.time.LocalTime.now().hour) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) { kotlinx.coroutines.delay(60_000); hour = java.time.LocalTime.now().hour }
+    }
     var sheet by remember { mutableStateOf<HomeSheet?>(null) }
     var quickSetup by remember { mutableStateOf(false) }
 
@@ -93,7 +98,7 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            if (name != null) L("Hi $name", "Habari $name") else "MySalio",
+            greeting(hour, name),
             style = MaterialTheme.typography.headlineSmall, modifier = Modifier.rise(0),
         )
         // The month's dates open the calendar, as the one-file app's header does

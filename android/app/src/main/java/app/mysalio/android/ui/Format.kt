@@ -56,3 +56,17 @@ fun weekdayShort(date: String): String = weekdayShort(java.time.LocalDate.parse(
 
 /** [i] = 0 for Monday … 6 for Sunday. */
 fun weekdayShort(i: Int): String = (if (app.mysalio.android.data.Lang.sw) WD_SW else WD_EN)[i]
+/**
+ * Home's greeting, by the hour on this phone: "Good morning, Isaya" / "Habari za asubuhi, Isaya". Morning 5–11,
+ * afternoon 12–16, evening 17–21, then night (still "Good evening" in English). The web app's greeting() matches.
+ */
+fun greeting(hour: Int, name: String?): String {
+    val (en, sw) = when (hour) {
+        in 5..11 -> "Good morning" to "Habari za asubuhi"
+        in 12..16 -> "Good afternoon" to "Habari za mchana"
+        in 17..21 -> "Good evening" to "Habari za jioni"
+        else -> "Good evening" to "Habari za usiku"
+    }
+    val n = name?.trim()?.takeIf { it.isNotEmpty() }
+    return app.mysalio.android.data.L(if (n != null) "$en, $n" else en, if (n != null) "$sw, $n" else sw)
+}

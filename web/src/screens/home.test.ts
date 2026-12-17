@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { tomorrowGuide } from '../data/budget'
+import { greeting } from '../app/format'
+import { setLang } from '../app/lang'
+
+describe('Home greeting (same as Android LangTest)', () => {
+  it('follows the time of day, with the name when there is one', () => {
+    expect(greeting(5, 'Isaya')).toBe('Good morning, Isaya')
+    expect(greeting(11, 'Isaya')).toBe('Good morning, Isaya')
+    expect(greeting(12, 'Isaya')).toBe('Good afternoon, Isaya')
+    expect(greeting(17, ' Isaya ')).toBe('Good evening, Isaya')
+    expect(greeting(23, null)).toBe('Good evening')
+    setLang(true)
+    expect(greeting(8, 'Isaya')).toBe('Habari za asubuhi, Isaya')
+    expect(greeting(14, null)).toBe('Habari za mchana')
+    expect(greeting(19, 'Isaya')).toBe('Habari za jioni, Isaya')
+    expect(greeting(2, 'Isaya')).toBe('Habari za usiku, Isaya')
+    setLang(false)
+  })
+})
 
 describe("tomorrow's guide (Home, when over today's)", () => {
   it('is what is left for the month over the days after today', () => {

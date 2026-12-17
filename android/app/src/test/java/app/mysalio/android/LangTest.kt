@@ -29,6 +29,21 @@ class LangTest {
     fun backToEnglish() = Lang.set(false)
 
     @Test
+    fun greetingFollowsTheTimeOfDay() {
+        // Same as the web app's home.test.ts
+        assertEquals("Good morning, Isaya", app.mysalio.android.ui.greeting(5, "Isaya"))
+        assertEquals("Good morning, Isaya", app.mysalio.android.ui.greeting(11, "Isaya"))
+        assertEquals("Good afternoon, Isaya", app.mysalio.android.ui.greeting(12, "Isaya"))
+        assertEquals("Good evening, Isaya", app.mysalio.android.ui.greeting(17, " Isaya "))
+        assertEquals("Good evening", app.mysalio.android.ui.greeting(23, null))
+        Lang.set(true)
+        assertEquals("Habari za asubuhi, Isaya", app.mysalio.android.ui.greeting(8, "Isaya"))
+        assertEquals("Habari za mchana", app.mysalio.android.ui.greeting(14, null))
+        assertEquals("Habari za jioni, Isaya", app.mysalio.android.ui.greeting(19, "Isaya"))
+        assertEquals("Habari za usiku, Isaya", app.mysalio.android.ui.greeting(2, "Isaya"))
+    }
+
+    @Test
     fun englishByDefault() {
         assertEquals("Today", L("Today", "Leo"))
         assertEquals("3 days", days(3))
