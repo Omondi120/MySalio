@@ -25,6 +25,32 @@ object Planning {
         ).filter { it["type"] != "spend" || it["cat_id"] in cats }
     }
 
+    /* Quick setup: from payday, income and the big bills, a suggested plan (the web app's data/setup.ts, same rules
+       and the same test numbers). Savings are a tenth of what's left after bills; four everyday limits share most of
+       the rest, and the remainder stays free (it still counts towards Safe to spend). */
+    data class SetupBill(val name: String, val amount: Long, val loan: Boolean)
+    data class Suggested(val left: Long, val save: Long, val limits: List<Pair<String, Long>>, val free: Long)
+
+    val LIMIT_SHARES = listOf("food" to 0.4, "transport" to 0.2, "household" to 0.12, "airtime" to 0.08)
+    const val SAVE_SHARE = 0.1
+
+    /** The bills offered with a box each: English, Kiswahili, and whether it's a loan or contribution. */
+    val COMMON_BILLS = listOf(
+        Triple("Rent", "Kodi", false), Triple("Electricity & water", "Stima na maji", false), Triple("School fees", "Karo", false),
+        Triple("Fuliza / loan repayment", "Fuliza / kulipa mkopo", true), Triple("Chama / SACCO", "Chama / SACCO", true),
+    )
+
+    fun suggest(income: Long, bills: List<SetupBill>, cats: Set<String>): Suggested {
+        val left = income - bills.sumOf { it.amount }
+        if (left <= 0) return Suggested(left, 0, emptyList(), 0)
+        val save = Math.round(left * SAVE_SHARE / 100.0) * 100
+        val pool = left - save
+        val limits = LIMIT_SHARES.filter { it.first in cats }
+            .map { (id, share) -> id to (floor(pool * share / 100.0) * 100).toLong() }
+            .filter { it.second > 0 }
+        return Suggested(left, save, limits, pool - limits.sumOf { it.second })
+    }
+
     /** A month's lines copied for a new month: bills start unpaid. */
     fun copyLines(lines: List<Rec>): List<Map<String, Any?>> =
         lines.map { it.fields - "ym" - "position" + mapOf("paid" to false, "paid_amt" to null) }

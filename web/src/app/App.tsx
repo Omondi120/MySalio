@@ -5,6 +5,7 @@ import { Budget } from '../screens/Budget'
 import { Home } from '../screens/Home'
 import { Insights } from '../screens/Insights'
 import { Records } from '../screens/Records'
+import { Setup } from '../screens/Setup'
 import { setting } from '../data/store'
 import { L, setLang } from './lang'
 import { engine, useSnapshot, useToday } from './services'
@@ -26,6 +27,7 @@ export function App() {
   const { today, yesterday } = useToday()
   const [tab, setTab] = useState<Tab>('home')
   const [adding, setAdding] = useState(false)
+  const [setup, setSetup] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const signedIn = snap.meta.token != null
 
@@ -60,7 +62,7 @@ export function App() {
   return (
     <div className="app">
       <main>
-        {tab === 'home' && <Home snap={snap} today={today} onPlan={() => setTab('budget')} />}
+        {tab === 'home' && <Home snap={snap} today={today} onPlan={() => setTab('budget')} onSetup={() => setSetup(true)} />}
         {tab === 'records' && <Records snap={snap} today={today} yesterday={yesterday} />}
         {tab === 'insights' && <Insights snap={snap} today={today} yesterday={yesterday} onGo={setTab} />}
         {tab === 'budget' && <Budget snap={snap} today={today} />}
@@ -99,6 +101,18 @@ export function App() {
             setToast(m)
           }}
           onClose={() => setAdding(false)}
+        />
+      )}
+
+      {setup && (
+        <Setup
+          snap={snap}
+          today={today}
+          onDone={(m) => {
+            setSetup(false)
+            setToast(m)
+          }}
+          onClose={() => setSetup(false)}
         />
       )}
 

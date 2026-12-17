@@ -18,6 +18,22 @@ class PlanningTest {
     private fun core(s: Store, today: String = "2026-12-16") = MySalioCore(BudgetMapper.toBudget(s.snap), today)
 
     @Test
+    fun quickSetupSizesSavingsAndLimitsFromWhatIsLeft() {
+        // Same numbers as the web app's setup.test.ts: sample December, KES 30,000 income, KES 10,500 of bills
+        val all = setOf("food", "transport", "household", "airtime", "personal")
+        val s = Planning.suggest(30_000, listOf(Planning.SetupBill("Rent", 9_000, false), Planning.SetupBill("Electricity & water", 1_500, false)), all)
+        assertEquals(19_500L, s.left)
+        assertEquals(2_000L, s.save)
+        assertEquals(listOf("food" to 7_000L, "transport" to 3_500L, "household" to 2_100L, "airtime" to 1_400L), s.limits)
+        assertEquals(3_500L, s.free)
+        assertEquals(Planning.Suggested(-2_000, 0, emptyList(), 0), Planning.suggest(10_000, listOf(Planning.SetupBill("Rent", 12_000, false)), all))
+        val small = Planning.suggest(1_000, emptyList(), setOf("food", "transport"))
+        assertEquals(100L, small.save)
+        assertEquals(listOf("food" to 300L, "transport" to 100L), small.limits)
+        assertEquals(500L, small.free)
+    }
+
+    @Test
     fun starterTemplateIsSizedToIncome() {
         val lines = Planning.template(80_000, Defaults.CATEGORIES.map { it.first.first }.toSet())
         assertEquals(7, lines.size)

@@ -53,6 +53,7 @@ import app.mysalio.android.data.Sample
 import app.mysalio.android.data.Snapshot
 import app.mysalio.android.data.Store
 import app.mysalio.android.data.catLabel
+import androidx.compose.material3.TextButton
 import app.mysalio.android.data.days
 import app.mysalio.core.CategoryLimit
 import app.mysalio.core.CategoryTone
@@ -84,6 +85,7 @@ fun HomeScreen(
     val cal = core.calendar
     val name = (snap.setting("name") as? String)?.takeIf { it.isNotBlank() }
     var sheet by remember { mutableStateOf<HomeSheet?>(null) }
+    var quickSetup by remember { mutableStateOf(false) }
 
     Column(
         // Extra bottom space so the + button never covers the last row
@@ -112,8 +114,9 @@ fun HomeScreen(
             SectionCard {
                 Sprout(Modifier.align(Alignment.CenterHorizontally))
                 Text(L("Plan ${monthLabel(ym)}", "Panga ${monthLabel(ym)}"), style = MaterialTheme.typography.titleMedium)
-                Muted(L("Add your income, bills and spending limits, and MySalio turns them into one number: what's safe to spend today.", "Weka mapato, bili na vikomo vya matumizi, na MySalio itavigeuza kuwa namba moja: unachoweza kutumia leo kwa usalama."))
-                Button(onClick = onPlan, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text(L("Set up this month", "Panga mwezi huu")) }
+                Muted(L("Three quick questions (payday, income, big bills) and MySalio works out what's safe to spend each day.", "Maswali matatu mafupi (mshahara, mapato, bili kubwa) na MySalio itakokotoa unachoweza kutumia kwa usalama kila siku."))
+                Button(onClick = { quickSetup = true }, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text(L("Set up in a minute", "Panga kwa dakika moja")) }
+                TextButton(onClick = onPlan, modifier = Modifier.fillMaxWidth()) { Text(L("Or plan it yourself in Budget", "Au panga mwenyewe kwenye Bajeti")) }
             }
             // A new, empty phone can look around with the sample month first (the one-file app's "Try it with test data")
             if (!snap.signedIn && Sample.isEmpty(snap)) {
@@ -127,6 +130,7 @@ fun HomeScreen(
                 }
             }
             if (c.spent > 0) SectionCard { AmountRow(L("Spent this month", "Umetumia mwezi huu"), kes(c.spent), strong = true) }
+            if (quickSetup) QuickSetup(snap, store, core, onDone = { quickSetup = false; notify(it, null) }, onDismiss = { quickSetup = false })
             return@Column
         }
 

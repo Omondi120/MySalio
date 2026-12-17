@@ -337,3 +337,20 @@ legend, .field label { font-size: 0.875rem; font-weight: 600; padding: 0; margin
 /* Sign-in forms: a server problem in one line; the recovery code, big enough to copy by hand */
 .form-error { color: var(--danger); font-size: 0.9rem; margin: 0; }
 .recovery-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.5rem; font-weight: 700; letter-spacing: 0.06em; text-align: center; padding: 16px 8px; border-radius: 12px; background: var(--mint-soft); color: var(--ink); user-select: all; overflow-wrap: anywhere; }
+
+/* Quick setup */
+.setup-step { font-size: 0.8125rem; color: var(--muted); font-weight: 600; margin: 0; }
+.sheet h3 { margin: 4px 0 0; font-size: 1.125rem; }
+.day-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.day-grid .chip { justify-content: center; padding-left: 0; padding-right: 0; min-height: 44px; }
+.setup-extra { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+.setup-result { display: grid; gap: 2px; background: var(--deep); color: #fff; border-radius: 20px; padding: 16px 18px; }
+.setup-result span { font-size: 0.875rem; opacity: 0.85; }
+.setup-result strong { font-size: 2rem; color: var(--mint); font-family: 'Space Grotesk', system-ui, sans-serif; }
+.setup-result small { font-size: 0.8125rem; opacity: 0.85; }
+.setup-actions { display: flex; gap: 8px; justify-content: flex-end; position: sticky; bottom: 0; padding-top: 8px; background: inherit; }
+.setup-actions .btn { flex: 1; }.hero .hero-link { color: #fff; opacity: 0.85; font-weight: 500; }
+/* The setup's buttons stay in view: its body is the scroller, so they can stick to its bottom */
+.sheet-body:has(.setup-actions) { max-height: 92dvh; }
+.setup-actions { background: var(--card); padding-bottom: 4px; }
+.setup-actions { bottom: calc(-20px - env(safe-area-inset-bottom)); padding-bottom: calc(20px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 12px -10px rgb(0 0 0 / 0.12); }

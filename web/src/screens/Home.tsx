@@ -6,7 +6,7 @@ import { useBudget } from '../app/services'
 import { Bar, Card, Muted, Row, SectionTitle, useBump } from '../app/ui'
 
 /** Today at a glance: what's safe to spend today, the month so far, payday, and each spending limit. */
-export function Home({ snap, today, onPlan }: { snap: Snapshot; today: string; onPlan: () => void }) {
+export function Home({ snap, today, onPlan, onSetup }: { snap: Snapshot; today: string; onPlan: () => void; onSetup: () => void }) {
   const v = useBudget(snap, today)
   const c = v.months[v.currentMonth]
   const name = str(get(snap, 'settings', 'name'), 'value')
@@ -51,12 +51,15 @@ export function Home({ snap, today, onPlan }: { snap: Snapshot; today: string; o
           <p className="hero-label">{L('Start here', 'Anza hapa')}</p>
           <p className="hero-text">
             {L(
-              'Add your income and bills, and MySalio works out what’s safe to spend each day.',
-              'Weka mapato na bili zako, na MySalio itakokotoa unachoweza kutumia kwa usalama kila siku.',
+              'Three quick questions (payday, income, big bills) and MySalio works out what’s safe to spend each day.',
+              'Maswali matatu mafupi (mshahara, mapato, bili kubwa) na MySalio itakokotoa unachoweza kutumia kwa usalama kila siku.',
             )}
           </p>
-          <button type="button" className="btn light" onClick={onPlan}>
-            {L('Plan this month', 'Panga mwezi huu')}
+          <button type="button" className="btn light" onClick={onSetup}>
+            {L('Set up in a minute', 'Panga kwa dakika moja')}
+          </button>
+          <button type="button" className="link hero-link" onClick={onPlan}>
+            {L('Or plan it yourself in Budget', 'Au panga mwenyewe kwenye Bajeti')}
           </button>
         </Card>
       ) : (
