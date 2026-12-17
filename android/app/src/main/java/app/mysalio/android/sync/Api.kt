@@ -47,7 +47,11 @@ open class Api(private val base: String) {
     fun logout(token: String, pushToken: String? = null) =
         call("POST", "auth/logout", token, pushToken?.let { JSONObject().put("push_token", it) })
 
-    open fun sync(token: String, body: JSONObject): JSONObject = call("POST", "sync", token, body)
+    open fun sync(token: String, body: JSONObject): JSONObject = call("POST", "sync", token, body).also {
+        // A proxy or maintenance page can answer 200 with something else: treat it as "not reached", so nothing is marked sent
+        if (it.opt("cursor") !is Number || it.optJSONObject("changes") == null)
+            throw ApiException(0, "MySalio didn't answer properly. Your changes are kept and will be sent again.")
+    }
 
     /** [confirm] is the account's username (or, for an older phone account, its number). */
     fun deleteAccount(token: String, confirm: String) =

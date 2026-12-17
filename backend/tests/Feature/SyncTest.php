@@ -185,6 +185,46 @@ class SyncTest extends TestCase
         $this->sync($other, 0, ['transactions' => [$this->tx('t1', $t)]])->assertJson(['applied' => 1, 'rejected' => []]);
     }
 
+    public function test_deleting_records_frees_room_under_the_storage_limit(): void
+    {
+        $a = $this->signIn();
+        $userId = $this->user()->id;
+        $t = 1_797_000_000_000;
+        $now = now();
+        // At the limit, with 1000 of those rows already deleted (markers only)
+        foreach (array_chunk(range(1, SyncController::MAX_ROWS), 1000) as $i => $chunk) {
+            DB::table('goal_moves')->insert(array_map(fn ($n) => [
+                'user_id' => $userId, 'uid' => "m{$n}", 'client_updated_at' => $t, 'server_version' => 1, 'deleted' => $i === 0,
+                'goal_id' => $i === 0 ? null : 'g1', 'amount' => $i === 0 ? null : 1, 'created_at' => $now, 'updated_at' => $now,
+            ], $chunk));
+        }
+        $this->sync($a, 1, ['transactions' => [$this->tx('new', $t)]])->assertOk()->assertJson(['applied' => 1, 'rejected' => []]);
+    }
+
+    public function test_malformed_settings_are_rejected_not_a_server_error_and_numbers_stay_numbers(): void
+    {
+        $a = $this->signIn();
+        $t = 1_797_000_000_000;
+        $this->sync($a, 0, ['settings' => [
+            ['id' => ['x'], 'updated_at' => $t, 'value' => 1],
+            ['id' => 'start_day', 'updated_at' => $t, 'value' => '5'],
+        ]])->assertOk()->assertJson(['applied' => 1]);
+
+        $back = $this->sync($a, 0)->json('changes.settings.0');
+        $this->assertSame(5, $back['value']);
+    }
+
+    public function test_a_cursor_ahead_of_the_account_gets_everything_again(): void
+    {
+        // The account was deleted and made again (or the database restored): the phone's cursor is from before
+        $a = $this->signIn();
+        $t = 1_797_000_000_000;
+        $this->sync($a, 0, ['transactions' => [$this->tx('t1', $t), $this->tx('t2', $t)]])->assertJson(['applied' => 2]);
+        $res = $this->sync($a, 5000)->assertOk();
+        $this->assertSame(['t1', 't2'], array_column($res->json('changes.transactions'), 'id'));
+        $this->assertSame(2, $res->json('cursor'));
+    }
+
     public function test_the_cursor_never_skips_a_change_committed_during_a_pull(): void
     {
         $a = $this->signIn(device: 'A');

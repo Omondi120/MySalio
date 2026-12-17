@@ -38,6 +38,21 @@ class BackupTest {
     """.trimIndent()
 
     @Test
+    fun hugeAndEmptyAmountsInABackupCannotBreakTheBudget() {
+        // A tampered or damaged file: an absurd income, a zero purchase, and an amount too big for a number
+        val bad = webBackup
+            .replace("\"income\":30000", "\"income\":1e300")
+            .replace("\"amount\":1000,\"catId\":\"food\"", "\"amount\":0,\"catId\":\"food\"")
+        val p = Backup.parse(bad, now)!!
+        assertEquals(1, p.purchases) // the KES 0 purchase is dropped
+        val s = store()
+        assertTrue(s.restore(p))
+        assertEquals(Backup.MAX_AMOUNT, s.snap.get(Col.MONTHS, "2026-12")?.long("income")) // capped, not infinity
+        core(s).month("2026-12") // and the budget still works it out
+        assertEquals(1500L, app.mysalio.android.ui.parseKes("1500.50"))
+    }
+
+    @Test
     fun restoresTheWebAppsBackup() {
         val p = Backup.parse(webBackup, now)!!
         assertEquals(2, p.purchases) // the record with a bad id is dropped, as the web app's clean() does

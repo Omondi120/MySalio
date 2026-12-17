@@ -54,8 +54,11 @@ class SyncController extends Controller
         $result = DB::transaction(function () use ($userId, $changes, $since) {
             $version = $this->lockUser($userId);
             [$pushed, $version] = $this->apply($userId, $version, $changes);
+            // A cursor ahead of the account (it was deleted and made again, or the database restored) would skip
+            // changes: send everything again instead. The client keeps whichever copy is newer, so nothing is lost.
+            $from = $since > $version ? 0 : $since;
 
-            return $pushed + $this->pull($userId, $since, $version);
+            return $pushed + $this->pull($userId, $from, $version);
         });
 
         return response()->json($result);
@@ -148,12 +151,15 @@ class SyncController extends Controller
         return [['applied' => $applied, 'stale' => $stale, 'rejected' => $rejected], $version];
     }
 
-    /** How many records (deletion markers included) this person has stored across every collection. */
+    /**
+     * How many live records this person has stored across every collection. Deletion markers don't count: they hold
+     * no data, and counting them would mean deleting old records could never free room under the limit.
+     */
     private function storedRows(int $userId): int
     {
         $total = 0;
         foreach (Collections::names() as $collection) {
-            $total += DB::table($collection)->where('user_id', $userId)->count();
+            $total += DB::table($collection)->where('user_id', $userId)->where('deleted', false)->count();
         }
 
         return $total;

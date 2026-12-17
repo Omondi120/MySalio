@@ -331,6 +331,8 @@ internal fun SignedInCard(snap: Snapshot, app: MySalioApplication, busy: Boolean
                     call {
                         val token = app.store.snap.meta.token ?: return@call
                         withContext(Dispatchers.IO) { app.api.changePassword(token, current, password) }
+                        // The server unlinks every phone from reset codes on a change: this one links itself again
+                        Push.register(app)
                         changing = false
                         onMessage(L("Password changed", "Nenosiri limebadilishwa"))
                     }

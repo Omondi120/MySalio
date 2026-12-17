@@ -57,15 +57,24 @@ export class SyncEngine {
         }
         throw e
       }
+      // Signed out (or into another account) while the request was out: its answer belongs to nobody here now
+      if (this.store.snap.meta.token !== token) return { sent, received, rejected, problem: null }
+      // A captive Wi-Fi page or a misrouted URL can answer 200 with something else: nothing is marked sent
+      if (typeof res.cursor !== 'number' || typeof res.changes !== 'object' || res.changes === null)
+        return { sent, received, rejected, problem: L("MySalio didn't answer properly. Your changes are kept and will be sent again.", 'MySalio haikujibu ipasavyo. Mabadiliko yako yamehifadhiwa na yatatumwa tena.') }
       this.store.markSent(batch) // rejected records leave the queue too, so they can't block every sync
       sent += Number(res.applied ?? 0) + Number(res.stale ?? 0)
       rejected += Array.isArray(res.rejected) ? res.rejected.length : 0
 
       const incoming: [Col, Rec][] = []
-      const got = (res.changes ?? {}) as Record<string, RecJson[]>
-      for (const col of COLS) for (const o of got[col] ?? []) incoming.push([col, recFromJson(o)])
-      const cursor = typeof res.cursor === 'number' ? res.cursor : this.store.snap.meta.cursor
-      this.store.applyRemote(incoming, cursor, this.clock())
+      const got = res.changes as Record<string, unknown>
+      for (const col of COLS) {
+        const list = got[col]
+        if (!Array.isArray(list)) continue
+        // A malformed record is skipped rather than stopping every sync after it
+        for (const o of list) if (o && typeof o === 'object' && typeof (o as RecJson).id === 'string') incoming.push([col, recFromJson(o as RecJson)])
+      }
+      this.store.applyRemote(incoming, res.cursor, this.clock())
       received += incoming.length
 
       if (res.has_more !== true && this.store.dirtyBatch(1).length === 0) {

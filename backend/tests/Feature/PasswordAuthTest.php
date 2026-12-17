@@ -118,6 +118,28 @@ class PasswordAuthTest extends TestCase
         $this->postJson('/api/auth/login', ['username' => 'isaya', 'password' => 'mpya-kabisa', 'device_name' => 'x'])->assertOk();
     }
 
+    public function test_a_password_reset_or_change_stops_reset_codes_going_to_old_phones(): void
+    {
+        // An attacker who knew the old password linked their phone; the owner then resets the password
+        $r = $this->register();
+        $this->postJson('/api/devices', ['push_token' => 'attacker-phone', 'platform' => 'android'], ['Authorization' => 'Bearer '.$r['token']])->assertOk();
+        $this->postJson('/api/auth/forgot', ['username' => 'isaya'])->assertOk();
+        $reset = $this->postJson('/api/auth/reset', ['username' => 'isaya', 'code' => $this->lastPushCode(), 'new_password' => 'mpya-kabisa', 'device_name' => 'Owner'])->assertOk()->json();
+        $this->assertSame(0, PushDevice::count());
+
+        $this->travel(2)->minutes(); // past the resend wait
+        $before = count($this->pushes);
+        $this->postJson('/api/auth/forgot', ['username' => 'isaya'])->assertOk();
+        $this->assertCount($before, $this->pushes); // the old phone gets nothing
+
+        // A change of password unlinks too; the phone that made it links itself again
+        $this->app['auth']->forgetGuards();
+        $auth = ['Authorization' => 'Bearer '.$reset['token']];
+        $this->postJson('/api/devices', ['push_token' => 'owner-phone', 'platform' => 'android'], $auth)->assertOk();
+        $this->postJson('/api/auth/password', ['current_password' => 'mpya-kabisa', 'new_password' => 'nyingine-tena'], $auth)->assertOk();
+        $this->assertSame(0, PushDevice::count());
+    }
+
     public function test_forgot_does_not_reveal_whether_an_account_exists(): void
     {
         $this->register();

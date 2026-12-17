@@ -86,7 +86,7 @@ export function KesField({ label, value, onChange, autoFocus, big }: {
           autoComplete="off"
           autoFocus={autoFocus}
           value={value ? Number(value).toLocaleString('en-US') : ''}
-          onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 9))}
+          onChange={(e) => onChange(e.target.value.split('.')[0].replace(/\D/g, '').slice(0, 9))}
         />
       </div>
     </div>

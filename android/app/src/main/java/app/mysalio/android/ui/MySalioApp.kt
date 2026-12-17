@@ -104,6 +104,20 @@ fun MySalioApp(app: MySalioApplication) {
         confirmButton = { androidx.compose.material3.TextButton(onClick = { app.loadProblem.value = false; tab = Tab.Account }) { Text(L("Go to Account", "Nenda Akaunti")) } },
     )
 
+    // Saving to the phone failed (storage full, say): said once each time it starts failing; it keeps retrying
+    val saveProblem by app.saveProblem.collectAsState()
+    var saveSeen by remember { mutableStateOf(false) }
+    if (!saveProblem) saveSeen = false
+    if (saveProblem && !saveSeen) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { saveSeen = true },
+        title = { Text(L("Your changes couldn't be saved", "Mabadiliko yako hayakuweza kuhifadhiwa")) },
+        text = { Text(L(
+            "MySalio couldn't write to your phone's storage, which may be full. Free up some space; MySalio keeps trying, and your changes are safe while the app stays open.",
+            "MySalio haikuweza kuandika kwenye hifadhi ya simu yako, ambayo huenda imejaa. Toa nafasi; MySalio inaendelea kujaribu, na mabadiliko yako yako salama programu ikiwa wazi.",
+        )) },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { saveSeen = true }) { Text("OK") } },
+    )
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) { androidx.compose.material3.Snackbar(it, Modifier.toastIn()) } },
         floatingActionButton = {

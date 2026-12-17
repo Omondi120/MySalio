@@ -11,10 +11,10 @@ import { Locked, PremiumSheet } from '../screens/Premium'
 import { Goals } from '../screens/Goals'
 import { YearSheet } from '../screens/Year'
 import { usePlan, type Perk } from './premium'
-import { setting } from '../data/store'
+import { setting, unsynced } from '../data/store'
 import { L, setLang } from './lang'
 import { useReminders } from './reminders'
-import { engine, useSnapshot, useToday } from './services'
+import { engine, useSaveFailed, useSnapshot, useToday } from './services'
 
 type Tab = 'home' | 'records' | 'insights' | 'budget' | 'account'
 
@@ -37,6 +37,7 @@ export function App() {
   const [coachOpen, setCoachOpen] = useState(false)
   const [perk, setPerk] = useState<Perk | null>(null)
   const { premium } = usePlan()
+  const saveFailed = useSaveFailed()
   // Savings goals: the list, a goal (id) or a new one (null); and a year's review
   const [goals, setGoals] = useState<{ id?: string | null } | null>(null)
   const [yearOpen, setYearOpen] = useState<string | null>(null)
@@ -54,18 +55,21 @@ export function App() {
   }, [toast])
 
   // Signed in: sync a couple of seconds after each change, when the app comes back into view, and when back online
+  // Only when there's something to send (or on opening): a sync that only took others' changes doesn't start another,
+  // so two open tabs don't keep waking each other through the shared storage
   const first = useRef(true)
+  const pending = unsynced(snap)
   useEffect(() => {
-    if (!signedIn) return
+    if (!signedIn || (!first.current && pending === 0)) return
     const delay = first.current ? 0 : 2000
     first.current = false
-    const id = setTimeout(() => void engine.sync(), delay)
+    const id = setTimeout(() => void engine.sync().catch(() => undefined), delay)
     return () => clearTimeout(id)
-  }, [snap.data, signedIn])
+  }, [snap.data, signedIn, pending])
   useEffect(() => {
     if (!signedIn) return
     const go = () => {
-      if (document.visibilityState === 'visible') void engine.sync()
+      if (document.visibilityState === 'visible') void engine.sync().catch(() => undefined)
     }
     document.addEventListener('visibilitychange', go)
     window.addEventListener('online', go)
@@ -78,6 +82,12 @@ export function App() {
   return (
     <div className="app">
       <main>
+        {saveFailed && (
+          <p className="save-warning" role="alert">
+            {L("Your changes can't be saved in this browser (its storage is full or blocked). Keep this tab open, sign in to sync, or free some space.",
+              'Mabadiliko yako hayawezi kuhifadhiwa kwenye kivinjari hiki (hifadhi imejaa au imezuiwa). Acha kichupo hiki wazi, ingia ili kusawazisha, au toa nafasi.')}
+          </p>
+        )}
         {tab === 'home' && <Home snap={snap} today={today} onPlan={() => setTab('budget')} onSetup={() => setSetup(true)} onCoach={() => setCoachOpen(true)} onPremium={setPerk} onGoals={openGoals} onYear={openYear} />}
         {tab === 'records' && <Records snap={snap} today={today} yesterday={yesterday} onPremium={() => setPerk('HISTORY')} />}
         {tab === 'insights' && (premium ? <Insights snap={snap} today={today} yesterday={yesterday} onGo={setTab} /> : <Locked perk="INSIGHTS" onPlans={() => setPerk('INSIGHTS')} />)}

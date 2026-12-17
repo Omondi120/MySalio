@@ -13,6 +13,8 @@ object Backup {
     private val ID = Regex("^[\\w-]{1,64}$")
     private val DATE = Regex("^\\d{4}-\\d{2}-\\d{2}$")
     private val YM = Regex("^\\d{4}-(0[1-9]|1[0-2])$")
+    /** The largest amount the server accepts (backend Collections::MAX). */
+    const val MAX_AMOUNT = 1_000_000_000_000L
 
     /* ---------- Backup: the phone's budget as the one-file app's backup ---------- */
     fun toJson(s: Snapshot): String {
@@ -89,7 +91,8 @@ object Backup {
         val out = Col.ALL.associateWith { LinkedHashMap<String, Rec>() }
         fun add(col: String, id: String, fields: Map<String, Any?>) { out.getValue(col)[id] = Rec(id, now, fields = fields) }
         fun str(o: JSONObject, k: String, max: Int): String? = o.optString(k, "").takeIf { !o.isNull(k) }?.trim()?.take(max)?.ifEmpty { null }
-        fun amt(o: JSONObject, k: String): Long = maxOf(0L, o.optDouble(k, 0.0).let { if (it.isNaN()) 0L else Math.round(it) })
+        // Amounts are kept within what the server accepts (KES 1,000,000,000,000), so a damaged file can't overflow the sums
+        fun amt(o: JSONObject, k: String): Long = o.optDouble(k, 0.0).let { if (it.isNaN() || it.isInfinite()) 0L else Math.round(it).coerceIn(0L, MAX_AMOUNT) }
         fun objs(a: JSONArray?) = (0 until (a?.length() ?: 0)).mapNotNull { a!!.optJSONObject(it) }
 
         objs(cats).filter { ID.matches(it.optString("id")) }.forEachIndexed { i, c ->
@@ -132,8 +135,9 @@ object Backup {
         var purchases = 0
         for (t in objs(tx)) {
             val id = t.optString("id"); val date = t.optString("date"); val cat = t.optString("catId")
-            if (!ID.matches(id) || !ID.matches(cat) || !DATE.matches(date)) continue
-            add(Col.TX, id, mapOf("date" to date, "amount" to amt(t, "amount"), "cat_id" to cat,
+            val amount = amt(t, "amount")
+            if (!ID.matches(id) || !ID.matches(cat) || !DATE.matches(date) || amount < 1) continue
+            add(Col.TX, id, mapOf("date" to date, "amount" to amount, "cat_id" to cat,
                 "method" to (t.optString("method").takeIf { it in Defaults.METHODS } ?: "Cash"), "note" to str(t, "note", 120)))
             purchases++
         }
@@ -143,7 +147,7 @@ object Backup {
                 "start" to amt(g, "start"), "by_ym" to g.optString("by").takeIf { YM.matches(it) }))
             for (x in objs(g.optJSONArray("moves"))) {
                 val id = x.optString("id"); val date = x.optString("date")
-                val a = x.optDouble("amount", 0.0).let { if (it.isNaN()) 0L else Math.round(it) }
+                val a = x.optDouble("amount", 0.0).let { if (it.isNaN() || it.isInfinite()) 0L else Math.round(it).coerceIn(-MAX_AMOUNT, MAX_AMOUNT) }
                 if (!ID.matches(id) || !DATE.matches(date) || a == 0L) continue
                 add(Col.GOAL_MOVES, id, mapOf("goal_id" to gid, "date" to date, "amount" to a, "note" to str(x, "note", 120)))
             }

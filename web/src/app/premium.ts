@@ -2,6 +2,15 @@ import { useSyncExternalStore } from 'react'
 import { tier, trialDaysLeft, trialEnds, type Tier } from '../data/plan'
 import { L } from './lang'
 
+/** localStorage can be full or blocked (private modes, embedded pages): a failed write must never stop the app. */
+function save(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    /* kept in memory for this visit */
+  }
+}
+
 /*
  * The plan as kept in this browser, like the Android app's Device: when the trial started (first use), Premium until,
  * and whether the trial cards were dismissed. "Preview" lets a test build see the app as Trial, Free or Paid; it is
@@ -28,7 +37,7 @@ function load(): Saved {
     /* start again */
   }
   const out: Saved = { trialStart: s.trialStart ?? Date.now(), until: s.until ?? null, snooze: s.snooze ?? 0, endSeen: s.endSeen ?? false }
-  if (s.trialStart == null) localStorage.setItem(KEY, JSON.stringify(out)) // the trial starts on first use
+  if (s.trialStart == null) save(KEY, JSON.stringify(out)) // the trial starts on first use
   return out
 }
 
@@ -57,7 +66,7 @@ function make(): Plan {
 function changed(next?: Partial<Saved>) {
   if (next) {
     saved = { ...saved, ...next }
-    localStorage.setItem(KEY, JSON.stringify(saved))
+    save(KEY, JSON.stringify(saved))
   }
   snapshot = make()
   listeners.forEach((l) => l())
@@ -83,8 +92,14 @@ export function setPreview(t: Tier | null) {
 export type Perk = 'PLAN' | 'INSIGHTS' | 'FORECAST' | 'HISTORY' | 'COACH' | 'GOALS' | 'YEAR'
 
 /** Which year's review was opened or dismissed from Home, so January shows it once. */
-export const yearSeen = (): string | null => localStorage.getItem('mysalio.yearSeen')
-export const seeYear = (y: string) => localStorage.setItem('mysalio.yearSeen', y)
+export const yearSeen = (): string | null => {
+  try {
+    return localStorage.getItem('mysalio.yearSeen')
+  } catch {
+    return null
+  }
+}
+export const seeYear = (y: string) => save('mysalio.yearSeen', y)
 export function perkText(p: Perk): { title: string; text: string } {
   switch (p) {
     case 'PLAN':

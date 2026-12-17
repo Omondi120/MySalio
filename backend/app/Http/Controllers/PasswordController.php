@@ -7,6 +7,7 @@ use App\Models\ResetCode;
 use App\Models\User;
 use App\Push\InvalidPushToken;
 use App\Push\PushSender;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -43,12 +44,17 @@ class PasswordController extends Controller
         }
 
         $recovery = self::newRecoveryCode();
-        $user = DB::transaction(function () use ($username, $data, $recovery) {
-            $user = new User(['username' => $username, 'password' => $data['password']]);
-            $user->forceFill(['recovery_code_hash' => Hash::make(self::normalizeRecovery($recovery)), 'password_changed_at' => now()])->save();
+        try {
+            $user = DB::transaction(function () use ($username, $data, $recovery) {
+                $user = new User(['username' => $username, 'password' => $data['password']]);
+                $user->forceFill(['recovery_code_hash' => Hash::make(self::normalizeRecovery($recovery)), 'password_changed_at' => now()])->save();
 
-            return $user;
-        });
+                return $user;
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Two sign-ups for the same name at once: the second gets the same answer as if it had come later
+            throw ValidationException::withMessages(['username' => 'That username is taken. Try another.']);
+        }
 
         return response()->json([
             'token' => $user->createToken($data['device_name'])->plainTextToken,
@@ -152,8 +158,10 @@ class PasswordController extends Controller
                 $user->recovery_code_hash = Hash::make(self::normalizeRecovery($newRecovery));
             }
             $user->save();
-            // Whoever had the old password is signed out everywhere
+            // Whoever had the old password is signed out everywhere, and no phone gets reset codes until it signs in
+            // again (an attacker's phone registered with the old password would otherwise get the next code)
             $user->tokens()->delete();
+            $user->pushDevices()->delete();
             ResetCode::where('user_id', $user->id)->whereNull('consumed_at')->update(['consumed_at' => now()]);
         });
         RateLimiter::clear($failKey);
@@ -181,6 +189,8 @@ class PasswordController extends Controller
             $user->save();
             // Other devices sign in again with the new password; this one stays signed in
             $user->tokens()->whereKeyNot($request->user()->currentAccessToken()->id)->delete();
+            // Phones that are signed out no longer get reset codes; this phone registers itself again straight after
+            $user->pushDevices()->delete();
         });
 
         return response()->json(['changed' => true]);

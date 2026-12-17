@@ -75,6 +75,8 @@ class MySalioApplication : Application() {
 
     private fun load(): Snapshot {
         if (!budgetFile.baseFile.exists() && !File(filesDir, "mysalio.json.bak").exists()) return Defaults.seed()
+        val token = runCatching { JSONObject(String(authFile.readFully(), Charsets.UTF_8)).optString("token") }
+            .getOrNull()?.takeIf { it.isNotEmpty() }
         val s = try {
             Json.snapshotFrom(String(budgetFile.readFully(), Charsets.UTF_8))
         } catch (e: Exception) {
@@ -83,19 +85,29 @@ class MySalioApplication : Application() {
             Log.e("MySalio", "Could not read saved budget: ${e.javaClass.simpleName}")
             runCatching { budgetFile.baseFile.copyTo(File(filesDir, "mysalio.unreadable-${System.currentTimeMillis()}.json")) }
             loadProblem.value = true
-            return Defaults.seed()
+            // The sign-in survives: syncing brings the account's copy of the budget straight back
+            val fresh = Defaults.seed()
+            return if (token != null) fresh.copy(meta = fresh.meta.copy(token = token)) else fresh
         }
-        val token = runCatching { JSONObject(String(authFile.readFully(), Charsets.UTF_8)).optString("token") }
-            .getOrNull()?.takeIf { it.isNotEmpty() }
         // Older versions kept the token in the budget file: it's used once and moved out on the next save
         return if (token != null) s.copy(meta = s.meta.copy(token = token)) else s
     }
+
+    /** The last save to the phone's storage failed (storage full, say): shown until a save works again. */
+    val saveProblem = MutableStateFlow(false)
 
     /** Saves in the background, off the screen's thread; quick changes in a row are written once, newest last. */
     private fun saveLater(s: Snapshot) {
         if (pending.getAndSet(s) == null) writer.execute {
             val next = pending.getAndSet(null) ?: return@execute
-            runCatching { write(next) }.onFailure { Log.e("MySalio", "Could not save budget: ${it.javaClass.simpleName}") }
+            runCatching { write(next) }
+                .onSuccess { if (saveProblem.value) saveProblem.value = false }
+                .onFailure {
+                    Log.e("MySalio", "Could not save budget: ${it.javaClass.simpleName}")
+                    saveProblem.value = true
+                    // Try again shortly with the newest budget, unless a newer change has already queued a save
+                    scope.launch { delay(5_000); if (pending.get() == null) saveLater(store.snap) }
+                }
         }
     }
 

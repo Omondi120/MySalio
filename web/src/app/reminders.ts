@@ -3,6 +3,15 @@ import { localToday } from '../data/budget'
 import { billsNote, dailyNote, type Note } from '../data/reminders'
 import { store } from './services'
 
+/** localStorage can be full or blocked (private modes, embedded pages): a failed write must never stop the app. */
+function save(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    /* kept in memory for this visit */
+  }
+}
+
 /*
  * The morning reminders in the browser. A web page can only run while it is open (in a tab, even one in the
  * background, or installed to the home screen), so the reminder comes at the chosen hour if MySalio is open then,
@@ -33,7 +42,7 @@ function load(): ReminderPrefs {
 
 export function setReminders(p: Partial<ReminderPrefs>) {
   prefs = { ...prefs, ...p }
-  localStorage.setItem(KEY, JSON.stringify(prefs))
+  save(KEY, JSON.stringify(prefs))
   listeners.forEach((l) => l())
 }
 
@@ -91,7 +100,7 @@ function check() {
   const now = new Date()
   const today = localToday(now)
   if (now.getHours() < prefs.hour || localStorage.getItem(LAST) === today) return
-  localStorage.setItem(LAST, today)
+  save(LAST, today)
   for (const n of todaysNotes()) void show(n).catch(() => {})
 }
 

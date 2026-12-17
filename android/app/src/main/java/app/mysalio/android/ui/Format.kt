@@ -44,8 +44,8 @@ fun ordinal(n: Int): String = n.toString() + when {
 /** "Months start on the 25th" / "Mwezi unaanza tarehe 25". */
 fun monthStarts(day: Int): String = L("Month starts on the ${ordinal(day)}", "Mwezi unaanza tarehe $day")
 
-/** Digits only, as a whole number of shillings (null when empty). */
-fun parseKes(text: String): Long? = text.filter { it.isDigit() }.take(12).toLongOrNull()
+/** Digits only, as a whole number of shillings (null when empty). Cents after a decimal point are dropped: "1500.50" is 1,500. */
+fun parseKes(text: String): Long? = text.substringBefore('.').filter { it.isDigit() }.take(12).toLongOrNull()
 
 private val WD_EN = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 // The usual Kiswahili short forms: Jumatatu, Jumanne, Jumatano, Alhamisi, Ijumaa, Jumamosi, Jumapili

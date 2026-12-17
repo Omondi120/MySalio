@@ -71,7 +71,7 @@ fun rememberBackup(snap: Snapshot, store: Store, today: String, notify: Notify):
             val text = withContext(Dispatchers.IO) {
                 runCatching { context.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
             }
-            val p = text?.let { Backup.parse(it.removePrefix("﻿"), System.currentTimeMillis()) }
+            val p = withContext(Dispatchers.Default) { text?.let { Backup.parse(it.removePrefix("﻿"), System.currentTimeMillis()) } }
             when {
                 p == null -> notify(L("That file isn't a MySalio backup", "Faili hiyo si nakala ya MySalio"), null)
                 // Test data never goes into an account

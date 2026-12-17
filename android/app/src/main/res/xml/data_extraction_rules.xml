@@ -12,5 +12,6 @@
     <device-transfer>
         <exclude domain="file" path="mysalio.auth.json" />
         <exclude domain="file" path="mysalio.auth.json.bak" />
+        <exclude domain="file" path="mysalio.auth.json.new" />
     </device-transfer>
 </data-extraction-rules>

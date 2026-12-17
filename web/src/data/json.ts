@@ -20,7 +20,9 @@ function plain(v: unknown): Value {
 export function recFromJson(o: RecJson, dirty = false): Rec {
   const fields: Fields = {}
   for (const [k, v] of Object.entries(o)) if (!RESERVED.has(k)) fields[k] = plain(v)
-  return { id: String(o.id), updatedAt: Number(o.updated_at), deleted: o.deleted === true, fields, dirty }
+  // A missing or odd timestamp counts as the oldest possible, so it can't break "latest change wins" (NaN never compares)
+  const at = Number(o.updated_at)
+  return { id: String(o.id), updatedAt: Number.isFinite(at) ? at : 0, deleted: o.deleted === true, fields, dirty }
 }
 
 export function snapshotToJson(s: Snapshot): string {

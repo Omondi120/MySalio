@@ -11,20 +11,37 @@ import { SyncEngine } from '../sync/engine'
 const KEY = 'mysalio.v2'
 
 function load(): Snapshot {
+  let text: string | null = null
   try {
-    const text = localStorage.getItem(KEY)
+    text = localStorage.getItem(KEY)
     if (text) return snapshotFromJson(text)
   } catch {
-    // unreadable copy: start fresh rather than fail to open
+    // Unreadable copy: keep it aside (never overwritten) and start fresh rather than fail to open
+    try {
+      if (text) localStorage.setItem(`${KEY}.unreadable-${Date.now()}`, text)
+    } catch {
+      /* no room to keep it */
+    }
   }
   return seed()
 }
 
+/** The last save to this browser failed (storage full or blocked): Home says so until a save works again. */
+let saveFailed = false
+const saveListeners = new Set<() => void>()
+export const useSaveFailed = (): boolean =>
+  useSyncExternalStore((l) => (saveListeners.add(l), () => saveListeners.delete(l)), () => saveFailed)
+
 export const store = new Store(load(), (s) => {
+  let ok = true
   try {
     localStorage.setItem(KEY, snapshotToJson(s))
   } catch {
-    // storage full or blocked: the change still shows, and sync keeps a copy in the account
+    ok = false // storage full or blocked: the change still shows, and sync keeps a copy in the account
+  }
+  if (ok !== !saveFailed) {
+    saveFailed = !ok
+    saveListeners.forEach((l) => l())
   }
 })
 
@@ -33,7 +50,12 @@ export const engine = new SyncEngine(store, api)
 
 // Another tab changed the budget: take its copy
 window.addEventListener('storage', (e) => {
-  if (e.key === KEY && e.newValue) store.wipe(snapshotFromJson(e.newValue))
+  if (e.key !== KEY || !e.newValue) return
+  try {
+    store.wipe(snapshotFromJson(e.newValue))
+  } catch {
+    /* a half-written copy from the other tab: the next one will do */
+  }
 })
 
 export const useSnapshot = (): Snapshot => useSyncExternalStore(store.subscribe, store.getSnapshot)

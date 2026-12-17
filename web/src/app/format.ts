@@ -49,7 +49,8 @@ export const monthStarts = (day: number) => L(`Month starts on the ${ordinal(day
 
 /** Digits only, as a whole number of shillings (null when empty). */
 export function parseKes(text: string): number | null {
-  const d = text.replace(/\D/g, '').slice(0, 12)
+  // Shillings only: anything after a decimal point is cents, dropped ("1500.50" is 1,500, not 150,050)
+  const d = text.split('.')[0].replace(/\D/g, '').slice(0, 12)
   return d ? Number(d) : null
 }
 

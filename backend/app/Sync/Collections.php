@@ -123,7 +123,9 @@ final class Collections
             return $rules;
         }
         if ($collection === 'settings') {
-            $rules['value'] = self::SETTINGS[$record['id'] ?? ''] ?? ['nullable'];
+            // The id is checked by its own rule; a malformed one (an array, say) must not break the lookup first
+            $key = is_string($record['id'] ?? null) ? $record['id'] : '';
+            $rules['value'] = self::SETTINGS[$key] ?? ['nullable'];
 
             return $rules;
         }
@@ -140,6 +142,10 @@ final class Collections
         $row = [];
         foreach (self::fields($collection) as $field => [$type]) {
             $v = $deleted ? null : ($record[$field] ?? null);
+            // "5" passes the integer rule; store it as the number every client expects
+            if ($collection === 'settings' && $field === 'value' && ($record['id'] ?? null) === 'start_day' && is_numeric($v)) {
+                $v = (int) $v;
+            }
             $row[$field] = $v === null ? null : match ($type) {
                 'int' => (int) $v,
                 'bool' => (bool) $v,

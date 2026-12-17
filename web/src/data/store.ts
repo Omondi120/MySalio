@@ -130,9 +130,13 @@ export class Store {
     this.update((s) => Store.with(s, col, { id, updatedAt: this.stamp(s, col, id), deleted: false, fields, dirty: true }))
   }
 
-  /** Changes some fields of an existing record (or creates it with just those). */
+  /**
+   * Changes some fields of an existing record (or creates it with just those). A record deleted meanwhile (by another
+   * device, say) stays deleted: bringing back only the edited fields would leave a broken half of it.
+   */
   patch(col: Col, id: string, changes: Fields): void {
     this.update((s) => {
+      if (s.data[col]?.[id]?.deleted) return s
       const old = get(s, col, id)?.fields ?? {}
       return Store.with(s, col, { id, updatedAt: this.stamp(s, col, id), deleted: false, fields: { ...old, ...changes }, dirty: true })
     })
