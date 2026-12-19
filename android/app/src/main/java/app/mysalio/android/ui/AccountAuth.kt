@@ -117,14 +117,17 @@ internal fun SignInCard(app: MySalioApplication, busy: Boolean, call: (suspend (
 
     SectionCard {
         Text(L("Back up and sync", "Hifadhi nakala na usawazishe"), fontWeight = FontWeight.SemiBold)
+        if (!app.api.configured) { // no accounts in this build, so don't suggest making one
+            Muted(L(
+                "This version has no accounts or sync: your budget stays on this phone. To keep a copy, use \"Download full backup\" below.",
+                "Toleo hili halina akaunti wala usawazishaji: bajeti yako inabaki kwenye simu hii. Ili kuweka nakala, tumia \"Pakua nakala kamili\" hapa chini.",
+            ))
+            return@SectionCard
+        }
         Muted(L(
             "Make an account to keep your budget safe and use it on more than one phone.",
             "Fungua akaunti ili bajeti yako iwe salama na uitumie kwenye simu zaidi ya moja.",
         ))
-        if (!app.api.configured) {
-            Muted(L("Cloud sync isn't set up in this version of the app.", "Usawazishaji haujawekwa kwenye toleo hili la programu."))
-            return@SectionCard
-        }
         if (mode == "forgot") {
             ForgotPassword(app, busy, call, onMessage, username, onBack = { mode = "in" }) { res -> signedIn(res, false) }
             return@SectionCard

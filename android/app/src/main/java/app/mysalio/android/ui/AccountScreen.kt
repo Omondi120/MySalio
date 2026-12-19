@@ -147,10 +147,10 @@ private fun TestDataCard(app: MySalioApplication, onMessage: (String) -> Unit) {
     var confirm by remember { mutableStateOf<String?>(null) }
     SectionCard {
         Text(L("You're trying MySalio with test data", "Unajaribu MySalio na data ya mfano"), fontWeight = FontWeight.SemiBold)
-        Muted(L(
+        Muted(if (app.api.configured) L(
             "The sample 2026 isn't backed up or synced. Erase it to start your own budget and sign in.",
             "Mwaka 2026 wa mfano hauhifadhiwi wala kusawazishwa. Ufute uanze bajeti yako na uingie.",
-        ))
+        ) else L("Erase the sample 2026 to start your own budget.", "Futa mwaka 2026 wa mfano uanze bajeti yako."))
         Button(onClick = { confirm = "erase" }) { Text(L("Erase test data", "Futa data ya mfano")) }
         OutlinedButton(onClick = { confirm = "reload" }) { Text(L("Reload 2026 test data", "Pakia upya data ya majaribio ya 2026")) }
     }
