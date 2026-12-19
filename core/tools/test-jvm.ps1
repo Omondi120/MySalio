@@ -18,5 +18,5 @@ Write-Host "Compiling $($sources.Count) files..."
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
 
 Write-Host 'Running tests...'
-& "$env:JAVA_HOME\bin\java.exe" -cp "$out;$cp;$lib\kotlin-stdlib.jar" JvmTestRunnerKt app.mysalio.core.GoldenTest
+& "$env:JAVA_HOME\bin\java.exe" -cp "$out;$cp;$lib\kotlin-stdlib.jar" JvmTestRunnerKt app.mysalio.core.GoldenTest app.mysalio.core.SpokenTest
 exit $LASTEXITCODE

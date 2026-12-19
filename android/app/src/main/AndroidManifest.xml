@@ -9,6 +9,14 @@
     <!-- The morning reminder's alarm is lost when the phone restarts: set it again -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Add spending by voice uses the phone's own speech screen, so MySalio needs no microphone permission.
+         This lets it see whether the phone has one. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
+
     <application
         android:name=".MySalioApplication"
         android:allowBackup="false"

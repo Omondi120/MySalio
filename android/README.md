@@ -14,6 +14,11 @@ Native Android app (Kotlin + Jetpack Compose). The budget maths comes from the s
 - **Add spending** (the + button): amount on MySalio's own keypad, category (most used first), M-Pesa / Cash / Bank, today, yesterday or
   any earlier day, a name; one tap repeats a recent purchase. Before saving, it says what the purchase does to its
   spending limit and to today's Safe to spend. Every change offers Undo.
+- **Say it** (in Add spending): tap the microphone and say "Chapati 150, M-Pesa" or "Jana nilitumia mia tatu kwa
+  matatu". It fills in the amount, category, day, how it was paid and the name; nothing is saved until you tap Add.
+  The phone's own speech screen does the listening (it may use the internet), so MySalio needs no microphone
+  permission and keeps no recording. The phrase rules are in the shared core (`Spoken.kt`). Hidden on phones with
+  no speech service.
 - **Records**: Today, Yesterday, this week, any month or your own dates; filter by Unplanned, payment method or
   category; search every purchase by name, category, method, date or amount. Tap a purchase to change or delete it.
 - **Insights**: where the money went, for any month, today, yesterday, this week or your own dates: a headline,

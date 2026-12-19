@@ -131,6 +131,15 @@ fun AddSpendingSheet(snap: Snapshot, store: Store, core: MySalioCore, today: Str
                 }) { Icon(LineIcons.Trash, L("Delete this purchase", "Futa ununuzi huu"), tint = MaterialTheme.colorScheme.error) }
             }
 
+            // Say it: fills in what was heard and leaves the rest; saving is still a tap on the button below
+            if (editing == null) SayIt(cats.map { it.id to catName(it.id) }, today) { s ->
+                s.amount?.takeIf { "$it".length <= MAX_DIGITS }?.let { amount = "$it" }
+                s.catId?.let { catId = it }
+                s.method?.let { method = it }
+                s.date?.let { date = it }
+                s.note?.let { note = it }
+            }
+
             if (recents.isNotEmpty()) {
                 Muted(L("Repeat recent · one tap logs it again", "Rudia ya karibuni · gusa mara moja kurekodi tena"))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
