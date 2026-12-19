@@ -192,3 +192,19 @@ fun addMonths(ym: String, n: Int): String = Dates.ymAdd(ym, n)
 /** [date] moved by [n] days. */
 @JsExport
 fun addDays(date: String, n: Int): String = Dates.addDays(date, n)
+
+/**
+ * A spoken purchase read into { amount, catId, method, date, note }, each null when it wasn't heard (see [Spoken]).
+ * [categories] are the ones on offer, as { id, name }; [today] is "YYYY-MM-DD".
+ */
+@JsExport
+fun spoken(said: String, categories: Array<dynamic>, today: String): dynamic {
+    val s = Spoken.parse(said, categories.map { (it.id as String) to (it.name as String) }, today)
+    val o = obj()
+    o.amount = s.amount?.toDouble()
+    o.catId = s.catId
+    o.method = s.method
+    o.date = s.date
+    o.note = s.note
+    return o
+}

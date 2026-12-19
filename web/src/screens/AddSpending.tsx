@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { METHODS } from '../data/defaults'
 import { byPosition, bool, live, setting, str, type Snapshot } from '../data/store'
-import { kes, parseKes } from '../app/format'
+import { dayLabel, kes, parseKes } from '../app/format'
 import { L, catLabel, methodLabel } from '../app/lang'
 import { newId, store } from '../app/services'
 import { Chip, KesField, Sheet, TextField } from '../app/ui'
+import { SayIt, type SpokenSpending } from './SayIt'
 
 /** Add spending in a few taps: amount, category, how it was paid, and an optional note. */
 export function AddSpending({ snap, today, yesterday, onDone, onClose }: {
@@ -24,6 +25,15 @@ export function AddSpending({ snap, today, yesterday, onDone, onClose }: {
   const value = parseKes(amount) ?? 0
   const ok = value > 0 && catId != null
 
+  // Fills in what was heard and leaves the rest; saving is still a tap on Add
+  const heard = (s: SpokenSpending) => {
+    if (s.amount != null) setAmount(String(s.amount))
+    if (s.catId != null) setCatId(s.catId)
+    if (s.method != null) setMethod(s.method)
+    if (s.date != null) setDate(s.date)
+    if (s.note != null) setNote(s.note)
+  }
+
   const add = () => {
     if (!ok) return
     store.put('transactions', newId(), { date, amount: value, cat_id: catId, method, note: note.trim() || null })
@@ -40,6 +50,7 @@ export function AddSpending({ snap, today, yesterday, onDone, onClose }: {
           add()
         }}
       >
+        <SayIt categories={cats.map((c) => ({ id: c.id, name: catLabel(c.id, str(c, 'name')) }))} today={today} onHeard={heard} />
         <KesField label={L('Amount', 'Kiasi')} value={amount} onChange={setAmount} autoFocus big />
         <fieldset>
           <legend>{L('Category', 'Kategoria')}</legend>
@@ -70,6 +81,12 @@ export function AddSpending({ snap, today, yesterday, onDone, onClose }: {
             <Chip selected={date === yesterday} onClick={() => setDate(yesterday)}>
               {L('Yesterday', 'Jana')}
             </Chip>
+            {/* An earlier day, when one was said ("on Monday") */}
+            {date !== today && date !== yesterday && (
+              <Chip selected onClick={() => {}}>
+                {dayLabel(date, today, yesterday)}
+              </Chip>
+            )}
           </div>
         </fieldset>
         <TextField label={L('Note (optional)', 'Maelezo (si lazima)')} value={note} onChange={setNote} maxLength={120} />
