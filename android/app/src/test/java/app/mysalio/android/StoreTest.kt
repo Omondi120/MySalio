@@ -108,4 +108,12 @@ class StoreTest {
         assertFalse(s.snap.signedIn)
         assertTrue(s.snap.live(Col.TX).isEmpty())
     }
+
+    @Test
+    fun anEmptySavedSignInMeansSignedOut() {
+        assertEquals(null, app.mysalio.android.data.Json.tokenFrom("""{"token":null}"""))
+        assertEquals(null, app.mysalio.android.data.Json.tokenFrom("""{"token":"null"}""")) // saved by versions with the bug
+        assertEquals(null, app.mysalio.android.data.Json.tokenFrom("{}"))
+        assertEquals("7|abc", app.mysalio.android.data.Json.tokenFrom("""{"token":"7|abc"}"""))
+    }
 }

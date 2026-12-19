@@ -33,8 +33,8 @@ export function PremiumSheet({ perk, onClose, onMessage }: { perk: Perk; onClose
   const p = usePlan()
   const [yearly, setYearly] = useState(true)
   const { title, text } = perkText(perk)
-  const free = L('Always free: Safe to spend, logging purchases, Records, Budget and bills, reminders, backup and export.',
-    'Bure daima: Salama kutumia, kurekodi manunuzi, Rekodi, Bajeti na bili, vikumbusho, nakala na kuhamisha.')
+  const free = L('Always free: Safe to spend, logging purchases, Records, Budget and bills, reminders, account sync and downloading your data.',
+    'Bure daima: Salama kutumia, kurekodi manunuzi, Rekodi, Bajeti na bili, vikumbusho, usawazishaji wa akaunti na kupakua data yako.')
   const perks: [string, string, string][] = [
     ['✦', L('Money Coach', 'Kocha wa Pesa'), L('Ideas from how you spend', 'Mawazo kutokana na matumizi yako')],
     ['📊', L('Insights', 'Uchambuzi'), L('Trends and where it goes', 'Mwenendo na inakoenda')],

@@ -73,4 +73,13 @@ object Json {
             sample = m.optBoolean("sample", false),
         ))
     }
+
+    /**
+     * The sign-in in the saved auth file, or null when signed out. Android's optString turns a JSON null into the word
+     * "null", which once counted as a sign-in (and could be saved as one), so that word means signed out too.
+     */
+    fun tokenFrom(text: String): String? {
+        val o = JSONObject(text)
+        return if (o.isNull("token")) null else o.optString("token").takeIf { it.isNotEmpty() && it != "null" }
+    }
 }

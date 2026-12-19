@@ -95,6 +95,8 @@ internal fun SignInCard(app: MySalioApplication, busy: Boolean, call: (suspend (
     var username by rememberText()
     var password by rememberText()
     var again by rememberText()
+    var terms by rememberSaveable { mutableStateOf(false) }
+    var storage by rememberSaveable { mutableStateOf(false) }
     val askNotifications = rememberAskNotifications()
 
     /** Saves the sign-in, syncs, and links this phone for reset codes. */
@@ -147,8 +149,9 @@ internal fun SignInCard(app: MySalioApplication, busy: Boolean, call: (suspend (
                 else -> null
             }
             problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-            Button(enabled = !busy && problem == null && usernameRule.matches(username) && password.length >= 8 && again == password, onClick = {
-                call { signedIn(withContext(Dispatchers.IO) { app.api.register(username, password, app.deviceName) }, true) }
+            SignUpConsent(terms, { terms = it }, storage, { storage = it })
+            Button(enabled = !busy && terms && storage && problem == null && usernameRule.matches(username) && password.length >= 8 && again == password, onClick = {
+                call { signedIn(withContext(Dispatchers.IO) { app.api.register(username, password, app.deviceName, TERMS_VERSION) }, true) }
             }) { Text(if (busy) L("Creating…", "Inafungua…") else L("Create account", "Fungua akaunti")) }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -378,8 +381,8 @@ internal fun SignedInCard(snap: Snapshot, app: MySalioApplication, busy: Boolean
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(L(
-                        "This deletes your account and every budget, purchase and goal in it, on all your devices. It can't be undone.",
-                        "Hii inafuta akaunti yako na kila bajeti, ununuzi na lengo ndani yake, kwenye vifaa vyako vyote. Haiwezi kutenduliwa.",
+                        "This deletes your account and every budget, purchase and goal in it, and the copy on this phone. It can't be undone. Other devices you're signed in on keep their own copy: uninstall the app there, or clear its data, to remove it.",
+                        "Hii inafuta akaunti yako na kila bajeti, ununuzi na lengo ndani yake, pamoja na nakala iliyo kwenye simu hii. Haiwezi kutenduliwa. Vifaa vingine ulivyoingia navyo hubaki na nakala yao: ondoa programu huko, au futa data yake, ili kuiondoa.",
                     ))
                     OutlinedTextField(typed, { typed = it.take(30) }, singleLine = true,
                         label = { Text(if (phoneAccount) L("Type your phone number to confirm", "Andika namba yako ya simu kuthibitisha")

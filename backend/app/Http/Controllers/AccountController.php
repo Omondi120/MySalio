@@ -56,7 +56,11 @@ class AccountController extends Controller
 
         return response()->json([
             'exported_at' => now()->toIso8601String(),
-            'account' => self::profile($user) + ['phone_verified_at' => $user->phone_verified_at?->toIso8601String()],
+            'account' => self::profile($user) + [
+                'phone_verified_at' => $user->phone_verified_at?->toIso8601String(),
+                'terms_version' => $user->terms_version,
+                'terms_accepted_at' => $user->terms_accepted_at?->toIso8601String(),
+            ],
             'devices' => $devices,
             'data' => $data,
         ], 200, ['Content-Disposition' => 'attachment; filename="mysalio-export-'.now()->format('Y-m-d').'.json"']);

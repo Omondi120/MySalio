@@ -25,6 +25,7 @@ class User extends Authenticatable
         return [
             'phone_verified_at' => 'datetime',
             'password_changed_at' => 'datetime',
+            'terms_accepted_at' => 'datetime',
             'password' => 'hashed',
             'sync_version' => 'integer',
         ];

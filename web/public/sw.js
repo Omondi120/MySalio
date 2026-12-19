@@ -2,8 +2,9 @@
 // 1. Keeps a copy of the app's own files, so MySalio opens with no connection once it's on the home screen.
 //    The user's records are in the browser's storage, not here; sign-in and sync (/api) are never cached.
 // 2. Morning reminders: tapping one opens MySalio, or brings its open tab to the front.
-const CACHE = 'mysalio-app-v1'
-const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png']
+const CACHE = 'mysalio-app-v2'
+const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png',
+  '/legal/legal.css', '/legal/privacy.html', '/legal/privacy-sw.html', '/legal/terms.html', '/legal/terms-sw.html']
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()))
@@ -31,8 +32,9 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url)
   if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api')) return
 
-  // Pages: the newest when online; offline, the last copy of the app
-  if (req.mode === 'navigate') {
+  // Pages: the newest when online; offline, the last copy of the app. The privacy policy and terms are pages of their
+  // own (below), never kept as the app's page
+  if (req.mode === 'navigate' && !url.pathname.startsWith('/legal/')) {
     e.respondWith(
       fetch(req)
         .then((res) => keep('/', res))

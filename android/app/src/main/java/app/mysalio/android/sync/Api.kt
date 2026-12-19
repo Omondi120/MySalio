@@ -20,8 +20,10 @@ open class Api(private val base: String) {
         call("POST", "auth/verify", null, JSONObject().put("phone", phone).put("code", code).put("device_name", device))
 
     /* Username and password (docs/auth-password.md) */
-    fun register(username: String, password: String, device: String): JSONObject =
-        call("POST", "auth/register", null, JSONObject().put("username", username).put("password", password).put("device_name", device))
+    /** [termsVersion] = the privacy policy and terms the person has just accepted; the server records it. */
+    fun register(username: String, password: String, device: String, termsVersion: String): JSONObject =
+        call("POST", "auth/register", null, JSONObject().put("username", username).put("password", password).put("device_name", device)
+            .put("terms_version", termsVersion))
 
     fun login(username: String, password: String, device: String): JSONObject =
         call("POST", "auth/login", null, JSONObject().put("username", username).put("password", password).put("device_name", device))

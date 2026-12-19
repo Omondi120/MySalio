@@ -60,5 +60,5 @@ describe('speed with a full year of data', () => {
       expect(one[k]).toBeLessThan(250)
       expect(five[k]).toBeLessThan(600)
     }
-  })
+  }, 30_000) // many repeats: the default 5 s runs out on a busy computer. The limits above are the check
 })

@@ -78,8 +78,7 @@ class MySalioApplication : Application() {
 
     private fun load(): Snapshot {
         if (!budgetFile.baseFile.exists() && !File(filesDir, "mysalio.json.bak").exists()) return Defaults.seed()
-        val token = runCatching { JSONObject(String(authFile.readFully(), Charsets.UTF_8)).optString("token") }
-            .getOrNull()?.takeIf { it.isNotEmpty() }
+        val token = runCatching { Json.tokenFrom(String(authFile.readFully(), Charsets.UTF_8)) }.getOrNull()
         val s = try {
             Json.snapshotFrom(String(budgetFile.readFully(), Charsets.UTF_8))
         } catch (e: Exception) {

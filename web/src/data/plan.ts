@@ -1,6 +1,6 @@
 /*
  * MySalio Free and Premium, the same as the Android app's PlanRules.kt: a 30-day free trial from first use, then Free
- * or Premium. Always free: Safe to spend, logging, Records (this month and last), Budget and bills, reminders, backup.
+ * or Premium. Always free: Safe to spend, logging, Records (this month and last), Budget and bills, reminders, account sync, data download.
  * Premium: Insights, the payday forecast, Money Coach and every older month. Payments aren't connected yet, so nobody
  * is charged.
  */

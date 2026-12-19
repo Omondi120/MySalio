@@ -1,4 +1,5 @@
 import { L } from '../app/lang'
+import { TERMS_VERSION } from '../app/legal'
 
 /**
  * A failed call: [status] is the HTTP status (0 = no connection); the message is ready to show. [fields] holds the
@@ -45,8 +46,9 @@ export class Api {
     return this.base.trim() !== ''
   }
 
+  /** Only after the person has ticked both boxes: the server records the version they accepted. */
   async register(username: string, password: string): Promise<SignedIn> {
-    return signedIn(await this.call('POST', 'auth/register', null, { username, password, device_name: DEVICE }))
+    return signedIn(await this.call('POST', 'auth/register', null, { username, password, device_name: DEVICE, terms_version: TERMS_VERSION }))
   }
 
   async login(username: string, password: string): Promise<SignedIn> {

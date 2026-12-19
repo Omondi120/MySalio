@@ -43,7 +43,7 @@ class PasswordAuthTest extends TestCase
 
     private function register(string $username = 'Isaya', string $password = 'kitabu-2026'): array
     {
-        return $this->postJson('/api/auth/register', ['username' => $username, 'password' => $password, 'device_name' => 'Pixel'])
+        return $this->postJson('/api/auth/register', ['username' => $username, 'password' => $password, 'device_name' => 'Pixel', 'terms_version' => '2026-12-19'])
             ->assertCreated()->json();
     }
 
@@ -70,14 +70,44 @@ class PasswordAuthTest extends TestCase
         $this->getJson('/api/me', ['Authorization' => 'Bearer '.$r['token']])->assertOk()->assertJsonMissingPath('user.password');
     }
 
+    public function test_register_needs_and_records_acceptance_of_the_terms(): void
+    {
+        $this->postJson('/api/auth/register', ['username' => 'wanjiru', 'password' => 'long-enough', 'device_name' => 'x'])
+            ->assertStatus(422)->assertJsonValidationErrors('terms_version');
+        $this->assertSame(0, User::count());
+
+        $r = $this->register();
+        $this->assertSame('2026-12-19', User::first()->terms_version);
+        $this->assertNotNull(User::first()->terms_accepted_at);
+        $this->getJson('/api/me/export', ['Authorization' => 'Bearer '.$r['token']])->assertOk()->assertJsonPath('account.terms_version', '2026-12-19');
+    }
+
+    public function test_old_reset_codes_and_expired_sign_ins_are_cleaned_up(): void
+    {
+        $this->register();
+        $user = User::first();
+        foreach ([now()->subDays(2), now()] as $i => $at) {
+            \Illuminate\Support\Facades\DB::table('reset_codes')->insert(['user_id' => $user->id, 'code_hash' => "h$i", 'expires_at' => $at, 'created_at' => $at, 'updated_at' => $at]);
+        }
+        $user->tokens()->update(['created_at' => now()->subDays(92)]);
+
+        $events = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events());
+        $events->first(fn ($e) => $e->description === 'prune-reset-codes')->run($this->app);
+        $this->artisan('sanctum:prune-expired --hours=24')->assertSuccessful();
+
+        $this->assertSame(['h1'], \Illuminate\Support\Facades\DB::table('reset_codes')->pluck('code_hash')->all());
+        $this->assertSame(0, $user->tokens()->count());
+        $this->assertTrue($events->contains(fn ($e) => str_contains((string) $e->command, 'sanctum:prune-expired')));
+    }
+
     public function test_register_rejects_taken_names_short_passwords_and_odd_characters(): void
     {
         $this->register();
-        $this->postJson('/api/auth/register', ['username' => 'isaya', 'password' => 'another-one', 'device_name' => 'x'])
+        $this->postJson('/api/auth/register', ['username' => 'isaya', 'password' => 'another-one', 'device_name' => 'x', 'terms_version' => '2026-12-19'])
             ->assertStatus(422)->assertJsonValidationErrors('username');
-        $this->postJson('/api/auth/register', ['username' => 'wanjiru', 'password' => 'short', 'device_name' => 'x'])
+        $this->postJson('/api/auth/register', ['username' => 'wanjiru', 'password' => 'short', 'device_name' => 'x', 'terms_version' => '2026-12-19'])
             ->assertStatus(422)->assertJsonValidationErrors('password');
-        $this->postJson('/api/auth/register', ['username' => 'wa njiru!', 'password' => 'long-enough', 'device_name' => 'x'])
+        $this->postJson('/api/auth/register', ['username' => 'wa njiru!', 'password' => 'long-enough', 'device_name' => 'x', 'terms_version' => '2026-12-19'])
             ->assertStatus(422)->assertJsonValidationErrors('username');
     }
 

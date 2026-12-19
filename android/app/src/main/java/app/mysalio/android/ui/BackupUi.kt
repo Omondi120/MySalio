@@ -131,7 +131,7 @@ fun BackupCard(snap: Snapshot, actions: BackupActions) {
             })
         }
         HorizontalDivider(color = P.line)
-        DataRow("⬇", L("Download full backup", "Pakua nakala kamili"), L("A .json file you can restore from later, here or in the web app", "Faili ya .json unayoweza kurejesha baadaye, hapa au kwenye programu ya wavuti"), actions.backup)
+        DataRow("⬇", L("Download full backup", "Pakua nakala kamili"), L("A .json file you can restore from later, on any Android phone with MySalio", "Faili ya .json unayoweza kurejesha baadaye, kwenye simu yoyote ya Android yenye MySalio"), actions.backup)
         HorizontalDivider(color = P.line)
         DataRow("▦", L("Export CSV", "Hamisha CSV"), L("Every purchase and budget line, for Excel", "Kila ununuzi na mstari wa bajeti, kwa Excel"), actions.csv)
         HorizontalDivider(color = P.line)

@@ -13,8 +13,8 @@ android {
         applicationId = "app.mysalio"
         minSdk = 26
         targetSdk = 37
-        versionCode = 45
-        versionName = "0.5.0"
+        versionCode = 46
+        versionName = "0.5.1"
 
         // Password reset codes as notifications (Firebase Cloud Messaging). The values come from the Firebase project
         // (Project settings > Your apps > Android). Left out, the build has no notifications; recovery codes still work.
@@ -60,6 +60,9 @@ android {
             signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
+
+    // The privacy policy and terms, shared with the web app, so they open offline (ui/Legal.kt)
+    sourceSets["main"].assets.directories.add("../../web/public/legal")
 
     buildFeatures {
         compose = true

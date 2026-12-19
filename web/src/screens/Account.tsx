@@ -13,6 +13,8 @@ import { api, engine, logout, store, useToday } from '../app/services'
 import { sample } from '../data/sample'
 import { Card, Confirm, Muted, SectionTitle, Sheet, TextField } from '../app/ui'
 import { showIPhoneSteps } from '../app/install'
+import { legalUrl } from '../app/legal'
+import { dataFile } from '../data/download'
 import { HOURS, askPermission, permission, setReminders, showNow, useReminderPrefs, type Permission } from '../app/reminders'
 
 type Call = (work: () => Promise<void>) => void
@@ -160,6 +162,7 @@ export function Account({ snap, onMessage, onPremium, onYear, onWeek, onMonth }:
       <Summaries snap={snap} today={today} years={3} onWeek={onWeek} onMonth={onMonth} onYear={onYear} />
       {showIPhoneSteps() && <IPhoneInstall />}
       <Reminders />
+      <YourData snap={snap} onMessage={onMessage} />
       {recovery != null && <RecoverySheet code={recovery} onDone={() => setRecovery(null)} />}
     </div>
   )
@@ -242,6 +245,8 @@ function Login({ username, onUsername, onForgot, onSignedIn }: NameProps & { onF
 function Register({ username, onUsername, onSignedIn }: NameProps) {
   const [password, setPassword] = useState('')
   const [again, setAgain] = useState('')
+  const [terms, setTerms] = useState(false)
+  const [storage, setStorage] = useState(false)
   const f = useForm(['username', 'password'])
 
   return (
@@ -264,9 +269,30 @@ function Register({ username, onUsername, onSignedIn }: NameProps) {
       <TextField label={L('Password', 'Nenosiri')} type="password" value={password} onChange={setPassword} maxLength={128} autoComplete="new-password"
         error={f.errors.password} hint={L('At least 8 characters', 'Angalau herufi 8')} />
       <TextField label={L('Password again', 'Nenosiri tena')} type="password" value={again} onChange={setAgain} maxLength={128} autoComplete="new-password" error={f.errors.again} />
+      {/* What an account stores, said before it's made, and the two things to agree to. Neither box starts ticked. */}
+      <Muted>
+        {L(
+          "An account keeps your budget, username and device names on MySalio's server, to back them up and sync your devices. You can delete them at any time.",
+          'Akaunti huhifadhi bajeti yako, jina la mtumiaji na majina ya vifaa vyako kwenye seva ya MySalio, ili kuweka nakala na kusawazisha vifaa vyako. Unaweza kuvifuta wakati wowote.',
+        )}
+      </Muted>
+      <LegalLinks />
+      <label className="check">
+        <input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} />
+        <span>{L("I'm 18 or older and I accept the Terms of Service.", 'Nina umri wa miaka 18 au zaidi na ninakubali Masharti ya Huduma.')}</span>
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={storage} onChange={(e) => setStorage(e.target.checked)} />
+        <span>
+          {L(
+            'I agree to MySalio storing my budget as the Privacy Policy says, including on servers outside Kenya.',
+            'Ninakubali MySalio ihifadhi bajeti yangu kama Sera ya Faragha inavyosema, pamoja na kwenye seva zilizo nje ya Kenya.',
+          )}
+        </span>
+      </label>
       <Problem text={f.problem} />
       <div className="actions start">
-        <button type="submit" className="btn" disabled={f.busy || !username.trim() || !password || !again}>
+        <button type="submit" className="btn" disabled={f.busy || !username.trim() || !password || !again || !terms || !storage}>
           {f.busy ? L('Creating…', 'Inafungua…') : L('Create account', 'Fungua akaunti')}
         </button>
       </div>
@@ -660,8 +686,8 @@ function DeleteAccount({ snap, onClose, onDone }: { snap: Snapshot; onClose: () 
       >
         <p>
           {L(
-            'This deletes your account and every budget, purchase and goal in it, on all your devices. It can’t be undone.',
-            'Hii inafuta akaunti yako na kila bajeti, ununuzi na lengo ndani yake, kwenye vifaa vyako vyote. Haiwezi kutenduliwa.',
+            'This deletes your account and every budget, purchase and goal in it, and the copy in this browser. It can’t be undone. Other devices you’re signed in on keep their own copy: uninstall the app there, or clear its data, to remove it.',
+            'Hii inafuta akaunti yako na kila bajeti, ununuzi na lengo ndani yake, pamoja na nakala iliyo kwenye kivinjari hiki. Haiwezi kutenduliwa. Vifaa vingine ulivyoingia navyo hubaki na nakala yao: ondoa programu huko, au futa data yake, ili kuiondoa.',
           )}
         </p>
         {username != null ? (
@@ -719,6 +745,43 @@ function Settings({ snap }: { snap: Snapshot }) {
           </button>
         </div>
       </div>
+    </Card>
+  )
+}
+
+/** The privacy policy and terms, in the app's language, in a new tab. */
+const LegalLinks = () => (
+  <div className="actions start">
+    <a className="link" href={legalUrl('privacy')} target="_blank" rel="noopener">{L('Privacy Policy', 'Sera ya Faragha')}</a>
+    <a className="link" href={legalUrl('terms')} target="_blank" rel="noopener">{L('Terms of Service', 'Masharti ya Huduma')}</a>
+  </div>
+)
+
+/** A copy of everything in this browser, to keep; and the privacy policy and terms. */
+function YourData({ snap, onMessage }: { snap: Snapshot; onMessage: (m: string) => void }) {
+  const { today } = useToday()
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([dataFile(snap, new Date())], { type: 'application/json' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `mysalio-data-${today}.json`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    onMessage(L('Your data is downloading', 'Data yako inapakuliwa'))
+  }
+  return (
+    <Card>
+      <SectionTitle>{L('Your data', 'Data yako')}</SectionTitle>
+      <Muted>
+        {L(
+          'Save a copy of your whole budget as a file. It is for your own records: MySalio on the web can’t load it back in.',
+          'Hifadhi nakala ya bajeti yako yote kama faili. Ni ya kumbukumbu zako: MySalio ya wavuti haiwezi kuirudisha ndani.',
+        )}
+      </Muted>
+      <div className="actions start">
+        <button type="button" className="btn ghost" onClick={download}>{L('Download my data', 'Pakua data yangu')}</button>
+      </div>
+      <LegalLinks />
     </Card>
   )
 }

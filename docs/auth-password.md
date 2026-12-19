@@ -18,7 +18,9 @@ provider is connected). All bodies are JSON; errors use Laravel's usual shapes:
 
 ## Endpoints (no token)
 
-`POST /api/auth/register` `{ username, password, device_name }`
+`POST /api/auth/register` `{ username, password, device_name, terms_version }`
+`terms_version` is the date of the privacy policy and terms the person accepted (web/public/legal). It is stored with the
+time; without it, 422.
 → 201 `{ token, recovery_code, user }`. 422 on `username` if taken.
 
 `POST /api/auth/login` `{ username, password, device_name }`

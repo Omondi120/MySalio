@@ -1,3 +1,4 @@
+import { TERMS_VERSION } from '../app/legal'
 import { describe, expect, it } from 'vitest'
 import { Api, ApiError } from './api'
 
@@ -37,7 +38,7 @@ describe('Api (docs/auth-password.md)', () => {
     expect(sent[0]).toMatchObject({
       url: '/api/auth/register',
       method: 'POST',
-      body: { username: 'isaya', password: 'mango-tree-42', device_name: 'MySalio web' },
+      body: { username: 'isaya', password: 'mango-tree-42', device_name: 'MySalio web', terms_version: TERMS_VERSION },
     })
     expect(sent[0].headers.Authorization).toBeUndefined()
     expect(r).toEqual({ token: 'T1', user: { id: 7, username: 'isaya', phone: null }, recoveryCode: 'ABCD-EFGH-JKLM-NPQR' })

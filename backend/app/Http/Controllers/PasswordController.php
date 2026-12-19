@@ -37,7 +37,11 @@ class PasswordController extends Controller
             'username' => ['required', 'string', 'regex:/^[A-Za-z0-9._]{3,30}$/'],
             'password' => ['required', 'string', 'min:8', 'max:128'],
             'device_name' => ['required', 'string', 'max:60'],
-        ], ['username.regex' => 'Use 3 to 30 letters, numbers, dots or underscores.']);
+            'terms_version' => ['required', 'date_format:Y-m-d'], // the privacy policy and terms the person accepted
+        ], [
+            'username.regex' => 'Use 3 to 30 letters, numbers, dots or underscores.',
+            'terms_version.required' => 'Accept the terms and privacy policy to create an account. If you don\'t see them, update MySalio.',
+        ]);
         $username = strtolower($data['username']);
         if (User::where('username', $username)->exists()) {
             throw ValidationException::withMessages(['username' => 'That username is taken. Try another.']);
@@ -47,7 +51,8 @@ class PasswordController extends Controller
         try {
             $user = DB::transaction(function () use ($username, $data, $recovery) {
                 $user = new User(['username' => $username, 'password' => $data['password']]);
-                $user->forceFill(['recovery_code_hash' => Hash::make(self::normalizeRecovery($recovery)), 'password_changed_at' => now()])->save();
+                $user->forceFill(['recovery_code_hash' => Hash::make(self::normalizeRecovery($recovery)), 'password_changed_at' => now(),
+                    'terms_version' => $data['terms_version'], 'terms_accepted_at' => now()])->save();
 
                 return $user;
             });
