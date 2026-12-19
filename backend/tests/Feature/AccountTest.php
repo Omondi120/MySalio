@@ -78,7 +78,7 @@ class AccountTest extends TestCase
         // The other person's data is untouched
         $this->assertSame(2, DB::table('transactions')->count());
 
-        // Signing in again with that number starts a fresh, empty account
+        // A new account with that number starts empty
         $this->travel(2)->minutes();
         $again = $this->signIn('0712345678');
         $this->asUser($again)->postJson('/api/sync', ['since' => 0, 'changes' => (object) []])

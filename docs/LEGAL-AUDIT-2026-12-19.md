@@ -28,7 +28,7 @@ The findings below describe the app before these changes.
 | D1 web "backup and export" | **Done**: the claim is corrected and there's a "Download my data" button. Android no longer says its backup opens in the web app |
 | D2, D4 advice and trademark wording | In the terms. Not yet shown beside the Money Coach |
 
-**New finding:** the old phone-number sign-in (`/api/auth/verify`) can still create an account without consent. Neither app uses it for new accounts. Close it to new accounts before hosting.
+**Also closed:** the old phone-number sign-in (`/api/auth/verify`) could create an account without consent. It now signs in existing accounts only; every new account goes through the consent step.
 
 ## 2. What the app collects
 

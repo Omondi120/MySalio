@@ -11,7 +11,7 @@ All JSON. Signed-in calls send `Authorization: Bearer <token>`.
 | Call | What it does |
 |---|---|
 | `POST /api/auth/request-code` `{phone}` | Sends a 6-digit code by SMS. Kenyan mobiles in any common format. One per minute, five per hour per number. |
-| `POST /api/auth/verify` `{phone, code, device_name}` | Checks the code (10 minutes, 5 tries) and returns `{token, new_account, user}`. Creates the account the first time. |
+| `POST /api/auth/verify` `{phone, code, device_name}` | Checks the code (10 minutes, 5 tries) and returns `{token, user}`. Only for accounts that already have the number: it never creates one (sign-up is `POST /api/auth/register`, see `docs/auth-password.md`). |
 | `POST /api/auth/logout` | Signs this device out. |
 | `GET /api/me` | The account. |
 | `GET /api/me/export` | Everything stored about the person, as a JSON download. |

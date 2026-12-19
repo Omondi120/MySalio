@@ -1,7 +1,7 @@
 # Sign-in with a username and password
 
 Replaces the phone + SMS code sign-in in the apps (those endpoints stay on the server for later, when an SMS
-provider is connected). All bodies are JSON; errors use Laravel's usual shapes:
+provider is connected, and only sign in accounts that already have a phone number: they never create one). All bodies are JSON; errors use Laravel's usual shapes:
 
 - 422 `{ "message": "...", "errors": { "field": ["..."] } }`
 - 429 `{ "message": "...", "retry_after": seconds }` with a `Retry-After` header

@@ -100,7 +100,7 @@ Until the backend is hosted, a phone on the same Wi-Fi can sync with the backend
 - `SyncE2ETest`: two simulated phones on one account, using the app's own sync code against the backend on
   this PC: upload, a new phone getting the whole budget, edits and deletes travelling both ways, the later of
   two edits winning, signing out, deleting the account. Skipped in normal builds; to run it, start
-  `tools\backend.ps1` and then run `tools\sync-e2e.ps1` (about 90 seconds, made-up test numbers only).
+  `tools\backend.ps1` and then run `tools\sync-e2e.ps1` (made-up test accounts only, deleted at the end).
 - `BudgetMapperTest`: runs every web-app scenario in `../core/testdata/golden.json` through the app's own
   data format and checks the numbers match the web app.
 - `InsightsTest`: the same cases as the web app's `insights.test.ts` (periods, trend, unplanned across months,

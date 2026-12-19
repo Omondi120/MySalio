@@ -7,25 +7,24 @@ import app.mysalio.android.data.Store
 import app.mysalio.android.sync.Api
 import app.mysalio.android.sync.ApiException
 import app.mysalio.android.sync.SyncEngine
+import app.mysalio.android.ui.TERMS_VERSION
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
-import java.io.File
 import kotlin.random.Random
 
 /**
  * End-to-end: the app's own Store, Api and SyncEngine against a real backend, as two phones on one account.
- * Runs only with -Pe2e=http://127.0.0.1:8000/api/ and the backend running with SMS_DRIVER=log
- * (the sign-in code is read from backend/storage/logs/laravel.log). Uses a made-up test number and
- * deletes the test account at the end.
+ * Runs only with -Pe2e=http://127.0.0.1:8000/api/ and the backend running. Uses a made-up test account and deletes it at
+ * the end.
  */
 class SyncE2ETest {
     private val base = System.getProperty("mysalio.e2e").orEmpty()
-    private val log = File("../../backend/storage/logs/laravel.log")
 
     private class Phone(val name: String, api: Api) {
         val store = Store(Defaults.seed(), persist = {})
@@ -33,13 +32,9 @@ class SyncE2ETest {
         fun run() = runBlocking { sync.sync() }
     }
 
-    /** Asks for a code, reads it from the backend's log, signs in and does the first sync. */
-    private fun signIn(api: Api, p: Phone, number: String) {
-        val res = api.requestCode(number)
-        val normalized = res.getString("phone")
-        val code = Regex("SMS to ${Regex.escape(normalized)}: .*?\\b(\\d{6})\\b").findAll(log.readText()).last().groupValues[1]
-        val v = api.verify(normalized, code, p.name)
-        p.store.signedIn(v.getString("token"), v.getJSONObject("user").getString("phone"))
+    /** Takes the server's answer to a sign-up or sign-in, and does the first sync. */
+    private fun signIn(p: Phone, res: JSONObject) {
+        p.store.signedIn(res.getString("token"), res.getJSONObject("user").getString("username"))
         val r = p.run()
         assertNull("${p.name} first sync: ${r.problem}", r.problem)
         assertEquals(0, r.rejected)
@@ -55,7 +50,8 @@ class SyncE2ETest {
     fun twoPhonesStayInStepThroughOneAccount() {
         assumeTrue("set -Pe2e to run", base.isNotBlank())
         val api = Api(base)
-        val number = "0700" + Random.nextInt(100_000, 999_999)   // made-up test number
+        val username = "e2e.test." + Random.nextInt(100_000, 999_999)   // made-up test account
+        val password = "e2e-" + Random.nextLong(1_000_000_000, 9_999_999_999)
         val a = Phone("Test phone A", api)
         val b = Phone("Test phone B", api)
 
@@ -67,13 +63,11 @@ class SyncE2ETest {
         a.store.put(Col.TX, "t1", mapOf("date" to "2026-12-01", "amount" to 500L, "cat_id" to "transport", "method" to "M-Pesa", "note" to "Matatu"))
         a.store.put(Col.TX, "t2", mapOf("date" to "2026-12-02", "amount" to 1_000L, "cat_id" to "food", "method" to "Bank", "note" to "Supermarket"))
         a.store.put(Col.TX, "t3", mapOf("date" to "2026-12-03", "amount" to 150L, "cat_id" to "food", "method" to "Cash", "note" to "Lunch"))
-        signIn(api, a, number)
+        signIn(a, api.register(username, password, a.name, TERMS_VERSION))
         assertEquals("all of A's changes are sent", 0, a.store.snap.unsynced)
 
         // Phone B (a new phone) signs in to the same account and gets the same budget.
-        // The server allows a new code only once a minute per number.
-        Thread.sleep(62_000)
-        signIn(api, b, number)
+        signIn(b, api.login(username, password, b.name))
         assertEquals("B has exactly what A has", view(a.store.snap), view(b.store.snap))
 
         // B changes one purchase, deletes one and adds one; A picks all three up
@@ -105,9 +99,9 @@ class SyncE2ETest {
         assertFalse(b.store.snap.signedIn)
 
         // Clean up: delete the test account; A's sign-in stops working too
-        api.deleteAccount(a.store.snap.meta.token!!, number)
+        api.deleteAccount(a.store.snap.meta.token!!, username)
         try {
-            api.sync(a.store.snap.meta.token!!, org.json.JSONObject().put("since", 0).put("changes", org.json.JSONObject()))
+            api.sync(a.store.snap.meta.token!!, JSONObject().put("since", 0).put("changes", JSONObject()))
             throw AssertionError("the deleted account still syncs")
         } catch (e: ApiException) {
             assertEquals(401, e.status)

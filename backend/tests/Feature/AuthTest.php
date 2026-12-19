@@ -16,22 +16,38 @@ class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_sign_in_creates_account_then_signs_back_in(): void
+    public function test_an_existing_account_signs_in_on_two_devices(): void
     {
+        $this->account();
         $this->postJson('/api/auth/request-code', ['phone' => '0712 345 678'])
             ->assertOk()->assertJson(['sent' => true, 'phone' => '+254712345678']);
         $this->assertSame('+254712345678', $this->sms[0][0]);
 
         $first = $this->postJson('/api/auth/verify', ['phone' => '+254712345678', 'code' => $this->lastCode(), 'device_name' => 'Pixel'])
-            ->assertOk()->assertJson(['new_account' => true, 'user' => ['phone' => '+254712345678']]);
+            ->assertOk()->assertJson(['user' => ['phone' => '+254712345678']]);
         $this->assertNotEmpty($first->json('token'));
 
         $this->travel(2)->minutes();
         $this->postJson('/api/auth/request-code', ['phone' => '254712345678'])->assertOk();
-        $this->postJson('/api/auth/verify', ['phone' => '712345678', 'code' => $this->lastCode(), 'device_name' => 'Tablet'])
-            ->assertOk()->assertJson(['new_account' => false]);
+        $this->postJson('/api/auth/verify', ['phone' => '712345678', 'code' => $this->lastCode(), 'device_name' => 'Tablet'])->assertOk();
         $this->assertSame(1, User::count());
         $this->assertSame(2, $this->user()->tokens()->count());
+    }
+
+    public function test_a_number_without_an_account_cannot_create_one(): void
+    {
+        $this->postJson('/api/auth/request-code', ['phone' => '0712345678'])->assertOk(); // same answer as for an account
+        $code = $this->lastCode();
+        $bad = $code === '000000' ? '111111' : '000000';
+
+        // A wrong code doesn't say whether the number has an account
+        $this->postJson('/api/auth/verify', ['phone' => '0712345678', 'code' => $bad, 'device_name' => 'x'])
+            ->assertStatus(422)->assertJsonValidationErrors('code')->assertJsonMissingValidationErrors('phone');
+        $this->postJson('/api/auth/verify', ['phone' => '0712345678', 'code' => $code, 'device_name' => 'x'])
+            ->assertStatus(422)->assertJsonValidationErrors('phone')->assertJsonMissing(['token']);
+
+        $this->assertSame(0, User::count());
+        $this->assertSame(0, DB::table('personal_access_tokens')->count());
     }
 
     public function test_codes_are_stored_hashed_not_in_plain_text(): void
@@ -69,6 +85,7 @@ class AuthTest extends TestCase
 
     public function test_code_expires_and_works_only_once(): void
     {
+        $this->account();
         $this->postJson('/api/auth/request-code', ['phone' => '0712345678']);
         $code = $this->lastCode();
         $this->travel(11)->minutes();
@@ -82,6 +99,7 @@ class AuthTest extends TestCase
 
     public function test_only_the_newest_code_works(): void
     {
+        $this->account();
         $this->postJson('/api/auth/request-code', ['phone' => '0712345678']);
         $old = $this->lastCode();
         $this->travel(61)->seconds();
@@ -136,6 +154,7 @@ class AuthTest extends TestCase
 
     public function test_a_right_code_signs_in_only_once_even_in_parallel(): void
     {
+        $this->account();
         $this->postJson('/api/auth/request-code', ['phone' => '0712345678']);
         $code = $this->lastCode();
 
@@ -196,6 +215,7 @@ class AuthTest extends TestCase
 
     public function test_a_failed_sms_keeps_the_previous_code_and_uses_no_quota(): void
     {
+        $this->account();
         $this->postJson('/api/auth/request-code', ['phone' => '0712345678'])->assertOk();
         $first = $this->lastCode();
         $this->travel(61)->seconds();

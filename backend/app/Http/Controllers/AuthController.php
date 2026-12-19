@@ -15,7 +15,8 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Sign-in with a phone number and a one-time SMS code. The same two steps create an account the first time.
+ * Sign-in with a phone number and a one-time SMS code, for accounts that already have a phone number. It never creates
+ * one: new accounts need the terms accepted, so they're made with a username (PasswordController::register).
  */
 class AuthController extends Controller
 {
@@ -125,12 +126,15 @@ class AuthController extends Controller
             throw $this->expired();
         }
 
-        $user = User::firstOrCreate(['phone' => $phone]);
+        // Said only after the right code, so this can't be used to find out which numbers have an account
+        $user = User::where('phone', $phone)->first();
+        if (! $user) {
+            throw ValidationException::withMessages(['phone' => 'There is no account with this number. Create one with a username instead.']);
+        }
         $user->forceFill(['phone_verified_at' => now()])->save();
 
         return response()->json([
             'token' => $user->createToken($data['device_name'])->plainTextToken,
-            'new_account' => $user->wasRecentlyCreated,
             'user' => AccountController::profile($user),
         ]);
     }

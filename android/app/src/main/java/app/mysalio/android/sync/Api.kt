@@ -13,12 +13,6 @@ class ApiException(val status: Int, message: String, val retryAfter: Int? = null
 open class Api(private val base: String) {
     open val configured: Boolean get() = base.isNotBlank()
 
-    fun requestCode(phone: String): JSONObject =
-        call("POST", "auth/request-code", null, JSONObject().put("phone", phone))
-
-    fun verify(phone: String, code: String, device: String): JSONObject =
-        call("POST", "auth/verify", null, JSONObject().put("phone", phone).put("code", code).put("device_name", device))
-
     /* Username and password (docs/auth-password.md) */
     /** [termsVersion] = the privacy policy and terms the person has just accepted; the server records it. */
     fun register(username: String, password: String, device: String, termsVersion: String): JSONObject =

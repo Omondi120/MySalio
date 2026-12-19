@@ -4,6 +4,7 @@ namespace Tests;
 
 use App\Models\User;
 use App\Sms\SmsSender;
+use App\Support\Phone;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
@@ -38,13 +39,20 @@ abstract class TestCase extends BaseTestCase
         return $m[1];
     }
 
-    /** Signs in through the real two-step flow and returns the bearer token. */
+    /** Signs in to the account with this number (made if needed) through the real two-step flow; returns the bearer token. */
     protected function signIn(string $phone = '0712345678', string $device = 'Test phone'): string
     {
+        $this->account($phone);
         $this->postJson('/api/auth/request-code', ['phone' => $phone])->assertOk();
 
         return $this->postJson('/api/auth/verify', ['phone' => $phone, 'code' => $this->lastCode(), 'device_name' => $device])
             ->assertOk()->json('token');
+    }
+
+    /** An account that already has this number, as made before sign-up moved to usernames. */
+    protected function account(string $phone = '0712345678'): User
+    {
+        return User::firstOrCreate(['phone' => Phone::normalize($phone)]);
     }
 
     protected function asUser(string $token): static
