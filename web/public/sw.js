@@ -4,7 +4,7 @@
 // 2. Morning reminders: tapping one opens MySalio, or brings its open tab to the front.
 const CACHE = 'mysalio-app-v2'
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png',
-  '/legal/legal.css', '/legal/privacy.html', '/legal/privacy-sw.html', '/legal/terms.html', '/legal/terms-sw.html']
+  '/legal/legal.css', '/legal/privacy.html', '/legal/privacy-sw.html', '/legal/terms.html', '/legal/terms-sw.html', '/legal/licences.html']
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()))

@@ -98,6 +98,14 @@ class PasswordAuthTest extends TestCase
         $this->assertSame(['h1'], \Illuminate\Support\Facades\DB::table('reset_codes')->pluck('code_hash')->all());
         $this->assertSame(0, $user->tokens()->count());
         $this->assertTrue($events->contains(fn ($e) => str_contains((string) $e->command, 'sanctum:prune-expired')));
+
+        // Used-up counters go too (a username can be in the name); ones still counting stay
+        \Illuminate\Support\Facades\DB::table('cache')->insert([
+            ['key' => 'login:old', 'value' => 'i:5;', 'expiration' => now()->subHour()->timestamp],
+            ['key' => 'login:live', 'value' => 'i:5;', 'expiration' => now()->addHour()->timestamp],
+        ]);
+        $events->first(fn ($e) => $e->description === 'prune-expired-cache')->run($this->app);
+        $this->assertSame(['login:live'], \Illuminate\Support\Facades\DB::table('cache')->where('key', 'like', 'login:%')->pluck('key')->all());
     }
 
     public function test_register_rejects_taken_names_short_passwords_and_odd_characters(): void

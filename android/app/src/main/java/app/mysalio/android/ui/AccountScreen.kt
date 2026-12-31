@@ -107,7 +107,7 @@ fun AccountScreen(
         BackupCard(snap, backup)
         // Last week, this month and any year's review, from here as well as Home
         Summaries(snap, core, today, years = 3, onWeek = onWeek, onMonth = onMonth, onYear = onYear)
-        LegalLinks()
+        LegalFooter()
     }
 }
 

@@ -88,6 +88,7 @@ fun CoachSheet(snap: Snapshot, core: MySalioCore, today: String, onGo: (Coach.Go
         Muted(if (r.dataDays >= 14) L("Read from your last $weeks weeks of records and your plan. You decide what to try; nothing changes by itself.",
             "Kutoka rekodi zako za wiki $weeks zilizopita na mpango wako. Wewe ndiye unaamua; hakuna kinachobadilika chenyewe.")
         else L("You decide what to try; nothing changes by itself.", "Wewe ndiye unaamua; hakuna kinachobadilika chenyewe."))
+        Muted(L("General budgeting ideas, not financial advice.", "Mawazo ya jumla ya bajeti, si ushauri wa kifedha."))
         if (tips.isNotEmpty()) Text(L("Try this", "Jaribu hivi"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         tips.forEach { TipCard(it, onGo) }
         if (strengths.isNotEmpty()) Text(L("What's working", "Kinachofanya kazi"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

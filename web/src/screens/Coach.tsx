@@ -75,6 +75,7 @@ export function Coach({ snap, today, onGo, onClose }: { snap: Snapshot; today: s
                 `Kutoka rekodi zako za wiki ${Math.round(Math.min(r.dataDays, 56) / 7)} zilizopita na mpango wako. Wewe ndiye unaamua; hakuna kinachobadilika chenyewe.`)
             : L('You decide what to try; nothing changes by itself.', 'Wewe ndiye unaamua; hakuna kinachobadilika chenyewe.')}
         </Muted>
+        <Muted>{L('General budgeting ideas, not financial advice.', 'Mawazo ya jumla ya bajeti, si ushauri wa kifedha.')}</Muted>
       </div>
       {tips.length > 0 && <h3>{L('Try this', 'Jaribu hivi')}</h3>}
       {tips.map((t) => <TipCard key={t.id} t={t} onGo={onGo} />)}

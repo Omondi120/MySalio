@@ -30,6 +30,21 @@ The findings below describe the app before these changes.
 
 **Also closed:** the old phone-number sign-in (`/api/auth/verify`) could create an account without consent. It now signs in existing accounts only; every new account goes through the consent step.
 
+### Update, 31 December 2026
+
+| Finding | Now |
+|---|---|
+| A6 documents and clean-ups | **Drafted**: [impact assessment](data-protection/impact-assessment.md), [retention schedule](data-protection/retention-schedule.md) and [breach plan](data-protection/breach-plan.md). The [brackets] need your details. Expired wrong-password counters are now cleaned up daily too, once the scheduler runs. No rule for unused accounts yet |
+| B2 account deletion page | **Written** in English and Kiswahili (`web/public/legal/delete-account.html`). Public once hosted; needs a contact email |
+| D2, D4 advice and trademark wording | **Done** in both apps: under Money Coach, and at the end of Account |
+| D3 licences | **Done** in both apps: Account → Licences |
+
+**Missed on 19 December:** DPA s.31(5) says an impact assessment report must be submitted **60 days before processing starts**. Under regulation 52(3), if the Commissioner doesn't reply within 60 days, processing may start. Allow about two months between sending it and opening accounts to the public.
+
+**New, from the breach plan:** there's no way yet to tell all users something important, such as a breach. The accounts have no email address, so this needs a notice inside the apps.
+
+Still open: A7, A8, B3, B4, C1, C4, D6, and the [brackets] in every draft.
+
 ## 2. What the app collects
 
 | Data | Where it goes | When |

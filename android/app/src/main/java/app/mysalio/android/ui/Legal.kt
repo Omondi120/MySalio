@@ -33,7 +33,7 @@ import app.mysalio.android.data.L
 /** The privacy policy and terms people accept at sign-up: the "Version" in web/public/legal. Change them together. */
 const val TERMS_VERSION = "2026-12-19"
 
-/** One of the pages in web/public/legal, packed into the app (build.gradle.kts), so it opens with no connection. */
+/** One of the pages in web/public/legal ("privacy-sw"), packed into the app (build.gradle.kts), so it opens with no connection. */
 @Composable
 private fun LegalPage(page: String, onClose: () -> Unit) {
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
@@ -51,7 +51,7 @@ private fun LegalPage(page: String, onClose: () -> Unit) {
                                 return true
                             }
                         }
-                        loadUrl("file:///android_asset/$page${L("", "-sw")}.html")
+                        loadUrl("file:///android_asset/$page.html")
                     }
                 })
             }
@@ -64,10 +64,24 @@ private fun LegalPage(page: String, onClose: () -> Unit) {
 fun LegalLinks() {
     var page by rememberSaveable { mutableStateOf<String?>(null) }
     Row {
-        TextButton(onClick = { page = "privacy" }) { Text(L("Privacy Policy", "Sera ya Faragha")) }
-        TextButton(onClick = { page = "terms" }) { Text(L("Terms of Service", "Masharti ya Huduma")) }
+        TextButton(onClick = { page = L("privacy", "privacy-sw") }) { Text(L("Privacy Policy", "Sera ya Faragha")) }
+        TextButton(onClick = { page = L("terms", "terms-sw") }) { Text(L("Terms of Service", "Masharti ya Huduma")) }
     }
     page?.let { LegalPage(it) { page = null } }
+}
+
+/** At the end of Account: the two documents, the licences of what MySalio is built with, and whose names these are. */
+@Composable
+fun LegalFooter() {
+    var licences by rememberSaveable { mutableStateOf(false) }
+    LegalLinks()
+    TextButton(onClick = { licences = true }) { Text(L("Licences", "Leseni")) }
+    Muted(L(
+        "MySalio isn't connected with or approved by Safaricom or any bank. M-Pesa, Fuliza, M-Shwari and other names belong to their owners.",
+        "MySalio haihusiani na Safaricom wala benki yoyote, na haijaidhinishwa nazo. M-Pesa, Fuliza, M-Shwari na majina mengine ni mali ya wamiliki wake.",
+    ))
+    // One page for both languages: the licences themselves are in English
+    if (licences) LegalPage("licences") { licences = false }
 }
 
 /** What an account stores, said before it's made, and the two things to agree to. Neither box starts ticked. */

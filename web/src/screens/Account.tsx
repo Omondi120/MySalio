@@ -13,7 +13,7 @@ import { api, engine, logout, store, useToday } from '../app/services'
 import { sample } from '../data/sample'
 import { Card, Confirm, Muted, SectionTitle, Sheet, TextField } from '../app/ui'
 import { showIPhoneSteps } from '../app/install'
-import { legalUrl } from '../app/legal'
+import { LICENCES_URL, legalUrl } from '../app/legal'
 import { dataFile } from '../data/download'
 import { HOURS, askPermission, permission, setReminders, showNow, useReminderPrefs, type Permission } from '../app/reminders'
 
@@ -782,6 +782,13 @@ function YourData({ snap, onMessage }: { snap: Snapshot; onMessage: (m: string) 
         <button type="button" className="btn ghost" onClick={download}>{L('Download my data', 'Pakua data yangu')}</button>
       </div>
       <LegalLinks />
+      <a className="link" href={LICENCES_URL} target="_blank" rel="noopener">{L('Licences', 'Leseni')}</a>
+      <Muted>
+        {L(
+          "MySalio isn't connected with or approved by Safaricom or any bank. M-Pesa, Fuliza, M-Shwari and other names belong to their owners.",
+          'MySalio haihusiani na Safaricom wala benki yoyote, na haijaidhinishwa nazo. M-Pesa, Fuliza, M-Shwari na majina mengine ni mali ya wamiliki wake.',
+        )}
+      </Muted>
     </Card>
   )
 }

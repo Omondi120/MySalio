@@ -17,6 +17,19 @@ describe('privacy policy and terms', () => {
     expect(sections(`public/legal/${page}-sw.html`)).toEqual(en)
   })
 
+  it('the account deletion page says the same in both languages', () => {
+    const parts = (f: string) => (read(`public/legal/${f}.html`).match(/<h2>|<li>/g) ?? []).length
+    expect(parts('delete-account')).toBeGreaterThan(8)
+    expect(parts('delete-account-sw')).toBe(parts('delete-account'))
+  })
+
+  it('the licences page carries each licence in full', () => {
+    const page = read('public/legal/licences.html')
+    for (const t of ['END OF TERMS AND CONDITIONS', 'Copyright 2008 Google Inc.', 'Copyright (c) Meta Platforms', 'The Inter Project Authors', 'The Space Grotesk Project Authors']) {
+      expect(page).toContain(t)
+    }
+  })
+
   it('Android records the same version', () => {
     expect(read('../android/app/src/main/java/app/mysalio/android/ui/Legal.kt')).toContain(`TERMS_VERSION = "${TERMS_VERSION}"`)
   })
