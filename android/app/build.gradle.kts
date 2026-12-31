@@ -13,8 +13,8 @@ android {
         applicationId = "app.mysalio"
         minSdk = 26
         targetSdk = 37
-        versionCode = 49
-        versionName = "0.5.4"
+        versionCode = 50
+        versionName = "0.5.5"
 
         // Password reset codes as notifications (Firebase Cloud Messaging). The values come from the Firebase project
         // (Project settings > Your apps > Android). Left out, the build has no notifications; recovery codes still work.

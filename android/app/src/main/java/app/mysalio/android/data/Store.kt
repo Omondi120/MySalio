@@ -202,4 +202,14 @@ class Store(
 
     /** Erases the test data for a fresh, empty budget, keeping the language choice. */
     fun eraseSample() = update { s -> keepLanguage(s, Defaults.seed()) }
+
+    /**
+     * "Start again": erases this phone's own budget for an empty one, keeping the language choice. Only while signed
+     * out: a signed-in budget also lives in the account, so signing out or deleting the account clears it instead.
+     */
+    fun startAgain(): Boolean {
+        var ok = false
+        update { s -> if (s.signedIn) s else { ok = true; keepLanguage(s, Defaults.seed()) } }
+        return ok
+    }
 }

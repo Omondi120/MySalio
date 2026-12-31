@@ -120,8 +120,8 @@ function TestDataCard({ snap, onMessage }: { snap: Snapshot; onMessage: (m: stri
 }
 
 /** Sign in with a username and password to back up and sync; plus this person's settings. */
-export function Account({ snap, onMessage, onPremium, onYear, onWeek, onMonth }: {
-  snap: Snapshot; onMessage: (m: string) => void; onPremium: () => void; onYear: (y: string) => void; onWeek: (mon: string) => void; onMonth: () => void
+export function Account({ snap, onMessage, onPremium, onYear, onWeek, onMonth, onHome }: {
+  snap: Snapshot; onMessage: (m: string) => void; onPremium: () => void; onYear: (y: string) => void; onWeek: (mon: string) => void; onMonth: () => void; onHome: () => void
 }) {
   const { today } = useToday()
   const [busy, setBusy] = useState(false)
@@ -163,6 +163,7 @@ export function Account({ snap, onMessage, onPremium, onYear, onWeek, onMonth }:
       {showIPhoneSteps() && <IPhoneInstall />}
       <Reminders />
       <YourData snap={snap} onMessage={onMessage} />
+      {snap.meta.token == null && !snap.meta.sample && <StartAgain onMessage={onMessage} onHome={onHome} />}
       {recovery != null && <RecoverySheet code={recovery} onDone={() => setRecovery(null)} />}
     </div>
   )
@@ -789,6 +790,34 @@ function YourData({ snap, onMessage }: { snap: Snapshot; onMessage: (m: string) 
           'MySalio haihusiani na Safaricom wala benki yoyote, na haijaidhinishwa nazo. M-Pesa, Fuliza, M-Shwari na majina mengine ni mali ya wamiliki wake.',
         )}
       </Muted>
+    </Card>
+  )
+}
+
+/** Erases this browser's own budget and goes back to the empty first screen. Test data has its own button. */
+function StartAgain({ onMessage, onHome }: { onMessage: (m: string) => void; onHome: () => void }) {
+  const [confirm, setConfirm] = useState(false)
+  return (
+    <Card>
+      <SectionTitle>{L('Start again', 'Anza upya')}</SectionTitle>
+      <Muted>{L('Erase everything in this browser and go back to an empty MySalio.', 'Futa kila kitu kwenye kivinjari hiki na urudi kwenye MySalio tupu.')}</Muted>
+      <div className="actions start">
+        <button type="button" className="btn danger" onClick={() => setConfirm(true)}>{L('Erase all my data', 'Futa data yangu yote')}</button>
+      </div>
+      {confirm && (
+        <Confirm
+          title={L('Erase all your data?', 'Futa data yako yote?')}
+          text={L("All budgets, purchases, goals and settings in this browser are deleted. This can't be undone.", 'Bajeti, manunuzi, malengo na mipangilio yote kwenye kivinjari hiki itafutwa. Hili haliwezi kutenduliwa.')}
+          confirm={L('Erase everything', 'Futa kila kitu')}
+          danger
+          onConfirm={() => {
+            if (!store.startAgain(seed())) return
+            onHome()
+            onMessage(L('All data erased. You can start again.', 'Data yote imefutwa. Unaweza kuanza upya.'))
+          }}
+          onClose={() => setConfirm(false)}
+        />
+      )}
     </Card>
   )
 }

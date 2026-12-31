@@ -89,6 +89,24 @@ class SampleTest {
     }
 
     @Test
+    fun startAgainEmptiesARealBudgetButNeverASignedInOne() {
+        val s = store()
+        s.setSetting("lang", "sw")
+        s.setSetting("name", "Isaya")
+        s.put(Col.TX, "t1", mapOf("date" to "2026-12-16", "amount" to 100L))
+        assertFalse(Sample.isEmpty(s.snap))
+        assertTrue(s.startAgain())
+        assertTrue(Sample.isEmpty(s.snap))
+        assertEquals(null, s.snap.setting("name"))
+        assertEquals("sw", s.snap.setting("lang"))
+
+        s.put(Col.TX, "t2", mapOf("date" to "2026-12-16", "amount" to 100L))
+        assertTrue(s.signedIn("token", "isaya"))
+        assertFalse(s.startAgain())
+        assertFalse(Sample.isEmpty(s.snap))
+    }
+
+    @Test
     fun notOfferedOnceSignedIn() {
         val s = store()
         s.signedIn("token", "+254700000000")

@@ -214,6 +214,22 @@ export class Store {
     this.update((s) => (s.meta.token != null ? s : { ...sample, meta: { ...emptyMeta, sample: true } }))
   }
 
+  /**
+   * "Start again": erases this browser's own budget for the empty [seed], keeping the language choice. Only while
+   * signed out: a signed-in budget also lives in the account (sign out or delete the account to clear it).
+   */
+  startAgain(seed: Snapshot): boolean {
+    let ok = false
+    this.update((s) => {
+      if (s.meta.token != null) return s
+      ok = true
+      const lang = s.data.settings?.lang
+      if (!lang || lang.deleted) return seed
+      return { ...seed, data: { ...seed.data, settings: { ...(seed.data.settings ?? {}), lang } } }
+    })
+    return ok
+  }
+
   /** Signs out and removes this person's budget from this browser (it stays in their account). */
   wipe(seed: Snapshot): void {
     this.update(() => seed)

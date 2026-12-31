@@ -164,7 +164,7 @@ fun MySalioApp(app: MySalioApplication) {
             Tab.Budget -> BudgetScreen(snap, app.store, core, today, notify, showGoals = showGoals, onGoalsShown = { showGoals = false },
                 onPremium = { premium = it }, modifier = m)
             Tab.Account -> AccountScreen(snap, app, core, message, today, onPremium = { premium = Perk.PLAN }, onYear = openYear,
-                onWeek = { review = "w:$it" }, onMonth = openMonth, modifier = m)
+                onWeek = { review = "w:$it" }, onMonth = openMonth, onHome = { tab = Tab.Home }, modifier = m)
         }
         }
     }

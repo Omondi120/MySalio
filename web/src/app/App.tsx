@@ -105,7 +105,7 @@ export function App() {
         {tab === 'records' && <Records snap={snap} today={today} yesterday={yesterday} onPremium={() => setPerk('HISTORY')} />}
         {tab === 'insights' && (premium ? <Insights snap={snap} today={today} yesterday={yesterday} onGo={goTab} startSummary={monthSummary} /> : <Locked perk="INSIGHTS" onPlans={() => setPerk('INSIGHTS')} />)}
         {tab === 'budget' && <Budget snap={snap} today={today} onGoals={() => openGoals()} />}
-        {tab === 'account' && <Account snap={snap} onMessage={setToast} onPremium={() => setPerk('PLAN')} onYear={openYear} onWeek={setWeekOpen} onMonth={openMonth} />}
+        {tab === 'account' && <Account snap={snap} onMessage={setToast} onPremium={() => setPerk('PLAN')} onYear={openYear} onWeek={setWeekOpen} onMonth={openMonth} onHome={() => goTab('home')} />}
       </main>
 
       {tab !== 'account' && (

@@ -66,6 +66,8 @@ object Device {
         endSeen = p.getBoolean("end_seen", false)
     }
 
+    /** The budget was erased: the last backup says nothing about the new, empty one. */
+    fun forgetBackup() { backupAt = null; prefs?.edit()?.remove("backup_at")?.apply() }
     fun backedUp(at: Long) { backupAt = at; prefs?.edit()?.putLong("backup_at", at)?.apply() }
     fun seeWeek(mon: String) { weekSeen = mon; prefs?.edit()?.putString("week_seen", mon)?.apply() }
     fun seeYear(y: String) { yearSeen = y; prefs?.edit()?.putString("year_seen", y)?.apply() }

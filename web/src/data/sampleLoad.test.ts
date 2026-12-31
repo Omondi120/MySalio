@@ -45,4 +45,21 @@ describe('loading test data', () => {
     s.signedIn('token', { username: 'isaya', phone: null }, seed)
     expect(s.snap.meta.token).toBe('token')
   })
+
+  it('start again empties a real budget, keeps the language, and never touches a signed-in one', () => {
+    const s = fresh()
+    s.setSetting('lang', 'sw')
+    s.setSetting('name', 'Isaya')
+    s.put('transactions', 't1', { date: '2026-12-16', amount: 100 })
+    expect(isEmptyBudget(s.snap)).toBe(false)
+    expect(s.startAgain(seed())).toBe(true)
+    expect(isEmptyBudget(s.snap)).toBe(true)
+    expect(s.snap.data.settings?.name).toBeUndefined()
+    expect(s.snap.data.settings?.lang?.fields.value).toBe('sw')
+
+    s.put('transactions', 't2', { date: '2026-12-16', amount: 100 })
+    s.signedIn('token', { username: 'isaya', phone: null }, seed)
+    expect(s.startAgain(seed())).toBe(false)
+    expect(isEmptyBudget(s.snap)).toBe(false)
+  })
 })

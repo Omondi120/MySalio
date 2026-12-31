@@ -62,7 +62,8 @@ import java.util.Date
 @Composable
 fun AccountScreen(
     snap: Snapshot, app: MySalioApplication, core: MySalioCore, onMessage: (String) -> Unit, today: String,
-    onPremium: () -> Unit, onYear: (String) -> Unit, onWeek: (String) -> Unit, onMonth: () -> Unit, modifier: Modifier = Modifier,
+    onPremium: () -> Unit, onYear: (String) -> Unit, onWeek: (String) -> Unit, onMonth: () -> Unit, onHome: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var busy by remember { mutableStateOf(false) }
 
@@ -105,10 +106,38 @@ fun AccountScreen(
         PlanCard(onPremium)
         val backup = rememberBackup(snap, app.store, today) { t, _ -> onMessage(t) }
         BackupCard(snap, backup)
+        if (!snap.signedIn && !snap.meta.sample) StartAgainCard(app, backup, onMessage, onHome)
         // Last week, this month and any year's review, from here as well as Home
         Summaries(snap, core, today, years = 3, onWeek = onWeek, onMonth = onMonth, onYear = onYear)
         LegalFooter()
     }
+}
+
+/** Erases this phone's own budget and goes back to the empty first screen. Test data has its own button. */
+@Composable
+private fun StartAgainCard(app: MySalioApplication, backup: BackupActions, onMessage: (String) -> Unit, onHome: () -> Unit) {
+    var confirm by remember { mutableStateOf(false) }
+    SectionTitle(L("Start again", "Anza upya"))
+    SectionCard {
+        Muted(L("Go back to an empty MySalio. Download a backup first if you may want this budget again.",
+            "Rudi kwenye MySalio tupu. Pakua nakala kwanza kama huenda ukaihitaji bajeti hii tena."))
+        OutlinedButton(onClick = backup.backup) { Text(L("Download a backup", "Pakua nakala")) }
+        OutlinedButton(onClick = { confirm = true }) { Text(L("Erase all my data", "Futa data yangu yote"), color = MaterialTheme.colorScheme.error) }
+    }
+    if (confirm) ConfirmDialog(
+        title = L("Erase all your data?", "Futa data yako yote?"),
+        text = L("All budgets, purchases, goals and settings on this phone are deleted. This can't be undone unless you have a backup file.",
+            "Bajeti, manunuzi, malengo na mipangilio yote kwenye simu hii itafutwa. Hili haliwezi kutenduliwa bila faili ya nakala."),
+        confirm = L("Erase everything", "Futa kila kitu"),
+        onConfirm = {
+            if (app.store.startAgain()) {
+                Device.forgetBackup()
+                onHome()
+                onMessage(L("All data erased. You can start again.", "Data yote imefutwa. Unaweza kuanza upya."))
+            }
+        },
+        onDismiss = { confirm = false },
+    )
 }
 
 /** Your plan: Premium, the trial or Free, and "Preview before launch" to see the app as each one. */
@@ -185,7 +214,13 @@ private fun SettingsCard(snap: Snapshot, app: MySalioApplication) {
     val startDay = (snap.setting("start_day") as? Number)?.toInt() ?: 1
     var pickDay by remember { mutableStateOf(false) }
     // The name is saved once typing pauses, not on every key (each save rewrites the budget and queues a sync)
-    val saveName = { val v = name.trim().ifEmpty { null }; if (v != store.snap.setting("name")) store.setSetting("name", v) }
+    // Only a name typed here is saved: on leaving, an untouched field must not write the old name back over a budget that
+    // was just erased or signed out of.
+    var savedName by remember { mutableStateOf((snap.setting("name") as? String).orEmpty()) }
+    val saveName = {
+        val v = name.trim()
+        if (v != savedName) { savedName = v; store.setSetting("name", v.ifEmpty { null }) }
+    }
     LaunchedEffect(name) { delay(700); saveName() }
     // Leaving the screen before the pause still saves it
     val latestSave by rememberUpdatedState(saveName)
