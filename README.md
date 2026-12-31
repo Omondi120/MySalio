@@ -5,6 +5,27 @@ A personal budgeting app for Kenya, in Kenyan shillings (KES). It answers one qu
 
 In English and Kiswahili. It works offline, and your budget stays on your device unless you create an account to sync it.
 
+## Screenshots
+
+<table>
+  <tr>
+    <th>Home</th>
+    <th>Add spending</th>
+    <th>Budget</th>
+    <th>Insights</th>
+    <th>Records</th>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/home.png" width="160" alt="Home screen: KES 469 safe to spend today, spendable money left, a bill to pay and spending limits"></td>
+    <td><img src="docs/screenshots/add.png" width="160" alt="Add spending screen: a Say it button, recent purchases, a number keypad and categories"></td>
+    <td><img src="docs/screenshots/budget.png" width="160" alt="Budget screen: income, bills with paid ticks, and savings"></td>
+    <td><img src="docs/screenshots/insights.png" width="160" alt="Insights screen: spending for December, the payday forecast and the spending trend"></td>
+    <td><img src="docs/screenshots/records.png" width="160" alt="Records screen: purchases listed by day, with search and filters"></td>
+  </tr>
+</table>
+
+The Android app, with its built-in sample budget.
+
 ## What it does
 
 - **Safe to spend today**: one number, worked out from your income, bills, savings and what you've already spent.
@@ -75,4 +96,5 @@ powershell -ExecutionPolicy Bypass -File tools\backend.ps1
 
 - [How sign-in works](docs/auth-password.md)
 - [Legal audit, December 2026](docs/LEGAL-AUDIT-2026-12-19.md)
+- [Data protection drafts](docs/data-protection): impact assessment, retention schedule and breach plan
 - [Privacy policy](web/public/legal/privacy.html) and [terms](web/public/legal/terms.html) (drafts)
