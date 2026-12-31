@@ -32,7 +32,7 @@ Native Android app (Kotlin + Jetpack Compose). The budget maths comes from the s
   line linked to it, money added or taken out, progress, whether it's on track, and its history.
 - **Kiswahili**: every screen in English or Kiswahili (Account › Settings › Language). The choice syncs with the
   budget; dates, month names and the built-in category names follow it, while names the person typed stay as typed.
-- **Account**: sign in with a phone number and SMS code to back up and sync; sign out; delete the account;
+- **Account**: sign in with a username and password to back up and sync; sign out; delete the account;
   your name and the day your month starts.
 - **Try it with test data**: on an empty, signed-out phone, Home offers the one-file app's sample December
   (KES 30,000 budget, spending up to today). While it's loaded, Account offers Reload and Erase instead of sign-in,

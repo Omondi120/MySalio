@@ -1,6 +1,6 @@
 # MySalio backend
 
-Laravel 13 API for MySalio's cloud sync: sign-in with a phone number and SMS code, offline-first sync of the budget,
+Laravel 13 API for MySalio's cloud sync: sign-in with a username and password (`docs/auth-password.md`), offline-first sync of the budget,
 and the data-protection basics (export my data, delete my account). The budget maths itself runs on the phone
 (see `../core`); the server stores and syncs records.
 

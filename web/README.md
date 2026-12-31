@@ -22,7 +22,7 @@ browser storage key (`mysalio.v2`) and never reads the old one.
   month summary (worth a look / going well / worth knowing), all spending, a category, a day, or the method details.
 - **Budget**: income, bills/loans/contributions (with due days and paid ticks), savings, spending limits, and
   "copy last month's plan".
-- **Account**: sign in with a phone number and SMS code, sync, sign out, delete the account; first name, the day
+- **Account**: sign in with a username and password, sync, sign out, delete the account; first name, the day
   the month starts, and the language.
 - **Kiswahili**: every screen in English or Kiswahili (Account → Language), with the Android app's wording
   (`src/app/lang.ts`). Dates and month names follow the choice ("Jumapili 13 Des", "Desemba 2026"), built-in
